@@ -129,8 +129,8 @@ fun catalogoFyx(): List<FxItem> {
         i("ripple", "Ripple Button", "Magic UI", "Onda desde el dedo en los botones de la barra, los accesos y todas las filas de Ajustes y listas") { GlassCircle(Icons.Outlined.Refresh, "Recargar", onClick = {}) },
         i("switch", "Switch", "coss ui", "Los interruptores de Ajustes con el estilo de coss") { var a by remember { mutableStateOf(true) }; IosGroup { IosRow("Bloquear rastreadores", Icons.Outlined.Shield, divider = false, trailing = { KazeSwitch(a) { a = it } }) } },
         i("segmented", "Segmented Control + Animated Background", "coss ui", "Los selectores de Personalización con indicador que se desliza") {
-            val k = LocalKaze.current; var s by remember { mutableIntStateOf(0) }
-            app.kaze.browser.ui.mochy.MiniSegmented(listOf("Redondas", "Continuas"), s, { s = it }, app.kaze.browser.ui.mochy.CustomiseColors(k.card, k.lift, k.ink, k.ink55, k.accent.copy(alpha = .35f), k.accent))
+            var s by remember { mutableIntStateOf(0) }
+            app.kaze.browser.ui.arista.Segmentado(listOf("Redondas", "Continuas"), s, { s = it })
         },
         i("empty", "Empty", "coss ui", "El historial y las listas vacías con ícono y animación") { Empty("Aún no hay historial.") },
         i("dialogs", "Dialogs 01–12", "blocks.so", "Todos los diálogos (avisos de páginas, perfiles, fijadas) con el estilo que elijas (12)") {

@@ -7,17 +7,24 @@ cambia: sigue con la Mozilla Public License 2.0 del [`LICENSE`](../LICENSE) raí
 ## Código de terceros
 
 - **Mochy Music** — © realidkroo, GPL-3.0 (<https://github.com/realidkroo/Mochy-Music>).
-  Los componentes de diseño y movimiento del paquete `app.kaze.browser.ui.mochy`
-  (`android/app/src/main/java/app/kaze/browser/ui/mochy/`) están copiados o adaptados de Mochy.
-  Cada archivo dice al inicio de qué archivo de Mochy viene y qué se cambió. Gracias a realidkroo.
-  Mochy no trae un aviso de copyright propio (su LICENSE es el texto de la GPL-3.0 sin modificar);
-  según su README es un fork de [ViviMusic](https://github.com/vivizzz007/vivi-music) (vivizzz007), que parte de
-  [Metrolist](https://github.com/mostafaalagamy/Metrolist) (Mostafa Alagamy), ambos GPL-3.0, así que parte de ese
-  código puede ser también de sus autores.
+  Hasta el rediseño Arista, el paquete `app.kaze.browser.ui.mochy` tenía componentes de diseño y movimiento
+  copiados o adaptados de Mochy (que a su vez viene de ViviMusic y Metrolist, ambos GPL-3.0). Arista los
+  reemplazó por código propio (`app.kaze.browser.ui.arista`); las versiones anteriores de Fyx los incluyen.
+  Gracias a realidkroo.
 - **Z-Sync** — © 2026 Kjell Behrends, licencia MIT (<https://github.com/Kjell6/Z-Sync>).
   El paquete `app.kaze.browser.zsync` (`android/app/src/main/java/app/kaze/browser/zsync/`) está
   adaptado de Z-Sync; la licencia MIT es compatible con la GPL-3.0 y su aviso se conserva en cada archivo.
 - **GeckoView** (Mozilla, MPL-2.0) se usa como biblioteca.
+
+## Tipografías
+
+- **Host Grotesk** — © 2023 The Host Grotesk Project Authors, SIL Open Font License 1.1
+  ([`licencias/OFL-HostGrotesk.txt`](licencias/OFL-HostGrotesk.txt)). La letra de la interfaz.
+- **Literata** — © 2017 The Literata Project Authors, SIL Open Font License 1.1
+  ([`licencias/OFL-Literata.txt`](licencias/OFL-Literata.txt)). La letra del modo Lector.
+
+En `app/src/main/res/font/` van instancias estáticas con solo los caracteres latinos; la OFL permite
+modificarlas y distribuirlas junto con el programa.
 
 ## El resto del código
 

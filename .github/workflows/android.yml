@@ -2,7 +2,8 @@ name: Android
 
 on:
   push:
-    branches: [main]
+    # Las ramas claude/** también se compilan (sin publicar: Releases solo sale de main).
+    branches: [main, "claude/**"]
     paths: ["android/**", ".github/workflows/android.yml"]
   pull_request:
     paths: ["android/**", ".github/workflows/android.yml"]

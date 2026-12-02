@@ -3,7 +3,8 @@ name: Revisar Android
 # Revisor (lint), verificador (pruebas y capturas) y emulador (Fyx corriendo en un Android real).
 on:
   push:
-    branches: [main]
+    # Las ramas claude/** también se compilan (sin publicar: Releases solo sale de main).
+    branches: [main, "claude/**"]
     paths: ["android/**", ".github/workflows/revisar.yml"]
   pull_request:
     paths: ["android/**"]
@@ -19,6 +20,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew lintDebug
       - if: always()
@@ -34,6 +37,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew testDebugUnitTest
       - if: always()
@@ -54,6 +59,8 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
       - name: Activar KVM
         working-directory: .

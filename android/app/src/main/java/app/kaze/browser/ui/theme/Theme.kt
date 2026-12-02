@@ -4,25 +4,10 @@
 
 package app.kaze.browser.ui.theme
 
-import app.kaze.browser.ui.mochy.pressBounce
-import app.kaze.browser.ui.mochy.SmoothCornerShape
-import androidx.compose.ui.draw.drawBehind
-import app.kaze.browser.data.AccentColor
-import app.kaze.browser.data.UiStyle
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import android.graphics.Color as AColor
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -31,172 +16,147 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.kaze.browser.R
+import app.kaze.browser.data.AccentColor
+import app.kaze.browser.data.UiStyle
+import app.kaze.browser.ui.arista.CurvaSalida
+import app.kaze.browser.ui.arista.FormaContinua
+import app.kaze.browser.ui.arista.pulsar
 
 /*
- * Estética de Safari (iOS): fondos agrupados gris claro / negro, tarjetas blancas,
- * barras de "vidrio" translúcidas y flotantes, azul del sistema para las acciones.
- * Los nombres (paper, ink, lift…) se mantienen para no tocar toda la app.
+ * Arista: el lenguaje visual de Fyx.
+ * Base fría inspirada en Nord (escarcha y pizarra), un acento azul hielo, vidrio sin contornos ni
+ * brillos (la profundidad sale de la sombra) y Host Grotesk para toda la interfaz.
+ * Los nombres (paper, ink, lift…) se mantienen para que toda la app tome los colores nuevos.
  */
 
-val SystemBlue = Color(0xFF007AFF)
-val SystemBlueDark = Color(0xFF0A84FF)
-val SystemRed = Color(0xFFFF3B30)
+/** Hielo: el acento de Arista. */
+val Hielo = Color(0xFF4C6F9E)
+val HieloOscuro = Color(0xFF8FB4D9)
+
+/** Se conservan los nombres viejos: ahora son el acento y el rojo de Arista. */
+val SystemBlue = Hielo
+val SystemBlueDark = HieloOscuro
+val SystemRed = Color(0xFFA5444D)
+val SystemRedDark = Color(0xFFE39AA1)
+
+/** Tintes de espacio (aurora de Nord): se mezclan con el fondo, nunca como degradado. */
+val TintesEspacio = listOf(
+    Color(0xFFA3BE8C), Color(0xFF88C0D0), Color(0xFFEBCB8B), Color(0xFFD08770), Color(0xFFB48EAD), Color(0xFF8FBCBB),
+)
 
 @Immutable
 data class KazeColors(
-    /** Fondo de la app (systemGroupedBackground). */
+    /** Fondo de la app: escarcha (claro) o noche (oscuro). */
     val paper: Color,
-    /** Texto principal (label). */
+    /** Texto principal: pizarra (claro) o nieve (oscuro). */
     val ink: Color,
-    /** Relleno de campos y botones (tertiarySystemFill). */
+    /** Relleno de campos, fichas y botones secundarios. */
     val lift: Color,
-    /** Azul de las acciones. */
+    /** Acento (hielo, o el color elegido en Personalización). */
     val accent: Color,
     val isDark: Boolean,
-    /** Tarjetas y listas (secondarySystemGroupedBackground). */
+    /** Tarjetas y listas: papel. */
     val card: Color,
     /** Barras flotantes de vidrio. */
     val glass: Color,
     val separator: Color,
-    /** Estilo Material You: formas más redondas y contenedores tonales. */
+    /** Se conservan por compatibilidad: en Arista siempre están apagados. */
     val material: Boolean = false,
-    /** Contenedor tonal (secondaryContainer en Material You). */
     val tonal: Color = lift,
     val onTonal: Color = ink,
-    /** Living Flow (ColorOS 17): vidrio de gota, esquinas grandes y movimiento elástico. */
     val flow: Boolean = false,
-    /** Zen (como Zen Browser y Z-Sync): papel cálido, acento verde azulado, superficies planas. */
     val zen: Boolean = false,
-    /** Transparencia del vidrio elegida en Ajustes → Diseño (0 = opaco, 1 = lo más claro posible). */
+    /** Transparencia del vidrio elegida en Personalización (0 = más tintado, 1 = más claro). */
     val glassClear: Float = DEFAULT_GLASS_CLEAR,
-    /** Radio elegido en Ajustes → Diseño → Redondez (dp); -1 = el del estilo. */
+    /** Radio elegido en Personalización (dp); -1 = el de Arista. */
     val cornerOverride: Int = -1,
-    /** Esquinas continuas (SmoothCornerShape de Mochy). */
+    /** Esquinas continuas (la curva de los íconos de apps). */
     val smooth: Boolean = false,
     /** Vidrio encendido; apagado, las barras son opacas. */
     val glassOn: Boolean = true,
 ) {
-    /** Radio de las tarjetas: más redondo en Material You (Material 3 Expressive) y en Living Flow. */
-    val corner get() = if (cornerOverride >= 0) cornerOverride else when { material -> 24; flow -> 26; zen -> 16; else -> 14 }
+    /** Radio de las tarjetas: 20 en Arista. */
+    val corner get() = if (cornerOverride >= 0) cornerOverride else 20
     /** Forma de las tarjetas con el radio y la curva elegidos. */
     val cardShape: Shape get() = shapeOf(corner)
-    /** Una forma de [radius] dp con la curva elegida (círculo o superelipse de Mochy). */
-    fun shapeOf(radius: Int): Shape = if (smooth) SmoothCornerShape(radius.dp) else RoundedCornerShape(radius.dp)
-    /** Radio de hojas y grupos: el del estilo, o el elegido (con tope para que las hojas no queden raras). */
+    /** Una forma de [radius] dp con la curva elegida. */
+    fun shapeOf(radius: Int): Shape = if (smooth) FormaContinua(radius.dp) else RoundedCornerShape(radius.dp)
+    /** Radio de hojas y grupos: el de Arista, o el elegido (con tope para que las hojas no queden raras). */
     fun cornerOr(styleDefault: Int, max: Int = 32): Int = if (cornerOverride >= 0) cornerOverride.coerceAtMost(max) else styleDefault
-    // Familia 27: texto secundario un poco más firme para que se lea bien sobre el vidrio.
-    val ink70 get() = ink.copy(alpha = 0.76f)
-    val ink55 get() = ink.copy(alpha = 0.64f)
-    val ink35 get() = ink.copy(alpha = 0.36f)
-    val ink12 get() = ink.copy(alpha = 0.12f)
-    val rim get() = (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.10f else 0.06f)
+    // Tonos de la tinta: el secundario (0,64) mantiene 4,5:1 sobre papel y escarcha.
+    val ink70 get() = ink.copy(alpha = 0.78f)
+    val ink55 get() = ink.copy(alpha = 0.66f)
+    val ink35 get() = ink.copy(alpha = 0.38f)
+    val ink12 get() = ink.copy(alpha = 0.10f)
+    val rim get() = (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.08f else 0.05f)
 }
 
 fun kazeColors(dark: Boolean) = if (dark) {
     KazeColors(
-        paper = Color(0xFF000000), ink = Color(0xFFFFFFFF), lift = Color(0x3D767680), accent = SystemBlueDark,
-        isDark = true, card = Color(0xFF1C1C1E), glass = Color(0xE01C1C1E), separator = Color(0x5C545458),
+        paper = Color(0xFF111419), ink = Color(0xFFE6EAF0), lift = Color(0xFF262C36), accent = HieloOscuro,
+        isDark = true, card = Color(0xFF1A1F27), glass = Color(0xC7202530), separator = Color(0x1FFFFFFF),
     )
 } else {
     KazeColors(
-        paper = Color(0xFFF2F2F7), ink = Color(0xFF000000), lift = Color(0x1F767680), accent = SystemBlue,
-        isDark = false, card = Color(0xFFFFFFFF), glass = Color(0xEBF9F9F9), separator = Color(0x4A3C3C43),
+        paper = Color(0xFFEDF0F4), ink = Color(0xFF1E232C), lift = Color(0xFFE3E7ED), accent = Hielo,
+        isDark = false, card = Color(0xFFF8F9FB), glass = Color(0xCCF8F9FB), separator = Color(0x1A1E232C),
     )
+}
+
+/** El color elegido llevado a la paleta de Arista: tonos apagados que pasan 4,5:1 con texto blanco. */
+fun acentoArista(accent: AccentColor, dark: Boolean): Color {
+    val base = when (accent) {
+        AccentColor.AUTO -> return if (dark) HieloOscuro else Hielo
+        AccentColor.BLUE -> Color(0xFF3F6A9C)
+        AccentColor.TEAL -> Color(0xFF3B7B80)
+        AccentColor.GREEN -> Color(0xFF587644)
+        AccentColor.PURPLE -> Color(0xFF7E5A78)
+        AccentColor.PINK -> Color(0xFF9C4F74)
+        AccentColor.ORANGE -> Color(0xFF8A6418)
+        AccentColor.RED -> Color(0xFFA5444D)
+    }
+    // En oscuro se aclara para leerse sobre la noche.
+    return if (dark) lerp(base, Color.White, 0.42f) else base
 }
 
 /**
- * Colores según el estilo elegido en Ajustes → Diseño.
- * Material You toma los colores del fondo de pantalla (Android 12+) o los arma desde el color elegido.
+ * Colores de Arista. [style] se conserva para no romper las preferencias guardadas, pero ya no
+ * cambia la apariencia: Fyx tiene una sola identidad.
  */
-fun styledColors(context: android.content.Context, dark: Boolean, style: UiStyle, accent: AccentColor): KazeColors {
-    val base = kazeColors(dark)
-    val pick = if (accent == AccentColor.AUTO) null else Color(accent.argb)
-    if (style == UiStyle.SAFARI) return if (pick == null) base else base.copy(accent = pick)
-    if (style == UiStyle.ZEN) {
-        // Paleta de Zen/Z-Sync: papel cálido (claro) o gris carbón (oscuro), tinta suave y acento verde azulado.
-        val accentC = pick ?: if (dark) Color(0xFFA3CCC6) else Color(0xFF264540)
-        val ink = if (dark) Color(0xFFF3ECE6) else Color(0xFF2E2E2E)
-        return base.copy(
-            paper = if (dark) Color(0xFF1F1F1F) else Color(0xFFF3ECE6),
-            ink = ink,
-            card = if (dark) Color(0xFF2A2A2A) else Color(0xFFFBF7F3),
-            glass = if (dark) Color(0xFF2A2A2A).copy(alpha = 0.9f) else Color(0xFFFBF7F3).copy(alpha = 0.92f),
-            lift = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f),
-            separator = ink.copy(alpha = 0.08f),
-            accent = accentC,
-            tonal = accentC.copy(alpha = if (dark) 0.2f else 0.12f), onTonal = accentC,
-            zen = true,
-        )
-    }
-    if (style == UiStyle.FLOW) {
-        // Living Flow: fondos con un leve tono violeta (nunca negro puro), tarjetas limpias,
-        // vidrio claro y acento violeta como los degradados de ColorOS 17.
-        val accentC = pick ?: if (dark) Color(0xFF9A8CFF) else Color(0xFF6B5BFF)
-        return base.copy(
-            paper = if (dark) Color(0xFF0E0C17) else Color(0xFFF3F1F8),
-            card = if (dark) Color(0xFF1B1826) else Color(0xFFFFFFFF),
-            glass = if (dark) Color(0xFF2A2639).copy(alpha = 0.78f) else Color.White.copy(alpha = 0.74f),
-            lift = if (dark) Color(0xFF2E2A3D) else Color(0xFFE9E6F2),
-            accent = accentC,
-            tonal = accentC.copy(alpha = if (dark) 0.22f else 0.12f), onTonal = accentC,
-            flow = true,
-        )
-    }
-    val scheme = when {
-        pick == null && android.os.Build.VERSION.SDK_INT >= 31 ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        else -> {
-            val c = pick ?: Color(0xFF6750A4)
-            val bg = if (dark) Color(0xFF141218) else Color(0xFFFEF7FF)
-            val tone = { f: Float -> lerp(bg, c, f) }
-            if (dark) darkColorScheme(
-                primary = lerp(c, Color.White, 0.35f), surface = tone(0.05f), onSurface = Color(0xFFE6E0E9),
-                surfaceContainerLow = tone(0.08f), surfaceContainer = tone(0.11f), surfaceContainerHigh = tone(0.15f),
-                surfaceContainerHighest = tone(0.20f), outlineVariant = tone(0.30f),
-            ) else lightColorScheme(
-                primary = c, surface = tone(0.03f), onSurface = Color(0xFF1D1B20),
-                surfaceContainerLow = tone(0.05f), surfaceContainer = tone(0.08f), surfaceContainerHigh = tone(0.11f),
-                surfaceContainerHighest = tone(0.15f), outlineVariant = tone(0.28f),
-            )
-        }
-    }
-    return KazeColors(
-        paper = scheme.surface, ink = scheme.onSurface, lift = scheme.surfaceContainerHighest,
-        accent = scheme.primary, isDark = dark, card = scheme.surfaceContainerHigh,
-        glass = scheme.surfaceContainer, separator = scheme.outlineVariant,
-        material = true, tonal = scheme.secondaryContainer, onTonal = scheme.onSecondaryContainer,
-    )
-}
+@Suppress("UNUSED_PARAMETER")
+fun styledColors(context: android.content.Context, dark: Boolean, style: UiStyle, accent: AccentColor): KazeColors =
+    kazeColors(dark).copy(accent = acentoArista(accent, dark))
 
-/** 20 % reproduce el vidrio de siempre; más alto = más transparente. */
+/** 20 % es el vidrio de siempre; más alto = más claro. */
 const val DEFAULT_GLASS_CLEAR = 0.2f
 
 /**
- * Color del vidrio según la transparencia elegida. Con 20 % queda como antes; al subir se
- * aclara hasta ~45 % de opacidad y al bajar llega a opaco. Nunca baja de 0.4 para que el
- * texto encima siga siendo legible.
+ * Color del vidrio según la transparencia elegida. Nunca baja de 0,4 de opacidad para que el texto
+ * encima se siga leyendo.
  */
 fun KazeColors.glassFill(): Color {
     if (!glassOn) return glass.copy(alpha = 1f)
     val factor = 1.12f - glassClear * 0.62f
     return glass.copy(alpha = (glass.alpha * factor).coerceIn(0.4f, 1f))
 }
-
-/** Filo del vidrio: más marcado cuanto más transparente, para separar el texto del fondo. */
-private fun KazeColors.glassRim(base: Float): Color =
-    (if (isDark) Color.White else Color.Black).copy(alpha = base + glassClear * (if (isDark) 0.10f else 0.08f))
 
 val LocalKaze = staticCompositionLocalOf { kazeColors(false) }
 
@@ -213,28 +173,29 @@ fun KazeTheme(
 ) {
     val context = LocalContext.current
     val target = remember(dark, style, accent) { styledColors(context, dark, style, accent) }
-    val spec = tween<Color>(250, easing = FastOutSlowInEasing)
+    val spec = tween<Color>(260, easing = CurvaSalida)
     val paper by animateColorAsState(target.paper, spec, label = "paper")
     val ink by animateColorAsState(target.ink, spec, label = "ink")
     val accentC by animateColorAsState(target.accent, spec, label = "accent")
-    val colors = target.copy(paper = paper, ink = ink, accent = accentC, glassClear = glassTransparency.coerceIn(0, 100) / 100f,
+    val colors = target.copy(
+        paper = paper, ink = ink, accent = accentC, glassClear = glassTransparency.coerceIn(0, 100) / 100f,
         cornerOverride = cornerRadius, smooth = smoothCorners, glassOn = glassOn,
     )
 
     val scheme = if (dark) {
         darkColorScheme(
-            primary = accentC, onPrimary = Color.White, background = paper, onBackground = ink,
-            surface = target.card, onSurface = ink, surfaceVariant = Color(0xFF2C2C2E), onSurfaceVariant = ink.copy(alpha = 0.6f),
-            surfaceContainer = Color(0xFF1C1C1E), surfaceContainerHigh = Color(0xFF2C2C2E),
-            surfaceContainerHighest = Color(0xFF3A3A3C), surfaceContainerLow = Color(0xFF1C1C1E),
-            outlineVariant = target.separator, error = Color(0xFFFF453A),
+            primary = accentC, onPrimary = Color(0xFF111419), background = paper, onBackground = ink,
+            surface = target.card, onSurface = ink, surfaceVariant = target.lift, onSurfaceVariant = ink.copy(alpha = 0.66f),
+            surfaceContainer = target.card, surfaceContainerHigh = target.lift,
+            surfaceContainerHighest = Color(0xFF2E3541), surfaceContainerLow = target.card,
+            outlineVariant = target.separator, error = SystemRedDark,
         )
     } else {
         lightColorScheme(
             primary = accentC, onPrimary = Color.White, background = paper, onBackground = ink,
-            surface = target.card, onSurface = ink, surfaceVariant = Color(0xFFE5E5EA), onSurfaceVariant = ink.copy(alpha = 0.6f),
-            surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFF2F2F7),
-            surfaceContainerHighest = Color(0xFFE5E5EA), surfaceContainerLow = Color(0xFFFFFFFF),
+            surface = target.card, onSurface = ink, surfaceVariant = target.lift, onSurfaceVariant = ink.copy(alpha = 0.66f),
+            surfaceContainer = target.card, surfaceContainerHigh = target.paper,
+            surfaceContainerHighest = target.lift, surfaceContainerLow = target.card,
             outlineVariant = target.separator, error = SystemRed,
         )
     }
@@ -243,17 +204,35 @@ fun KazeTheme(
     }
 }
 
-/** Escala tipográfica de iOS (Large Title, Headline, Body, Subhead, Footnote, Caption). */
+/** Host Grotesk: la letra de la interfaz (números tabulares, cifras grandes con poco espacio). */
+val HostGrotesk = FontFamily(
+    Font(R.font.host_grotesk_regular, FontWeight.Normal),
+    Font(R.font.host_grotesk_medium, FontWeight.Medium),
+    Font(R.font.host_grotesk_semibold, FontWeight.SemiBold),
+    Font(R.font.host_grotesk_bold, FontWeight.Bold),
+)
+
+/** Literata: la letra para leer (resúmenes, vista rápida). */
+val Literata = FontFamily(
+    Font(R.font.literata_regular, FontWeight.Normal),
+    Font(R.font.literata_semibold, FontWeight.SemiBold),
+)
+
+/** Escala tipográfica de Arista. */
 object KazeType {
-    private val f = FontFamily.Default
-    val largeTitle = TextStyle(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = 0.2.sp)
-    val title2 = TextStyle(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-    val headline = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+    private val f = HostGrotesk
+    val largeTitle = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, letterSpacing = (-0.035).em)
+    val title2 = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = (-0.02).em)
+    val headline = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, letterSpacing = (-0.01).em)
     val body = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 16.sp)
     val subhead = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 15.sp)
     val footnote = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 13.sp)
     val caption = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 11.sp)
-    val sectionHeader = TextStyle(fontFamily = f, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    val sectionHeader = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, letterSpacing = (-0.02).em)
+    /** Cifras y saludos grandes de la página de inicio. */
+    val display = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 44.sp, letterSpacing = (-0.045).em)
+    /** Texto para leer: Literata con más interlineado. */
+    val reading = TextStyle(fontFamily = Literata, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 28.sp)
 
     // Alias de la versión anterior
     val spaceTitle = title2
@@ -262,98 +241,61 @@ object KazeType {
     val sheetTitle = title2
 }
 
-val CardShape = RoundedCornerShape(14.dp)
+val CardShape = RoundedCornerShape(20.dp)
 val PillShape = RoundedCornerShape(50)
 
-/** Relleno gris de iOS (campos, botones secundarios). */
+/** Relleno de campos y botones secundarios. */
 @Composable
 fun Modifier.liftCard(shape: Shape = CardShape): Modifier {
     val k = LocalKaze.current
     return this.clip(shape).background(k.lift, shape)
 }
 
-/** Tarjeta blanca (o gris oscuro) sobre el fondo agrupado. */
+/** Tarjeta de papel sobre la escarcha. */
 @Composable
 fun Modifier.card(shape: Shape = CardShape): Modifier {
     val k = LocalKaze.current
     return this.clip(shape).background(k.card, shape)
 }
 
-/** Vidrio flotante: translúcido, con sombra suave y un filo de luz. */
+/**
+ * Vidrio de Arista: translúcido, con desenfoque del sistema donde lo hay y una sombra suave.
+ * Sin contorno ni brillo: la profundidad sale de la sombra.
+ */
 @Composable
 fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f): Modifier {
     val k = LocalKaze.current
-    if (k.zen) {
-        // Zen: superficie plana con un borde finísimo y una sombra casi imperceptible.
-        return this
-            .shadow((elevation / 6f).dp, shape, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
-            .clip(shape).background(k.glassFill(), shape)
-            .border(0.5.dp, k.glassRim(if (k.isDark) 0.10f else 0.07f), shape)
-    }
-    if (k.flow) {
-        // Gota de agua (Living Flow): sombra suave teñida, cuerpo un poco más claro arriba y
-        // un borde brillante que se apaga hacia abajo, como la luz en una gota.
-        val hi = if (k.isDark) 0.28f else 0.9f
-        return this
-            .shadow(elevation.dp, shape, ambientColor = k.accent.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.20f))
-            .clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(k.glassFill().let { g -> listOf(lerp(g, Color.White, if (k.isDark) 0.06f else 0.2f), g) }), shape)
-            .border(
-                1.dp,
-                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = hi), Color.White.copy(alpha = hi * 0.15f))),
-                shape,
-            )
-    }
+    val sombra = if (k.isDark) 0.45f else 0.16f
     return this
-        .shadow(elevation.dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.22f))
+        .shadow((elevation * 0.9f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.6f), spotColor = Color.Black.copy(alpha = sombra))
         .clip(shape)
         .background(k.glassFill(), shape)
-        .border(0.5.dp, k.glassRim(if (k.isDark) 0.14f else 0.06f), shape)
 }
+
+/** Al pulsar se encoge un poco y vuelve al soltar (sin atenuar: el cambio de tamaño basta). */
+@Composable
+fun Modifier.pressFeedback(source: MutableInteractionSource, scaleTo: Float = 0.96f): Modifier = pulsar(source, scaleTo)
 
 /**
- * Se encoge bajo el dedo y vuelve con un rebote pequeño: el pressBounce de Mochy (ui/mochy/TouchFeedback.kt),
- * que también muestra el apretón en un toque rápido. Además se atenúa un poco, como antes en Fyx.
+ * El tinte de un espacio para puntos y halos. Los colores pastel de antes de Arista casi no se ven
+ * sobre la escarcha: se llevan hacia la niebla para que el punto se distinga.
  */
-@Composable
-fun Modifier.pressFeedback(source: MutableInteractionSource, scaleTo: Float = 0.95f): Modifier {
-    val pressed by source.collectIsPressedAsState()
-    val alpha by animateFloatAsState(if (pressed) 0.7f else 1f, tween(90), label = "pressAlpha")
-    return pressBounce(source, scaleTo).graphicsLayer { this.alpha = alpha }
+fun tinteVisible(argb: Int): Color {
+    val c = Color(argb)
+    return if (c.luminance() > 0.62f) lerp(c, Color(0xFF5B6474), 0.35f) else c
 }
 
-/** Colores de grupo (espacio) atenuados para el fondo de la página de inicio. */
+/** Fondo de un espacio: su tinte mezclado con el fondo de Arista (13 % en claro, 10 % en oscuro). */
 fun spaceColor(argb: Int, dark: Boolean): Color {
-    if (!dark) return Color(argb)
-    val hsv = FloatArray(3)
-    AColor.colorToHSV(argb, hsv)
-    hsv[1] = (hsv[1] * 1.25f).coerceAtMost(1f)
-    hsv[2] = (hsv[2] * 0.30f).coerceIn(0f, 1f)
-    return Color(AColor.HSVToColor(hsv))
+    val fondo = kazeColors(dark).paper
+    return lerp(fondo, Color(argb), if (dark) 0.10f else 0.13f)
 }
 
 fun spaceBase(colors: List<Int>, dark: Boolean, paper: Color): Color =
-    colors.firstOrNull()?.let { spaceColor(it, dark) } ?: paper
+    colors.firstOrNull()?.let { lerp(paper, Color(it), if (dark) 0.10f else 0.13f) } ?: paper
 
 fun Color.isLight(): Boolean = (0.299 * red + 0.587 * green + 0.114 * blue) > 0.6
 
-
-/**
- * Fondo de Living Flow: dos manchas de color que fluyen (naranja y violeta, como los fondos de ColorOS 17)
- * sobre el fondo de la app. Es estático (no gasta batería redibujándose).
- */
-fun Modifier.flowBackground(k: KazeColors): Modifier = if (!k.flow) this else drawBehind {
-    val a = if (k.isDark) 0.38f else 0.30f
-    drawRect(
-        androidx.compose.ui.graphics.Brush.radialGradient(
-            listOf(Color(0xFFFF8A3D).copy(alpha = a), Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height * 0.05f), radius = size.maxDimension * 0.55f,
-        ),
-    )
-    drawRect(
-        androidx.compose.ui.graphics.Brush.radialGradient(
-            listOf(k.accent.copy(alpha = a), Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(size.width * 0.95f, size.height * 0.35f), radius = size.maxDimension * 0.6f,
-        ),
-    )
-}
+/** Se conserva por compatibilidad; Arista no pinta manchas de color en el fondo. */
+@Suppress("UNUSED_PARAMETER")
+fun Modifier.flowBackground(k: KazeColors): Modifier = this

@@ -65,14 +65,13 @@ fun UpdateSheet(onDismiss: () -> Unit) {
         val i = info ?: return
         if (!u.canInstall()) {
             // Android pide, una sola vez, permitir que Kaze instale apps.
-            context.startActivity(u.installPermissionIntent())
+            // Algunas ROM no tienen esa pantalla: entonces solo queda el aviso.
+            runCatching { context.startActivity(u.installPermissionIntent()) }
             app.ui.show("Activa «Permitir de esta fuente» y vuelve a Fyx")
             return
         }
-        scope.launch {
-            val file = withContext(Dispatchers.IO) { u.download(i) } ?: return@launch
-            withContext(Dispatchers.IO) { u.install(file) }
-        }
+        // En su propio hilo: cerrar la hoja ya no corta la descarga ni deja la actualización a medias.
+        u.downloadAndInstall(i)
     }
 
     val busy = u.phase == Updater.Phase.DOWNLOADING || u.phase == Updater.Phase.INSTALLING ||

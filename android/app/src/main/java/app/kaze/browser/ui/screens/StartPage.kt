@@ -373,11 +373,11 @@ private fun TileRows(
  */
 @Composable
 private fun Modifier.reveal(index: Int): Modifier {
-    val p = remember { androidx.compose.animation.core.Animatable(if (app.kaze.browser.ui.mochy.AppMotion.reduced) 1f else 0f) }
+    val p = remember { androidx.compose.animation.core.Animatable(if (app.kaze.browser.ui.arista.Movimiento.reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (p.value >= 1f) return@LaunchedEffect
         kotlinx.coroutines.delay(40L * index.coerceIn(0, 8))
-        p.animateTo(1f, androidx.compose.animation.core.tween(380, easing = app.kaze.browser.ui.mochy.RevealEasing))
+        p.animateTo(1f, androidx.compose.animation.core.tween(360, easing = app.kaze.browser.ui.arista.CurvaSalida))
     }
     return graphicsLayer { alpha = p.value; translationY = (1f - p.value) * 10.dp.toPx() }
 }
