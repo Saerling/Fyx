@@ -85,8 +85,11 @@ fun HojaArista(
 ) {
     val scope = rememberCoroutineScope()
     val alCerrar by rememberUpdatedState(onDismiss)
-    // Cuánto está bajada la hoja en px: 0 = abierta; su alto = escondida.
-    val bajada = remember { Animatable(Float.MAX_VALUE) }
+    // 0 = escondida, 1 = abierta. No depende del alto: si la ventana cambia de tamaño mientras sube
+    // (llegan las barras del sistema), la hoja sigue subiendo en vez de quedarse escondida.
+    val apertura = remember { Animatable(0f) }
+    // Cuánto la bajó el dedo, en px (0 = en su sitio).
+    val arrastre = remember { Animatable(0f) }
     var alto by remember { mutableFloatStateOf(0f) }
     var cerrando by remember { mutableStateOf(false) }
     var avisado by remember { mutableStateOf(false) }
@@ -100,32 +103,31 @@ fun HojaArista(
     fun cerrar() {
         if (cerrando) return
         cerrando = true
-        if (alto <= 0f) { avisar(); return }
         scope.launch {
             try {
-                bajada.animateTo(alto, tween(200, easing = CurvaSalida))
+                apertura.animateTo(0f, tween(200, easing = CurvaSalida))
             } finally {
                 avisar()
             }
         }
     }
 
-    fun abrir() {
-        scope.launch { bajada.animateTo(0f, tween(320, easing = CurvaHoja)) }
+    fun volver() {
+        scope.launch { arrastre.animateTo(0f, tween(320, easing = CurvaHoja)) }
     }
 
     fun arrastrar(delta: Float) {
         if (cerrando) return
-        scope.launch { bajada.snapTo((bajada.value + delta).coerceIn(0f, alto)) }
+        scope.launch { arrastre.snapTo((arrastre.value + delta).coerceIn(0f, alto.coerceAtLeast(0f))) }
     }
 
     fun soltar(velocidad: Float) {
         if (cerrando) return
         when {
             velocidad > TironPxS -> cerrar()
-            velocidad < -TironPxS -> abrir()
-            bajada.value > alto / 3f -> cerrar()
-            else -> abrir()
+            velocidad < -TironPxS -> volver()
+            alto > 0f && arrastre.value > alto / 3f -> cerrar()
+            else -> volver()
         }
     }
 
@@ -133,8 +135,8 @@ fun HojaArista(
     val anidado = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < 0f && bajada.value > 0f && source == NestedScrollSource.UserInput) {
-                    val toma = (-available.y).coerceAtMost(bajada.value)
+                if (available.y < 0f && arrastre.value > 0f && source == NestedScrollSource.UserInput) {
+                    val toma = (-available.y).coerceAtMost(arrastre.value)
                     arrastrar(-toma)
                     return Offset(0f, -toma)
                 }
@@ -150,7 +152,7 @@ fun HojaArista(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (bajada.value > 0f && bajada.value < alto) {
+                if (arrastre.value > 0f) {
                     soltar(available.y)
                     return available
                 }
@@ -158,6 +160,9 @@ fun HojaArista(
             }
         }
     }
+
+    // Sube al aparecer, con la curva de hoja.
+    androidx.compose.runtime.LaunchedEffect(Unit) { apertura.animateTo(1f, tween(320, easing = CurvaHoja)) }
 
     Dialog(
         onDismissRequest = { cerrar() },
@@ -180,7 +185,7 @@ fun HojaArista(
             val arriba = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             Box(
                 Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = if (alto > 0f) (1f - bajada.value / alto).coerceIn(0f, 1f) else 0f }
+                    .graphicsLayer { alpha = (apertura.value * (1f - if (alto > 0f) arrastre.value / alto else 0f)).coerceIn(0f, 1f) }
                     .background(Color.Black.copy(alpha = Velo))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { cerrar() }
                     .clearAndSetSemantics {},
@@ -191,16 +196,8 @@ fun HojaArista(
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxHeight - arriba - 8.dp)
-                    .onSizeChanged { size ->
-                        val h = size.height.toFloat()
-                        if (h == alto) return@onSizeChanged
-                        val primera = alto == 0f
-                        alto = h
-                        if (cerrando) return@onSizeChanged
-                        if (primera) scope.launch { bajada.snapTo(h); bajada.animateTo(0f, tween(320, easing = CurvaHoja)) }
-                        else if (bajada.value > h) scope.launch { bajada.snapTo(h) }
-                    }
-                    .graphicsLayer { translationY = bajada.value.coerceAtMost(if (alto > 0f) alto else 10_000f) }
+                    .onSizeChanged { alto = it.height.toFloat() }
+                    .graphicsLayer { translationY = (1f - apertura.value) * size.height + arrastre.value }
                     .clip(forma)
                     .background(fondo)
                     .semantics { paneTitle = titulo }

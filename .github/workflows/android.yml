@@ -59,7 +59,7 @@ jobs:
         if: always() && startsWith(github.ref, 'refs/heads/claude/')
         working-directory: .
         run: |
-          for f in docs/capturas/android-{navegador,navegador-reducida,barra-compacta,panel-zen,apertura-trazo,apertura-vuelo,personalizacion,inicio,aviso,pestanas-claro}.png; do
+          for f in docs/capturas/android-{menu,grupos,menu-pestana,barra-compacta,panel-zen,personalizacion}.png; do
             [ -f "$f" ] || continue
             echo "==CAPTURA $f"
             base64 -w 4000 "$f"
