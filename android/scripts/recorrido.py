@@ -25,11 +25,15 @@ def adb(*args, timeout=30):
         return b""
 
 
+ultimo_error = ""
+
+
 def nodos():
     """Los nodos visibles: (texto, descripción, centro, clicable)."""
+    global ultimo_error
     for _ in range(3):
         adb("shell", "rm", "-f", "/sdcard/ui.xml")
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", timeout=40)
+        ultimo_error = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", timeout=40).decode(errors="replace").strip()
         raw = adb("shell", "cat", "/sdcard/ui.xml")
         if raw.strip().startswith(b"<?xml"):
             break
@@ -81,6 +85,22 @@ def paso(nombre, espera=1.6):
         f.write(adb("exec-out", "screencap", "-p"))
     print(f"\n### {nombre}")
     print("  en pantalla: " + " | ".join(etiquetas(ns)[:45]))
+    if not ns:
+        print("  (uiautomator: " + ultimo_error[-200:] + ")")
+        foco = adb("shell", "dumpsys", "window", "displays").decode(errors="replace")
+        for l in foco.splitlines():
+            if "mCurrentFocus" in l or "mFocusedApp" in l:
+                print("  " + l.strip()[:200])
+        ventanas = adb("shell", "dumpsys", "window", "windows").decode(errors="replace")
+        for l in ventanas.splitlines():
+            if l.strip().startswith("Window #") and PKG in l:
+                print("  " + l.strip()[:200])
+        pid = adb("shell", "pidof", PKG).decode().strip()
+        if pid:
+            log = adb("shell", "logcat", "-d", "-t", "400", "--pid", pid).decode(errors="replace").splitlines()
+            raras = [l for l in log if re.search(r" [EW] |Exception|Compose|Dialog", l)]
+            for l in raras[-25:]:
+                print("  log: " + l[:220])
     if CAPTURAS and os.path.getsize(ruta) > 0:
         print(f"==CAPTURA {nombre}.png")
         b = base64.b64encode(open(ruta, "rb").read()).decode()
@@ -135,6 +155,10 @@ adb("shell", "pm", "clear", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/app.kaze.browser.MainActivity")
 time.sleep(10)
 paso("01-inicio")
+# Los tres puntos en la página de inicio (sin página web detrás), para comparar.
+if tocar("Más opciones"):
+    paso("01b-menu-en-inicio", espera=2.0)
+    atras(); time.sleep(1.5)
 
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "https://example.com", PKG)
 time.sleep(10)
