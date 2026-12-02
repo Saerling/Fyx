@@ -1119,7 +1119,7 @@
       }
       Services.prefs.setIntPref(PREF_UPDATE_LAST, now);
       try {
-        const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/kaze");
+        const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/Fyx");
         const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
           headers: { Accept: "application/vnd.github+json" },
         });

@@ -420,18 +420,18 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                 IosRow("Versión", trailing = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = KazeType.body, color = k.ink55) })
                 IosRow("Motor", trailing = { Text("Gecko (Firefox)", style = KazeType.body, color = k.ink55) })
                 IosRow("Ayuda y comentarios", titleColor = k.accent) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze/issues"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx/issues"))) }
                 }
                 // Aviso de licencia (GPL-3.0 §5 d): licencia, sin garantía, créditos y dónde está el código.
                 IosRow("Licencia y créditos (NOTICE.md)", titleColor = k.accent) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze/blob/main/android/NOTICE.md"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx/blob/main/android/NOTICE.md"))) }
                 }
                 IosRow("Código fuente", titleColor = k.accent, divider = false) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx"))) }
                 }
             }
             Note("Fyx para Android es software libre (GPL-3.0), sin garantía. Incluye código de Z-Sync (Kjell Behrends).")
-            Note("Código fuente: https://github.com/Saerling/kaze · Licencia y créditos: android/NOTICE.md")
+            Note("Código fuente: https://github.com/Saerling/Fyx · Licencia y créditos: android/NOTICE.md")
             Note("Inspirado en Zen Browser, Safari y Z-Sync; no está afiliado a ellos.")
             Spacer(Modifier.height(24.dp))
         }

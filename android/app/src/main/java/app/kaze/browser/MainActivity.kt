@@ -879,7 +879,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onSettings = { settings = true },
                         onCustomizeHome = { settings = true },
-                        onHelp = { store.newTab("https://github.com/Saerling/kaze/issues"); showTabs = false },
+                        onHelp = { store.newTab("https://github.com/Saerling/Fyx/issues"); showTabs = false },
                         onDefaultBrowser = {
                             runCatching {
                                 val rm = if (android.os.Build.VERSION.SDK_INT >= 29) getSystemService(android.app.role.RoleManager::class.java) else null

@@ -30,7 +30,7 @@ Kotlin + Jetpack Compose sobre **GeckoView 158** (el motor de Firefox para Andro
 
 ## Instalar y actualizar
 
-Cada cambio que se sube a `main` se compila y se publica en **[Releases](https://github.com/Saerling/kaze/releases)**
+Cada cambio que se sube a `main` se compila y se publica en **[Releases](https://github.com/Saerling/Fyx/releases)**
 como `android-<número>`. Instala el `.apk` de tu procesador (`arm64-v8a` en casi todos los celulares).
 
 Después de eso **no hace falta volver a GitHub**: al abrir Fyx revisa si hay una versión nueva

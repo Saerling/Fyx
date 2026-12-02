@@ -17,7 +17,7 @@ class TopicsTest {
         assertEquals(Topics.WORK, Topics.of("https://docs.google.com/document/d/1", ""))
         assertEquals(Topics.SOCIAL, Topics.of("https://x.com/home", ""))
         assertEquals(Topics.NEWS, Topics.of("https://www.bbc.com/mundo", ""))
-        assertEquals(Topics.DEV, Topics.of("https://github.com/Saerling/kaze", ""))
+        assertEquals(Topics.DEV, Topics.of("https://github.com/Saerling/Fyx", ""))
         assertEquals(Topics.AI, Topics.of("https://claude.ai/new", ""))
         assertEquals(Topics.REFERENCE, Topics.of("https://es.wikipedia.org/wiki/Viento", ""))
     }
