@@ -62,17 +62,17 @@
   const HTML = "http://www.w3.org/1999/xhtml";
   const DEFAULT_PROFILE = "personal";
 
-  /** Los mismos degradados que la app de Android (shared/design/tokens.json). */
+  /** Los mismos tintes de Arista que la app de Android (shared/design/tokens.json). */
   const PALETTE = [
-    { name: "Salvia", colors: ["#DCE8D4", "#B9D3B0"] },
-    { name: "Arena", colors: ["#F1E3D3", "#E8C7A8"] },
-    { name: "Rosa", colors: ["#F5D9DF", "#E9B5C4", "#F3E1C9"] },
-    { name: "Cielo", colors: ["#D7E3F4", "#B7CBEA"] },
-    { name: "Lavanda", colors: ["#E3DAF5", "#C9B8EC", "#D6E6F7"] },
-    { name: "Menta", colors: ["#D4EEEA", "#A8DAD2"] },
-    { name: "Limón", colors: ["#F6EBC4", "#F0D58C"] },
-    { name: "Durazno", colors: ["#F4D6C8", "#E9A98C", "#F3DCC2"] },
-    { name: "Grafito", colors: ["#E2E2E2", "#C8C8CC"] },
+    { name: "Salvia", colors: ["#A3BE8C", "#8FAF78"] },
+    { name: "Ámbar", colors: ["#EBCB8B", "#E0B66A"] },
+    { name: "Coral", colors: ["#D08770", "#C2735C"] },
+    { name: "Ártico", colors: ["#88C0D0", "#81A1C1"] },
+    { name: "Malva", colors: ["#B48EAD", "#9E7898"] },
+    { name: "Escarcha", colors: ["#8FBCBB", "#7AAAA9"] },
+    { name: "Limón", colors: ["#E6D28E", "#D8BF6C"] },
+    { name: "Durazno", colors: ["#E0A589", "#D08770"] },
+    { name: "Niebla", colors: ["#9AA3B2", "#5B6474"] },
   ];
   const EMOJIS = [
     "🌿", "💼", "🏠", "🎮", "📚", "🎵", "🎨", "✈️", "🛒", "💡", "🧪", "📈",
@@ -1119,7 +1119,7 @@
       }
       Services.prefs.setIntPref(PREF_UPDATE_LAST, now);
       try {
-        const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/kaze");
+        const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/Fyx");
         const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
           headers: { Accept: "application/vnd.github+json" },
         });

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import app.kaze.browser.Kaze
 import app.kaze.browser.data.Urls
 import app.kaze.browser.ui.theme.KazeType
@@ -69,7 +70,6 @@ import app.kaze.browser.ui.theme.LocalKaze
 import app.kaze.browser.ui.theme.card
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.pressFeedback
-import app.kaze.browser.ui.mochy.RoundedHighlight
 import app.kaze.browser.ui.theme.spaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -134,11 +134,12 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun FaviconTile(url: String, tile: Dp, icon: Dp, modifier: Modifier = Modifier, selected: Boolean = false) {
     val k = LocalKaze.current
-    val shape = RoundedCornerShape(tile / 3.6f)
+    // Arista: los sitios son esferas de papel (como en el dock y la página de inicio).
+    val shape = CircleShape
     Box(
         modifier.size(tile).clip(shape)
-            .background(if (k.isDark) Color(0xFFF2F2F7) else Color.White, shape)
-            .border(if (selected) 2.5.dp else 0.5.dp, if (selected) k.accent else Color.Black.copy(alpha = 0.08f), shape),
+            .background(if (k.isDark) Color(0xFFF2F4F7) else k.card, shape)
+            .border(if (selected) 2.5.dp else 0.5.dp, if (selected) k.accent else Color.Black.copy(alpha = 0.06f), shape),
         contentAlignment = Alignment.Center,
     ) { Favicon(url, icon) }
 }
@@ -272,13 +273,15 @@ fun GlassCircle(icon: ImageVector, label: String, modifier: Modifier = Modifier,
 fun ToolbarIcon(icon: ImageVector, label: String, enabled: Boolean = true, tint: Color? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val k = LocalKaze.current
     val source = remember { MutableInteractionSource() }
-    // Como en Safari: sin onda; el ícono se encoge un poco al tocarlo y el color cambia suave.
-    val color by animateColorAsState(if (enabled) (tint ?: k.accent) else k.ink35, tween(180), label = "iconTint")
+    // Arista: íconos en la tinta (el acento queda para lo activo); sin onda: un círculo tenue detrás
+    // mientras se pulsa y el ícono se encoge un poco.
+    val color by animateColorAsState(if (enabled) (tint ?: k.ink) else k.ink35, tween(180), label = "iconTint")
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    // Respuesta táctil de Mochy: un círculo suave detrás del ícono (en vez de la onda) y el rebote al soltar.
-    val highlight = remember(k.ink) { RoundedHighlight(24.dp, color = k.ink.copy(alpha = 0.10f)) }
+    val pressed by source.collectIsPressedAsState()
+    val circulo by animateColorAsState(if (pressed) k.ink.copy(alpha = 0.08f) else Color.Transparent, tween(120), label = "iconPress")
+    val highlight: androidx.compose.foundation.Indication? = null
     Box(
-        Modifier.size(48.dp).clip(CircleShape)
+        Modifier.size(48.dp).clip(CircleShape).background(circulo)
             .then(
                 when {
                     !enabled -> Modifier
@@ -289,7 +292,7 @@ fun ToolbarIcon(icon: ImageVector, label: String, enabled: Boolean = true, tint:
                     else -> Modifier.clickable(source, indication = highlight, onClick = onClick)
                 },
             )
-            .pressFeedback(source, 0.86f)
+            .pressFeedback(source, 0.9f)
             // Lectores de pantalla: es un botón, y se anuncia cuando está desactivado.
             .semantics {
                 contentDescription = label

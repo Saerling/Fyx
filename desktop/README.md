@@ -9,7 +9,7 @@ estética de Safari, sobre Firefox 158.
 
 ## Instalar
 
-1. Descarga **`Fyx-0.4.N-setup.exe`** de [Releases](https://github.com/Saerling/kaze/releases)
+1. Descarga **`Fyx-0.4.N-setup.exe`** de [Releases](https://github.com/Saerling/Fyx/releases)
    (la versión `windows-N` más reciente).
 2. Ábrelo. Si Windows muestra "Windows protegió su PC", toca **Más información → Ejecutar de todas formas**
    (el instalador no está firmado con un certificado de pago).

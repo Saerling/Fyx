@@ -3,35 +3,34 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Kaze — estética Safari sobre las pestañas verticales de Firefox, con las funciones de Zen.
+ * Fyx — lenguaje Arista (paleta fría de Nord, vidrio sin bordes, profundidad por sombra) sobre las
+ * pestañas verticales de Firefox, con las funciones de Zen. Mismos colores que Android (ui/theme).
  * Todo cuelga de :root[kaze], que pone kaze.js al arrancar.
  * En Windows 11 el fondo de la ventana es acrílico (translúcido, como Safari en macOS);
  * en otros sistemas, un gris claro con un toque del color del espacio.
  */
 
 :root[kaze] {
-  --kaze-window: #F2F2F4;
-  --kaze-ink: #1D1D1F;
-  --kaze-ink-soft: #6E6E73;
-  --kaze-hover: rgb(0 0 0 / 0.05);
-  --kaze-active: rgb(0 0 0 / 0.09);
-  --kaze-card: #FFFFFF;
-  --kaze-field: rgb(0 0 0 / 0.055);
-  --kaze-rim: rgb(0 0 0 / 0.08);
-  --kaze-accent: #007AFF;
+  /* Escarcha, pizarra, niebla, papel y hielo. */
+  --kaze-window: #EDF0F4;
+  --kaze-ink: #1E232C;
+  --kaze-ink-soft: #5B6474;
+  --kaze-hover: rgb(30 35 44 / 0.05);
+  --kaze-active: rgb(30 35 44 / 0.09);
+  --kaze-card: #F8F9FB;
+  --kaze-field: rgb(30 35 44 / 0.055);
+  --kaze-rim: rgb(30 35 44 / 0.07);
+  --kaze-accent: #4C6F9E;
   --kaze-focus: color-mix(in srgb, var(--kaze-accent) 40%, transparent);
-  --kaze-radius: 10px;
+  --kaze-radius: 12px;
   --kaze-gap: 8px;
-  --kaze-font: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  --kaze-overlay: rgb(240 240 243 / 0.975);
+  --kaze-font: "Host Grotesk", system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --kaze-overlay: rgb(237 240 244 / 0.975);
 
-  /* Colores del espacio activo (los pone kaze.js): un tinte suave, no un fondo de color. */
-  --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #DCE8D4) 40%, transparent);
-  --kaze-tint2: color-mix(in srgb, var(--kaze-c2, #B9D3B0) 30%, transparent);
-  --kaze-background:
-    radial-gradient(ellipse 60% 80% at 0% 100%, var(--kaze-tint2), transparent 70%),
-    radial-gradient(ellipse 50% 60% at 0% 0%, var(--kaze-tint1), transparent 70%),
-    var(--kaze-window);
+  /* Color del espacio activo (lo pone kaze.js): un velo liso y tenue, sin degradados. */
+  --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 13%, transparent);
+  --kaze-tint2: transparent;
+  --kaze-background: linear-gradient(var(--kaze-tint1) 0 0), var(--kaze-window);
 
   /* Variables de Firefox: el cromo transparente sobre el fondo de la ventana. */
   --toolbox-background-color: transparent;
@@ -61,25 +60,25 @@
   transition: background 300ms ease;
 
   @media (prefers-color-scheme: dark) {
-    --kaze-window: #232325;
-    --kaze-ink: #F5F5F7;
-    --kaze-ink-soft: #98989D;
+    /* Noche. */
+    --kaze-window: #111419;
+    --kaze-ink: #E6EAF0;
+    --kaze-ink-soft: #9AA3B2;
     --kaze-hover: rgb(255 255 255 / 0.06);
     --kaze-active: rgb(255 255 255 / 0.1);
-    --kaze-card: #3A3A3C;
-    --kaze-field: rgb(255 255 255 / 0.08);
-    --kaze-rim: rgb(255 255 255 / 0.08);
-    --kaze-accent: #0A84FF;
-    --kaze-overlay: rgb(30 30 32 / 0.975);
-    --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #DCE8D4) 12%, transparent);
-    --kaze-tint2: color-mix(in srgb, var(--kaze-c2, #B9D3B0) 10%, transparent);
+    --kaze-card: #1A1F27;
+    --kaze-field: rgb(255 255 255 / 0.07);
+    --kaze-rim: rgb(255 255 255 / 0.07);
+    --kaze-accent: #8FB4D9;
+    --kaze-overlay: rgb(17 20 25 / 0.975);
+    --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 10%, transparent);
   }
 
   /* Windows 11: se deja ver el acrílico del sistema con un velo y el tinte del espacio. */
   @media (-moz-windows-mica) {
-    --kaze-window: rgb(243 243 245 / 0.62);
+    --kaze-window: rgb(237 240 244 / 0.62);
     @media (prefers-color-scheme: dark) {
-      --kaze-window: rgb(32 32 34 / 0.62);
+      --kaze-window: rgb(17 20 25 / 0.62);
     }
   }
 }
@@ -771,17 +770,9 @@
 /* ══ Pulido estilo Zen / Arc: más color en oscuro, movimiento y profundidad ══ */
 
 :root[kaze] {
-  --kaze-ease: cubic-bezier(.2, .8, .2, 1);
-  @media (prefers-color-scheme: dark) {
-    /* En oscuro, el degradado del espacio se nota (como los temas de Zen), sin deslumbrar. */
-    --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #DCE8D4) 22%, transparent);
-    --kaze-tint2: color-mix(in srgb, var(--kaze-c2, #B9D3B0) 18%, transparent);
-    --kaze-background:
-      radial-gradient(ellipse 70% 90% at 0% 100%, var(--kaze-tint2), transparent 70%),
-      radial-gradient(ellipse 60% 70% at 10% 0%, var(--kaze-tint1), transparent 70%),
-      radial-gradient(ellipse 80% 60% at 100% 0%, color-mix(in srgb, var(--kaze-c3, #B9D3B0) 10%, transparent), transparent 70%),
-      var(--kaze-window);
-  }
+  /* Curvas de Arista: salida (entrar, responder) y hoja (paneles que se abren). */
+  --kaze-ease: cubic-bezier(.23, 1, .32, 1);
+  --kaze-ease-sheet: cubic-bezier(.32, .72, 0, 1);
 }
 
 /* Botones de la barra: píldora al pasar el ratón, con transición suave. */

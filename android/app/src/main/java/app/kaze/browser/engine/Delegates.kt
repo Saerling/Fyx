@@ -51,11 +51,24 @@ class PagePermissions(
                 }
                 result.complete(v ?: PermissionDelegate.ContentPermission.VALUE_DENY)
             }, { result.complete(PermissionDelegate.ContentPermission.VALUE_DENY) })
-            ui.permission = PermissionAsk.Content(Urls.displayHost(perm.uri), perm, asked)
+            replace(PermissionAsk.Content(Urls.displayHost(perm.uri), perm, asked))
             return result
         }
-        ui.permission = PermissionAsk.Content(Urls.displayHost(perm.uri), perm, result)
+        replace(PermissionAsk.Content(Urls.displayHost(perm.uri), perm, result))
         return result
+    }
+
+    /**
+     * Muestra [ask]. Si había otro pedido sin responder (otra pestaña, o la misma página pidiendo dos cosas),
+     * se rechaza: antes se reemplazaba sin responder y esa página se quedaba esperando para siempre.
+     */
+    private fun replace(ask: PermissionAsk) {
+        when (val old = ui.permission) {
+            is PermissionAsk.Content -> runCatching { old.result.complete(PermissionDelegate.ContentPermission.VALUE_DENY) }
+            is PermissionAsk.Media -> runCatching { old.callback.reject() }
+            null -> Unit
+        }
+        ui.permission = ask
     }
 
     override fun onMediaPermissionRequest(
@@ -65,7 +78,7 @@ class PagePermissions(
         audio: Array<PermissionDelegate.MediaSource>?,
         callback: PermissionDelegate.MediaCallback,
     ) {
-        ui.permission = PermissionAsk.Media(Urls.displayHost(uri), video, audio, callback)
+        replace(PermissionAsk.Media(Urls.displayHost(uri), video, audio, callback))
     }
 
     override fun onAndroidPermissionsRequest(

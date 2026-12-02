@@ -35,7 +35,9 @@ class DownloadService : Service() {
                 val last = items.firstOrNull()
                 if (last != null) nm().notify(DONE_ID, done(last))
                 ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // Con el último startId: si justo llegó otra descarga (su onStartCommand aún no corre), el servicio
+                // no se detiene. Con stopSelf() a secas Android lo paraba antes de startForeground() y cerraba la app.
+                stopSelf(lastStartId)
                 return
             }
             nm().notify(ID, progress(running))
@@ -45,7 +47,10 @@ class DownloadService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private var lastStartId = 0
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         channel(this)
         val running = Kaze.get(this).downloads.items.filter { it.state == DownloadItem.State.RUNNING }
         // Android puede negar el servicio si Fyx ya no está en pantalla: la descarga sigue igual, solo sin notificación.

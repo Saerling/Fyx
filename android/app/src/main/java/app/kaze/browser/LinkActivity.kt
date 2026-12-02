@@ -13,7 +13,9 @@ import androidx.browser.customtabs.CustomTabsIntent
 class LinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val custom = intent.hasExtra(CustomTabsIntent.EXTRA_SESSION)
+        // Leer los extras los desempaqueta: si otra app manda un objeto propio (clase que Fyx no tiene), Android
+        // lanza BadParcelableException y el enlace no se abría. En ese caso se abre como pestaña normal.
+        val custom = runCatching { intent.hasExtra(CustomTabsIntent.EXTRA_SESSION) }.getOrDefault(false)
         // Intent nuevo y limpio: solo la dirección y los extras (color de la barra, etc.). Las banderas de quien
         // llama (varias tareas, documentos nuevos, permisos de lectura…) no se copian: podían abrir Fyx duplicado.
         val forward = Intent(Intent.ACTION_VIEW, intent.data).setClass(this, if (custom) CustomTabActivity::class.java else MainActivity::class.java)

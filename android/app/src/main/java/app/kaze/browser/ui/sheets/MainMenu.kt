@@ -8,9 +8,8 @@ import androidx.compose.material.icons.outlined.Search
 import app.kaze.browser.ui.comandosFyx
 import app.kaze.browser.fx.MenuComandos
 import app.kaze.browser.fx.fxOn
-import app.kaze.browser.ui.mochy.ActionCardColors
-import app.kaze.browser.ui.mochy.SheetActionCard
-import app.kaze.browser.ui.mochy.SheetActionCardRow
+import app.kaze.browser.ui.arista.AccionRedonda
+import app.kaze.browser.ui.arista.FilaAcciones
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +119,7 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                 Spacer(Modifier.height(10.dp))
             }
             // 2. Acciones de la página (las más usadas, en mosaicos grandes al alcance del pulgar).
-            SheetActionCardRow(Modifier.padding(horizontal = 16.dp)) {
+            FilaAcciones(Modifier.padding(horizontal = 12.dp)) {
                 // Favoritos de la página de inicio (lista propia; las Essentials se eligen en el menú de la pestaña).
                 val fav = store.isFavorite(tab.url)
                 QuickAction(if (fav) Icons.Outlined.Star else Icons.Outlined.StarBorder, "Favorito", enabled = web && !tab.isPrivate, active = fav, modifier = Modifier.weight(1f)) {
@@ -135,7 +134,7 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
             }
             Spacer(Modifier.height(8.dp))
             // 3. El navegador: pestañas nuevas y lo que se consulta seguido.
-            SheetActionCardRow(Modifier.padding(horizontal = 16.dp)) {
+            FilaAcciones(Modifier.padding(horizontal = 12.dp)) {
                 QuickAction(Icons.Outlined.Add, "Nueva", modifier = Modifier.weight(1f), onClick = go(a.onNewTab))
                 QuickAction(Icons.Outlined.VisibilityOff, "Privada", modifier = Modifier.weight(1f), onClick = go(a.onNewPrivate))
                 QuickAction(Icons.Outlined.History, "Historial", modifier = Modifier.weight(1f), onClick = go(a.onLibrary))
@@ -170,20 +169,10 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
     }
 }
 
-/** Acción rápida: tarjeta de acción de Mochy (ui/mochy/MenuCards.kt), cuatro por fila. */
+/** Acción rápida de Arista: esfera con el ícono y el nombre debajo, cuatro por fila. */
 @Composable
 private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, enabled: Boolean = true, active: Boolean = false, onClick: () -> Unit) {
-    SheetActionCard(
-        icon, label, onClick, actionCardColors(), KazeType.caption, modifier,
-        enabled = enabled, active = active, minHeight = 76.dp,
-    )
-}
-
-/** Colores de las tarjetas de acción de los menús de Fyx. */
-@Composable
-internal fun actionCardColors(): ActionCardColors {
-    val k = LocalKaze.current
-    return ActionCardColors(surface = k.card, activeSurface = k.accent.copy(alpha = 0.16f), icon = k.accent, text = k.ink, disabled = k.ink35)
+    AccionRedonda(icon, label, modifier, habilitada = enabled, activa = active, onClick = onClick)
 }
 
 /** Borrar datos de navegación: elegir qué y borrarlo. */

@@ -3,6 +3,7 @@ package app.kaze.browser
 import app.kaze.browser.engine.DownloadNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadNamesTest {
@@ -32,6 +33,18 @@ class DownloadNamesTest {
         assertEquals("passwd", DownloadNames.guess("https://x.com/a.bin", "attachment; filename=\"../../etc/passwd\"", null, ext))
         assertEquals("a_b_.txt", DownloadNames.sanitize("a:b?.txt"))
         assertEquals(120, DownloadNames.sanitize("x".repeat(300) + ".pdf").length)
+    }
+
+    @Test fun nombresLargosEnOtroAlfabeto() {
+        // 110 caracteres chinos son 330 bytes: más de lo que acepta el disco (255). Se acorta sin perder la extensión.
+        val chino = DownloadNames.sanitize("文".repeat(110) + ".pdf")
+        assertTrue(chino.toByteArray(Charsets.UTF_8).size <= 200)
+        assertTrue(chino.endsWith(".pdf") && chino.startsWith("文"))
+        // un emoji no queda partido por la mitad
+        val emoji = DownloadNames.sanitize("😀".repeat(80))
+        assertTrue(emoji.isNotEmpty() && !emoji.last().isHighSurrogate())
+        // lo corto no cambia
+        assertEquals("canción.mp3", DownloadNames.sanitize("canción.mp3"))
     }
 
     @Test fun tipo() {

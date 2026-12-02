@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.outlined.Check
 import app.kaze.browser.ui.theme.glassFill
+import app.kaze.browser.ui.theme.glass
+import androidx.compose.ui.unit.sp
 import app.kaze.browser.engine.Engine
 import app.kaze.browser.data.AccentColor
 import app.kaze.browser.data.UiStyle
@@ -281,7 +283,6 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
 
             IosSectionHeader("Pestañas")
             IosGroup {
-                BarLayoutPicker(s.barLayout) { s.barLayout = it; s.barTop = false }
                 Toggle("Fila de pestañas sobre la barra", s.tabStripPhone) { s.tabStripPhone = it }
                 Choice(
                     "Archivar pestañas sin ver", listOf(0, 1, 7, 14, 30), s.archiveAfterDays,
@@ -294,7 +295,6 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
 
             IosSectionHeader("Diseño")
             IosGroup {
-                Choice("Estilo", UiStyle.entries, s.uiStyle, { it.label }) { s.uiStyle = it }
                 Choice("Tema", ThemeMode.entries, s.theme, { it.label }) { s.theme = it; needsRestart = true }
                 Choice("Tamaño del texto de las páginas", listOf(85, 100, 115, 130, 150, 175), s.textSize, { "$it %" }) {
                     s.textSize = it; Engine.applyTextSize(app.runtime, it)
@@ -305,19 +305,10 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                 ) { s.tabsView = it }
             }
 
-            // Personalización con las tarjetas de Mochy: color, esquinas, vidrio y movimiento.
+            // Personalización de Arista: barra, vidrio, esquinas, acento y movimiento, con vista previa en vivo.
             IosSectionHeader("Personalización")
             PersonalizationSection(s)
-            Spacer(Modifier.height(11.dp))
-            IosGroup {
-                IosRow(
-                    "Biblioteca de animaciones y funciones",
-                    subtitle = "${Fx.count(IdsFxFyx)} de ${IdsFxFyx.size} activas · Magic UI, Motion Primitives, NumberFlow y más",
-                    chevron = true, divider = false,
-                ) { fxLib = true }
-            }
-            Note("Transparencia del vidrio: más alto deja ver más la página a través de las barras; más bajo da un vidrio más opaco y con más contraste.")
-            Note("Material You usa los colores de tu fondo de pantalla (Android 12 o más nuevo) con el color en Automático.")
+            Note("Más claro deja ver más la página a través de las barras; más tintado da más contraste.")
 
             IosSectionHeader("Tableta")
             IosGroup {
@@ -414,24 +405,34 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                 IosRow("Buscar actualizaciones ahora", titleColor = k.accent, divider = false, onClick = onCheckUpdates)
             }
 
+            IosSectionHeader("Laboratorio")
+            IosGroup {
+                IosRow(
+                    "Efectos y funciones en prueba",
+                    subtitle = "${Fx.count(IdsFxFyx)} de ${IdsFxFyx.size} activos",
+                    chevron = true, divider = false,
+                ) { fxLib = true }
+            }
+            Note("Extras que aún se están probando, como la paleta de comandos. Apagados no cambian nada.")
+
             IosSectionHeader("Acerca de")
             IosGroup {
                 IosRow("Versión", trailing = { Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = KazeType.body, color = k.ink55) })
                 IosRow("Motor", trailing = { Text("Gecko (Firefox)", style = KazeType.body, color = k.ink55) })
                 IosRow("Ayuda y comentarios", titleColor = k.accent) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze/issues"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx/issues"))) }
                 }
                 // Aviso de licencia (GPL-3.0 §5 d): licencia, sin garantía, créditos y dónde está el código.
                 IosRow("Licencia y créditos (NOTICE.md)", titleColor = k.accent) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze/blob/main/android/NOTICE.md"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx/blob/main/android/NOTICE.md"))) }
                 }
                 IosRow("Código fuente", titleColor = k.accent, divider = false) {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/kaze"))) }
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Saerling/Fyx"))) }
                 }
             }
-            Note("Fyx para Android es software libre (GPL-3.0), sin garantía. Incluye código de Mochy Music (realidkroo) y Z-Sync (Kjell Behrends).")
-            Note("Código fuente: https://github.com/Saerling/kaze · Licencia y créditos: android/NOTICE.md")
-            Note("Inspirado en Safari, Zen Browser y Z-Sync; no está afiliado a ellos.")
+            Note("Fyx para Android es software libre (GPL-3.0), sin garantía. Incluye código de Z-Sync (Kjell Behrends).")
+            Note("Código fuente: https://github.com/Saerling/Fyx · Licencia y créditos: android/NOTICE.md")
+            Note("Inspirado en Zen Browser, Safari y Z-Sync; no está afiliado a ellos.")
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -443,93 +444,138 @@ private fun Note(text: String) {
     Text(text, style = KazeType.footnote, color = k.ink55, modifier = Modifier.padding(start = 32.dp, end = 24.dp, top = 7.dp))
 }
 
-/** "Transparencia del vidrio" (como en la familia 27 de Apple): deslizador 0–100 % con vista previa en vivo. */
 /**
- * Personalización (Ajustes → Diseño), con las tarjetas de personalización de Mochy (ui/mochy/Customisation.kt):
- * color principal, redondez y curva de las esquinas, vidrio y su transparencia, y animaciones y transiciones.
- * Cada control cambia la interfaz en vivo.
+ * Personalización de Arista: vista previa en vivo (una página con la barra encima), diseño de la barra,
+ * vidrio, esquinas, acento y movimiento. Los deslizadores usan un valor local mientras se arrastran y
+ * guardan la preferencia al soltar.
  */
 @Composable
 internal fun PersonalizationSection(s: app.kaze.browser.data.Settings) {
     val k = LocalKaze.current
-    val colors = app.kaze.browser.ui.mochy.CustomiseColors(
-        card = k.card, row = k.lift, text = k.ink, muted = k.ink55, swatch = k.accent.copy(alpha = 0.35f), highlight = k.accent,
-    )
-    val toggle: @Composable (Boolean, (Boolean) -> Unit) -> Unit = { v, on -> KazeSwitch(v, on) }
-    // Radio del estilo (lo que hay con "Restablecer").
-    val styleCorner = k.copy(cornerOverride = -1).corner
-    // Los deslizadores usan un valor local mientras se arrastran; la preferencia se escribe al soltar.
     var corner by remember(k.corner) { mutableStateOf(k.corner.toFloat()) }
-    var glass by remember(s.glassTransparency) { mutableStateOf(s.glassTransparency) }
-    var speed by remember(s.animationSpeed) { mutableStateOf(s.animationSpeed) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-        // Color principal: muestras redondas (el mismo ajuste "Color" de siempre).
-        app.kaze.browser.ui.mochy.EffectCard(title = "Color", colors = colors) {
-            AccentSwatches(s.accent) { s.accent = it }
-            Spacer(Modifier.height(6.dp))
-            Text(s.accent.label, style = KazeType.footnote, color = k.ink55)
-        }
-        app.kaze.browser.ui.mochy.CornerRoundingSection(
-            radiusDp = corner, defaultRadius = styleCorner.toFloat(), maxRadius = 32f, smooth = k.smooth, colors = colors,
-            onRadiusChange = { corner = it }, onReset = { s.cornerRadius = -1 },
-            onChangeFinished = { s.cornerRadius = corner.toInt() },
-        )
-        app.kaze.browser.ui.mochy.EffectCard(title = "Forma de las esquinas", colors = colors) {
-            Text("Continuas: la curva de los íconos de apps (superelipse), sin el quiebre de un arco.", style = KazeType.footnote, color = k.ink55)
+    var glass by remember(s.glassTransparency) { mutableStateOf(s.glassTransparency.toFloat()) }
+    var speed by remember(s.animationSpeed) { mutableStateOf((s.animationSpeed / 100f).coerceIn(0.5f, 1.5f)) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        VistaPreviaBarra(s.barLayout)
+
+        app.kaze.browser.ui.arista.TarjetaAjuste("Barra") {
             Spacer(Modifier.height(10.dp))
-            app.kaze.browser.ui.mochy.MiniSegmented(listOf("Redondas", "Continuas"), if (s.smoothCorners) 1 else 0, { s.smoothCorners = it == 1 }, colors)
+            val ids = listOf("compact", "bottom", "top")
+            app.kaze.browser.ui.arista.Segmentado(
+                // Flotante es la barra Arista (id "compact" por compatibilidad con las preferencias guardadas).
+                listOf("Flotante", "Abajo", "Arriba"), ids.indexOf(s.barLayout).let { if (it < 0) 0 else it },
+                { s.barLayout = ids[it]; s.barTop = false },
+            )
         }
-        app.kaze.browser.ui.mochy.EffectCard(
-            title = "Vidrio", colors = colors, toggle = { toggle(s.glassOn) { s.glassOn = it } },
-            canReset = !s.glassOn || s.glassTransparency != 20, onReset = { s.glassOn = true; s.glassTransparency = 20 },
-            preview = {
-                // Vista previa fija: una barra de vidrio sobre rayas, con el vidrio de verdad.
-                Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(5) { i -> Box(Modifier.padding(horizontal = 10.dp).fillMaxWidth(if (i % 2 == 0) 1f else 0.6f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(k.accent.copy(alpha = 0.6f))) }
+
+        app.kaze.browser.ui.arista.TarjetaAjuste(
+            "Vidrio", valor = if (!s.glassOn) "Opaco" else if (glass < 34f) "Tintado" else if (glass < 67f) "Equilibrado" else "Claro",
+            derecha = { KazeSwitch(s.glassOn) { s.glassOn = it } },
+        ) {
+            app.kaze.browser.ui.arista.DeslizadorAjuste(
+                valor = glass, alCambiar = { glass = it }, alSoltar = { s.glassTransparency = glass.toInt() },
+                inicio = "Más tintado", fin = "Más claro", habilitado = s.glassOn, rango = 0f..100f,
+            )
+        }
+
+        app.kaze.browser.ui.arista.TarjetaAjuste(
+            "Esquinas", valor = "${corner.toInt()} dp",
+            derecha = if (s.cornerRadius >= 0) ({
+                Text(
+                    "Restablecer", style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = k.accent,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { s.cornerRadius = -1 }.padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+            }) else null,
+        ) {
+            app.kaze.browser.ui.arista.DeslizadorAjuste(
+                valor = corner, alCambiar = { corner = it }, alSoltar = { s.cornerRadius = corner.toInt() },
+                inicio = "Rectas", fin = "Redondas", rango = 0f..32f,
+            )
+            Spacer(Modifier.height(8.dp))
+            app.kaze.browser.ui.arista.Segmentado(listOf("Redondas", "Continuas"), if (s.smoothCorners) 1 else 0, { s.smoothCorners = it == 1 })
+        }
+
+        app.kaze.browser.ui.arista.TarjetaAjuste("Acento", valor = s.accent.label) {
+            Spacer(Modifier.height(12.dp))
+            AccentSwatches(s.accent) { s.accent = it }
+        }
+
+        app.kaze.browser.ui.arista.TarjetaAjuste(
+            "Movimiento", valor = if (s.animationsOn) app.kaze.browser.ui.arista.velocidadTexto(speed) else "Apagado",
+            derecha = { KazeSwitch(s.animationsOn) { s.animationsOn = it } },
+        ) {
+            app.kaze.browser.ui.arista.DeslizadorAjuste(
+                valor = speed, alCambiar = { speed = (Math.round(it * 4f) / 4f) }, alSoltar = { s.animationSpeed = (speed * 100).toInt() },
+                inicio = "Más lento", fin = "Más rápido", habilitado = s.animationsOn, pasos = 3, rango = 0.5f..1.5f,
+            )
+            Text(
+                "Con el movimiento apagado (o con Quitar animaciones de Android) todo cambia al instante.",
+                style = KazeType.footnote, color = k.ink55, modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
+/** Vista previa: una página con la barra encima, con el vidrio, las esquinas y el diseño elegidos. */
+@Composable
+private fun VistaPreviaBarra(layout: String) {
+    val k = LocalKaze.current
+    val arriba = layout == "top"
+    val flotante = layout != "top" && layout != "bottom"
+    val sesgo by androidx.compose.animation.core.animateFloatAsState(
+        if (arriba) -1f else 1f, androidx.compose.animation.core.tween(320, easing = app.kaze.browser.ui.arista.CurvaHoja), label = "barraSesgo",
+    )
+    // Flotante: píldora con margen; Abajo y Arriba: de borde a borde, redondeada solo hacia la página.
+    val margen by androidx.compose.animation.core.animateDpAsState(
+        if (flotante) 12.dp else 0.dp, androidx.compose.animation.core.tween(320, easing = app.kaze.browser.ui.arista.CurvaHoja), label = "barraMargen",
+    )
+    val r = (if (k.cornerOverride >= 0) k.cornerOverride.coerceAtMost(20) else 20).dp
+    val forma = when {
+        flotante -> if (k.cornerOverride >= 0) k.shapeOf(k.cornerOverride.coerceAtMost(20)) else RoundedCornerShape(50)
+        arriba -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+        else -> RoundedCornerShape(topStart = r, topEnd = r)
+    }
+    Box(Modifier.fillMaxWidth().height(190.dp).clip(k.cardShape).background(k.card)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = if (layout == "top") 64.dp else 30.dp)) {
+            Text("Nube lenticular", style = KazeType.reading.copy(fontSize = 22.sp), color = k.ink)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Una nube quieta, con forma de lente, que aparece a sotavento de las montañas.",
+                style = KazeType.reading.copy(fontSize = 14.sp), color = k.ink55, maxLines = 2,
+            )
+        }
+        Box(Modifier.align(Alignment.TopCenter).padding(top = if (flotante) 12.dp else 0.dp).fillMaxWidth().height(if (flotante) 166.dp else 190.dp)) {
+            Row(
+                Modifier.align(androidx.compose.ui.BiasAlignment(0f, sesgo)).padding(horizontal = margen).fillMaxWidth().height(40.dp)
+                    .glass(forma, 10f)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                app.kaze.browser.ui.arista.CuboFyx(k.ink, Modifier.size(20.dp))
+                Text(
+                    "es.wikipedia.org", style = KazeType.footnote.copy(fontWeight = FontWeight.Medium), color = k.ink,
+                    modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
+                )
+                Box(Modifier.size(26.dp).clip(CircleShape).background(k.ink), contentAlignment = Alignment.Center) {
+                    Text("7", style = KazeType.caption.copy(fontWeight = FontWeight.SemiBold), color = k.card)
                 }
-                Box(Modifier.align(Alignment.BottomCenter).padding(10.dp).fillMaxWidth().height(28.dp).clip(RoundedCornerShape(50)).background(k.glassFill()))
-            },
-        ) {
-            Text(if (s.glassOn) "Las barras dejan ver la página a través." else "Barras opacas, con el mayor contraste.", style = KazeType.footnote, color = k.ink55)
-        }
-        app.kaze.browser.ui.mochy.CustomiseSliderCard(
-            title = "Transparencia del vidrio", startLabel = "Opaco", endLabel = "Transparente",
-            fraction = glass / 100f, colors = colors, valueText = "$glass %", enabled = s.glassOn,
-            onFractionChange = { glass = (it * 100).toInt() }, onChangeFinished = { s.glassTransparency = glass },
-        )
-        app.kaze.browser.ui.mochy.AnimationSection(
-            enabled = s.animationsOn, onEnabled = { s.animationsOn = it },
-            speed = speed / 100f, onSpeed = { speed = (it * 100).toInt() }, onSpeedFinished = { s.animationSpeed = speed },
-            colors = colors, toggle = toggle,
-        ) {
-            Spacer(Modifier.height(11.dp))
-            app.kaze.browser.ui.mochy.EffectCard(title = "Transiciones", colors = colors) {
-                Text("Mochy: la vista de pestañas crece con un resorte y las tarjetas aparecen en ráfaga.", style = KazeType.footnote, color = k.ink55)
-                Spacer(Modifier.height(10.dp))
-                app.kaze.browser.ui.mochy.MiniSegmented(listOf("Fyx", "Mochy"), if (s.mochyTransitions) 1 else 0, { s.mochyTransitions = it == 1 }, colors, enabled = s.animationsOn)
             }
         }
     }
 }
 
-/** Muestras del color principal; la de Automático lleva una "A". */
+/** Muestras del acento con los tonos de Arista; Automático es el azul hielo. */
 @Composable
 private fun AccentSwatches(value: AccentColor, onPick: (AccentColor) -> Unit) {
     val k = LocalKaze.current
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Una sola fila repartida a lo ancho: los ocho colores caben sin partirse en dos renglones.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         AccentColor.entries.forEach { c ->
             val sel = c == value
-            val ring by androidx.compose.animation.animateColorAsState(if (sel) k.ink else Color.Transparent, label = "ring")
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(ring).padding(3.dp).clip(CircleShape)
-                    .background(if (c == AccentColor.AUTO) k.lift else Color(c.argb))
-                    .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(c) }
-                    .semantics { contentDescription = "Color ${c.label}"; selected = sel },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (c == AccentColor.AUTO) Text("A", style = KazeType.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = k.ink)
-                else if (sel) Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
+            app.kaze.browser.ui.arista.MuestraColor(
+                app.kaze.browser.ui.theme.acentoArista(c, k.isDark), c.label, sel, Modifier.size(38.dp),
+                contenido = { if (sel) Icon(Icons.Outlined.Check, null, tint = if (k.isDark) k.paper else Color.White, modifier = Modifier.size(16.dp)) },
+            ) { onPick(c) }
         }
     }
 }

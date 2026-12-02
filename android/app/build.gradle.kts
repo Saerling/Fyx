@@ -22,7 +22,7 @@ android {
         versionCode = ciVersionCode ?: 2
         versionName = "0.4.${ciVersionCode ?: 0}"
         // Repositorio donde la app busca actualizaciones (GitHub Releases con etiqueta android-<versionCode>)
-        buildConfigField("String", "UPDATE_REPO", "\"Saerling/kaze\"")
+        buildConfigField("String", "UPDATE_REPO", "\"Saerling/Fyx\"")
     }
 
     signingConfigs {

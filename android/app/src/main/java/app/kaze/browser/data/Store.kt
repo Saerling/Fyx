@@ -556,18 +556,22 @@ class Store(private val db: Db, private val settings: Settings) {
     }
 }
 
-/** Degradados de espacio inspirados en las paletas de Zen. */
+/**
+ * Tintes de espacio de Arista (de Nord): un color y su tono más hondo. El orden se conserva
+ * (0 = salvia, 3 = cielo) para los espacios que se crean al empezar. Los espacios ya creados
+ * guardan sus colores.
+ */
 object SpacePalette {
     val presets: List<List<Int>> = listOf(
-        listOf(0xFFDCE8D4, 0xFFB9D3B0),                 // salvia (como Z-Sync)
-        listOf(0xFFF1E3D3, 0xFFE8C7A8),                 // arena
-        listOf(0xFFF5D9DF, 0xFFE9B5C4, 0xFFF3E1C9),     // rosa
-        listOf(0xFFD7E3F4, 0xFFB7CBEA),                 // cielo
-        listOf(0xFFE3DAF5, 0xFFC9B8EC, 0xFFD6E6F7),     // lavanda
-        listOf(0xFFD4EEEA, 0xFFA8DAD2),                 // menta
-        listOf(0xFFF6EBC4, 0xFFF0D58C),                 // limón
-        listOf(0xFFF4D6C8, 0xFFE9A98C, 0xFFF3DCC2),     // durazno
-        listOf(0xFFE2E2E2, 0xFFC8C8CC),                 // grafito
+        listOf(0xFFA3BE8C, 0xFF8FAF78),                 // salvia
+        listOf(0xFFEBCB8B, 0xFFE0B66A),                 // ámbar
+        listOf(0xFFD08770, 0xFFC2735C),                 // coral
+        listOf(0xFF88C0D0, 0xFF81A1C1),                 // ártico
+        listOf(0xFFB48EAD, 0xFF9E7898),                 // malva
+        listOf(0xFF8FBCBB, 0xFF7AAAA9),                 // escarcha verde
+        listOf(0xFFE6D28E, 0xFFD8BF6C),                 // limón
+        listOf(0xFFE0A589, 0xFFD08770),                 // durazno
+        listOf(0xFF9AA3B2, 0xFF5B6474),                 // niebla
     ).map { l -> l.map { it.toInt() } }
 
     val emojis = listOf(

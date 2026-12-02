@@ -6,9 +6,9 @@ package app.kaze.browser.ui.sheets
 
 import androidx.compose.material.icons.outlined.AutoAwesome
 import app.kaze.browser.fx.*
-import app.kaze.browser.ui.mochy.MochyModalSheet
-import app.kaze.browser.ui.mochy.SheetActionCard
-import app.kaze.browser.ui.mochy.SheetActionCardRow
+import app.kaze.browser.ui.arista.AccionRedonda
+import app.kaze.browser.ui.arista.FilaAcciones
+import app.kaze.browser.ui.arista.HojaArista
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -128,23 +128,24 @@ import app.kaze.browser.ui.theme.liftCard
 import app.kaze.browser.ui.theme.spaceColor
 import org.json.JSONObject
 
-/** Hoja inferior al estilo iOS: fondo agrupado y asa gris. */
+/**
+ * Hoja de Arista: sube desde abajo con la curva de hoja, sigue al dedo y se cierra con un tirón.
+ * [full] se conserva por compatibilidad: la hoja siempre se abre completa.
+ */
 @Composable
 fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val k = LocalKaze.current
-    // Movimiento y arrastre de la hoja de Mochy (ui/mochy/BottomSheet.kt). [full] se conserva por
-    // compatibilidad: la hoja siempre se abre completa (como hacía ModalBottomSheet con él).
-    MochyModalSheet(
-        onDismissRequest = onDismiss,
-        containerColor = k.paper,
-        contentColor = k.ink,
-        shape = k.cornerOr(if (k.material) 28 else 14).let { r -> RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
-        lightSystemBars = !k.isDark,
-        dragHandle = {
-            Box(Modifier.padding(top = 8.dp, bottom = 6.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.22f)))
+    HojaArista(
+        onDismiss = onDismiss,
+        fondo = k.paper,
+        tinta = k.ink,
+        forma = k.cornerOr(30).let { r -> RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        barrasClaras = !k.isDark,
+        asa = {
+            Box(Modifier.padding(top = 8.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.18f)))
         },
     ) {
-        Column(Modifier.fillMaxWidth().fx("noise") { noise(.05f) }.navigationBarsPadding().padding(bottom = 16.dp), content = content)
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), content = content)
     }
 }
 
@@ -202,8 +203,9 @@ fun KazeSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = Color(0xFF34C759), checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
-                uncheckedTrackColor = k.lift, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+                // Arista: encendido con el acento (el verde de iOS no es de la paleta).
+                checkedTrackColor = k.accent, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+                uncheckedTrackColor = k.ink.copy(alpha = if (k.isDark) 0.22f else 0.14f), uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
             ),
         )
     }
@@ -486,16 +488,10 @@ private fun TabMenuMain(tab: Tab, onDismiss: () -> Unit, onOpen: () -> Unit, onM
     val app = LocalApp.current
     val store = app.store
     PageHeader(tab)
-    // Las dos acciones de siempre en tarjetas grandes, como los menús de Mochy (NewActionGrid); el resto en la lista.
-    SheetActionCardRow(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
-        SheetActionCard(
-            Icons.AutoMirrored.Outlined.OpenInNew, "Abrir", { onDismiss(); onOpen() }, actionCardColors(), KazeType.headline,
-            Modifier.weight(1f), minHeight = 84.dp,
-        )
-        SheetActionCard(
-            Icons.Outlined.Close, "Cerrar pestaña", { closeWithUndo(app, tab); onDismiss() }, actionCardColors(), KazeType.headline,
-            Modifier.weight(1f), minHeight = 84.dp, iconTint = SystemRed,
-        )
+    // Las dos acciones de siempre como esferas de Arista; el resto en la lista.
+    FilaAcciones(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
+        AccionRedonda(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir", Modifier.weight(1f)) { onDismiss(); onOpen() }
+        AccionRedonda(Icons.Outlined.Close, "Cerrar pestaña", Modifier.weight(1f), peligro = true) { closeWithUndo(app, tab); onDismiss() }
     }
     if (!tab.isPrivate && !tab.isStart) IosGroup {
         run {

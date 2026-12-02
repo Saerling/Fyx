@@ -5,12 +5,7 @@
 package app.kaze.browser.ui.screens
 
 import app.kaze.browser.fx.*
-import app.kaze.browser.ui.mochy.press3D
 import androidx.compose.ui.platform.testTag
-import app.kaze.browser.ui.mochy.Chip
-import app.kaze.browser.ui.mochy.ChipColors
-import app.kaze.browser.ui.mochy.ChipsRow
-import app.kaze.browser.ui.mochy.MochyChip
 import app.kaze.browser.data.Topics
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
@@ -87,7 +82,6 @@ import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.animation.core.animateFloat
-import app.kaze.browser.ui.mochy.ContainerCloseEasing
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.selected
@@ -127,6 +121,10 @@ import app.kaze.browser.ui.components.ToolbarIcon
 import app.kaze.browser.ui.components.tap
 import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
+import app.kaze.browser.ui.arista.CurvaSalida
+import app.kaze.browser.ui.arista.Ficha
+import app.kaze.browser.ui.arista.FichaBoton
+import app.kaze.browser.ui.arista.FichasFila
 import app.kaze.browser.ui.theme.card
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.liftCard
@@ -512,7 +510,7 @@ fun TabsScreen(
             val p by transition.animateFloat(
                 transitionSpec = {
                     if (targetState == androidx.compose.animation.EnterExitState.Visible) spring(0.86f, 380f, visibilityThreshold = 0.001f)
-                    else tween(260, easing = ContainerCloseEasing)
+                    else tween(220, easing = CurvaSalida)
                 },
                 label = "carpeta",
             ) { if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f }
@@ -631,21 +629,17 @@ private fun TopicChips(
     onGroup: () -> Unit,
 ) {
     val k = LocalKaze.current
-    // Píldoras de ChipsRow de Mochy (ui/mochy/ChipsRow.kt): la elegida se redondea con un resorte.
-    val colors = ChipColors(container = k.lift, label = k.ink, selectedContainer = k.accent, selectedLabel = Color.White)
-    val style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold)
-    val chips = listOf(Chip<String?>(null, "Todas", total)) +
-        filters.map { f -> Chip<String?>(f.key, "${f.emoji} ${f.label}", f.tabIds.size, description = "Tema ${f.label}") }
-    ChipsRow(
-        chips = chips,
-        currentValue = selected,
-        onValueUpdate = { key -> onPick(if (key != null && key == selected) null else key) },
-        colors = colors,
-        textStyle = style,
+    // Fichas de Arista: la elegida se rellena con la tinta.
+    val fichas = listOf(Ficha<String?>(null, "Todas", total)) +
+        filters.map { f -> Ficha<String?>(f.key, "${f.emoji} ${f.label}", f.tabIds.size, descripcion = "Tema ${f.label}") }
+    FichasFila(
+        fichas = fichas,
+        actual = selected,
+        alElegir = { key -> onPick(if (key != null && key == selected) null else key) },
         modifier = Modifier.testTag("temas"),
     ) {
         item(key = "group") {
-            MochyChip("✦ Crear grupos por tema", selected = false, colors = colors, textStyle = style, role = androidx.compose.ui.semantics.Role.Button, onClick = onGroup)
+            FichaBoton("✦ Crear grupos por tema", elegida = false, rol = androidx.compose.ui.semantics.Role.Button, onClick = onGroup)
         }
     }
 }
@@ -969,8 +963,6 @@ internal fun TabCard(
                 .fillMaxWidth()
                 // En tableta la pantalla es apaisada: la vista previa también (se ve completa y nítida).
                 .aspectRatio(if (LocalApp.current.ui.tablet) 1.3f else if (compact) 0.68f else 0.74f)
-                // Se inclina hacia el dedo al apretarla (Press3D de Mochy); el encogido lo pone tap().
-                .press3D(maxTilt = 5f, pressedScale = 1f)
                 .card(k.cardShape)
                 .then(if (selected) Modifier.border(3.dp, k.accent, k.cardShape) else Modifier.border(0.5.dp, k.rim, k.cardShape))
                 .then(if (highlight) Modifier.border(3.dp, k.accent, k.cardShape) else Modifier)
@@ -1183,24 +1175,18 @@ private fun FolderView(
 @Composable
 private fun Modifier.staggerIn(index: Int, active: Boolean): Modifier {
     val p = remember { androidx.compose.animation.core.Animatable(if (active) 0f else 1f) }
-    val mochy = app.kaze.browser.ui.mochy.AppMotion.mochyTransitions
     LaunchedEffect(Unit) {
         // Sin animaciones (Fyx o Android) no se espera la ráfaga: aparecen al instante.
-        if (app.kaze.browser.ui.mochy.AppMotion.reduced) { p.snapTo(1f); return@LaunchedEffect }
+        if (app.kaze.browser.ui.arista.Movimiento.reduced) { p.snapTo(1f); return@LaunchedEffect }
         if (p.value < 1f) {
-            if (mochy) {
-                // Aparición de Mochy (RevealOnAppear): ráfaga escalonada de 60 ms y su curva, sube 20 dp.
-                kotlinx.coroutines.delay(app.kaze.browser.ui.mochy.BurstStepMs.toLong() * index.coerceIn(0, app.kaze.browser.ui.mochy.BurstMaxSteps))
-                p.animateTo(1f, tween(app.kaze.browser.ui.mochy.RevealFadeInMs, easing = app.kaze.browser.ui.mochy.RevealEasing))
-            } else {
-                kotlinx.coroutines.delay(35L * index.coerceIn(0, 8))
-                p.animateTo(1f, tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.16f, 1f, 0.3f, 1f)))
-            }
+            // Arista: escalonado corto (35 ms entre tarjetas), sube 12 dp con la curva de salida.
+            kotlinx.coroutines.delay(35L * index.coerceIn(0, 8))
+            p.animateTo(1f, tween(300, easing = app.kaze.browser.ui.arista.CurvaSalida))
         }
     }
     return graphicsLayer {
         alpha = p.value
-        translationY = (1f - p.value) * (if (mochy) app.kaze.browser.ui.mochy.RevealSlideDistance else 16.dp).toPx()
+        translationY = (1f - p.value) * 12.dp.toPx()
     }
 }
 

@@ -194,7 +194,8 @@ fun SafariBottomBar(
         return
     }
     if (compact) {
-        CompactBar(tab, space, tabCount, collapsed, a, modifier, tabs, onSelectTab, onCloseTab)
+        // Arista: la barra por defecto es una sola píldora de vidrio con el cubo (ver BarraArista.kt).
+        BarraArista(tab, space, tabCount, collapsed, a, modifier, tabs, onSelectTab, onCloseTab)
         return
     }
     AnimatedContent(
@@ -217,13 +218,12 @@ fun SafariBottomBar(
 /** La barra está arriba: esquinas redondeadas abajo y sin el margen de los botones de Android. */
 private val LocalBarTop = androidx.compose.runtime.compositionLocalOf { false }
 
-/** Degradado suave con los colores del espacio, como el fondo de Zen. */
+/** Arista: el espacio tiñe la barra con un velo liso de su primer color (sin degradados). */
 @Composable
 private fun spaceTint(space: Space?): Brush {
     val k = LocalKaze.current
-    val colors = space?.colors?.map { Color(it) }.orEmpty().ifEmpty { listOf(k.accent) }
-    val alpha = if (k.isDark) 0.16f else 0.30f
-    return Brush.linearGradient(colors.map { it.copy(alpha = alpha) } + colors.first().copy(alpha = alpha * 0.4f))
+    val c = space?.colors?.firstOrNull()?.let { Color(it) } ?: return SolidColor(Color.Transparent)
+    return SolidColor(c.copy(alpha = if (k.isDark) 0.10f else 0.14f))
 }
 
 @Composable
@@ -341,7 +341,8 @@ internal fun TabsButton(count: Int, onClick: () -> Unit, onLong: () -> Unit, siz
 }
 
 /**
- * Panel de Zen: Essentials arriba (siempre a mano) y los espacios del perfil para saltar entre ellos.
+ * Panel de Zen, ahora el dock de Arista (ver Dock.kt): espacios, Essentials, las pestañas del espacio
+ * y sus acciones. Los parámetros nuevos tienen valor por defecto para no romper a quien ya lo usa.
  */
 @Composable
 fun ZenPanel(
@@ -357,85 +358,24 @@ fun ZenPanel(
     onClearSpace: () -> Unit = {},
     onCompact: () -> Unit = {},
     onDismiss: () -> Unit,
+    /** Pestañas del espacio actual (esferas del dock). */
+    tabs: List<Tab> = emptyList(),
+    currentTab: Tab? = null,
+    onTab: (Tab) -> Unit = onEssential,
+    onAllTabs: (() -> Unit)? = null,
+    onHome: (() -> Unit)? = null,
 ) {
-    val k = LocalKaze.current
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)).clickable(onClick = onDismiss),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        Column(
-            Modifier.navigationBarsPadding().padding(10.dp).widthIn(max = 560.dp).fillMaxWidth()
-                .glass(RoundedCornerShape(26.dp))
-                .background(spaceTint(spaces.firstOrNull { it.id == currentSpaceId }))
-                .clickable(enabled = false) {}
-                .padding(14.dp),
-        ) {
-            // Acciones rápidas de Zen.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ZenAction(Icons.Outlined.Add, "Pestaña", onNewTab, Modifier.weight(1f))
-                ZenAction(Icons.Outlined.CleaningServices, "Limpiar", onClearSpace, Modifier.weight(1f))
-                ZenAction(Icons.Outlined.Fullscreen, "Compacto", onCompact, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(14.dp))
-            if (essentials.isNotEmpty()) {
-                Text("Essentials", style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    essentials.forEach { t ->
-                        Column(
-                            Modifier.width(62.dp).clip(RoundedCornerShape(14.dp)).clickable { onEssential(t) }.padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            FaviconTile(t.pinnedUrl ?: t.url, 48.dp, 26.dp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(t.displayTitle, style = KazeType.caption, color = k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-            }
-            Text("Espacios", style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55)
-            Spacer(Modifier.height(6.dp))
-            spaces.forEach { sp ->
-                val selected = sp.id == currentSpaceId
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(if (selected) k.card else Color.Transparent)
-                        .tap({ onSpace(sp) }, { onEditSpace(sp) })
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(30.dp).clip(CircleShape)
-                            .background(Brush.linearGradient(sp.colors.map { Color(it) }.let { if (it.size > 1) it else it + it })),
-                        contentAlignment = Alignment.Center,
-                    ) { Text(sp.emoji, fontSize = 15.sp) }
-                    Spacer(Modifier.width(12.dp))
-                    Text(sp.name, style = KazeType.body.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal), color = k.ink, modifier = Modifier.weight(1f), maxLines = 1)
-                    Text(tabCount(sp).toString(), style = KazeType.footnote, color = k.ink55)
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onNewSpace).padding(horizontal = 10.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(30.dp).clip(CircleShape).liftCard(CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Add, null, tint = k.accent, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Text("Nuevo espacio", style = KazeType.body, color = k.accent)
-            }
-            Text(
-                "Mantén presionada la casa para abrir este panel · mantén presionado un espacio para editarlo",
-                style = KazeType.caption, color = k.ink35, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp),
-            )
-        }
-    }
+    DockArista(
+        essentials = essentials, spaces = spaces, currentSpaceId = currentSpaceId, tabCount = tabCount,
+        tabs = tabs, currentTab = currentTab, onEssential = onEssential, onTab = onTab, onSpace = onSpace,
+        onNewSpace = onNewSpace, onEditSpace = onEditSpace, onNewTab = onNewTab, onHome = onHome,
+        onAllTabs = onAllTabs, onClearSpace = onClearSpace, onCompact = onCompact, onDismiss = onDismiss,
+    )
 }
 
 /** Texto de la cápsula: búsqueda si la página es de un buscador, si no el dominio. */
 @Composable
-private fun addressLabel(tab: Tab): String {
+internal fun addressLabel(tab: Tab): String {
     val app = LocalApp.current
     val engine = app.settings.searchEngine
     return remember(tab.url, engine) {
@@ -661,18 +601,6 @@ fun FindBar(
     }
 }
 
-@Composable
-private fun ZenAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
-    val k = LocalKaze.current
-    Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(k.card).clickable(onClick = onClick).padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = k.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = KazeType.caption, color = k.ink)
-    }
-}
 
 /**
  * Mini menú del historial de la pestaña (mantener atrás o adelante): fichas que se despliegan desde
@@ -728,131 +656,11 @@ fun HistoryPopup(tab: Tab, direction: Int, onGo: (Int) -> Unit, onDismiss: () ->
     }
 }
 
-/**
- * Barra compacta de Safari: una píldora flotante con atrás, el sitio y "⋯". Al bajar por la página
- * se encoge; "⋯" abre un menú vertical con el resto de acciones. Deslizar hacia arriba abre las pestañas.
- */
-@Composable
-private fun CompactBar(tab: Tab, space: Space?, tabCount: Int, collapsed: Boolean, a: ChromeActions, modifier: Modifier, tabs: List<Tab> = emptyList(), onSelectTab: (Tab) -> Unit = {}, onCloseTab: (Tab) -> Unit = {}) {
-    val k = LocalKaze.current
-    // En la página de inicio la fila no aporta (no hay página que cambiar de un vistazo): se esconde.
-    val showStrip = LocalApp.current.settings.tabStripPhone && tabs.size > 1 && !tab.isStart
-    var menu by remember { mutableStateOf(false) }
-    val height by animateDpAsState(if (collapsed) 36.dp else 50.dp, spring(0.85f, 420f), label = "compactH")
-    val side by animateDpAsState(if (collapsed) 64.dp else 12.dp, spring(0.85f, 420f), label = "compactW")
-    // 1 = la fila de pestañas y la barra forman una sola bandeja de vidrio (las burbujas se aplanan dentro);
-    // 0 = cada pieza es su propio vidrio. Resorte sin rebote, con el mismo ritmo que la barra (se puede interrumpir).
-    val tray by animateFloatAsState(if (showStrip && !collapsed) 1f else 0f, spring(1f, 420f), label = "tray")
-    val enter = fadeIn(tween(160)) + scaleIn(spring(0.85f, 520f), initialScale = 0.8f)
-    val exit = fadeOut(tween(110)) + scaleOut(spring(1f, 700f), targetScale = 0.85f)
-    Column(modifier.fillMaxWidth().navigationBarsPadding().padding(start = side, end = side, bottom = 8.dp)) {
-    Box(Modifier.fillMaxWidth()) {
-    // El vidrio de la bandeja se funde (no se encoge): sin recalcular nada caro por fotograma.
-    if (tray > 0.001f) Box(Modifier.matchParentSize().graphicsLayer { alpha = tray }.glass(TrayShape, 16f))
-    Column(Modifier.padding(TrayPad * tray)) {
-    AnimatedVisibility(showStrip && !collapsed, enter = StripEnter, exit = StripExit) {
-        TabStrip(tab, tabs, onSelectTab, onCloseTab, Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 6.dp), minTab = 110.dp, maxTab = 170.dp)
-    }
-    Box(Modifier.fillMaxWidth()) {
-        // Como Safari en iOS: burbujas de vidrio a los lados (atrás, adelante, ⋯) y la píldora grande del sitio.
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                // Minimizada, toda la franja abre la barra: el área táctil llega a 48 dp aunque la píldora se vea pequeña.
-                .then(if (collapsed) Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = a.onExpand) else Modifier)
-                .pointerInput(Unit) {
-                var total = 0f
-                detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -50) a.onTabs() }) { c, dy -> c.consume(); total += dy }
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Atrás y adelante solo aparecen cuando sirven (como Safari).
-            AnimatedVisibility(!collapsed && tab.canGoBack, enter = enter, exit = exit) {
-                Bubble(Icons.AutoMirrored.Outlined.ArrowBackIos, "Atrás (mantén para ver el historial)", tab.canGoBack, { a.onHistoryMenu(-1) }, a.onBack, Modifier.padding(end = 8.dp), tray)
-            }
-            AnimatedVisibility(!collapsed && tab.canGoForward, enter = enter, exit = exit) {
-                Bubble(Icons.AutoMirrored.Outlined.ArrowForwardIos, "Adelante (mantén para ver el historial)", tab.canGoForward, { a.onHistoryMenu(1) }, a.onForward, Modifier.padding(end = 8.dp), tray)
-            }
-            val pillSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            val progress by animateFloatAsState(if (tab.loading) tab.progress / 100f else 0f, tween(200), label = "cp")
-            val accent = k.accent
-            Row(
-                Modifier.weight(1f).height(height).pressFeedback(pillSource, 0.97f).barSurface(RoundedCornerShape(50), tray).clip(RoundedCornerShape(50))
-                    // Progreso de carga dentro de la píldora, de izquierda a derecha por su borde de abajo.
-                    .drawWithContent {
-                        drawContent()
-                        if (tab.loading) {
-                            val h = 2.5.dp.toPx()
-                            drawRect(accent, androidx.compose.ui.geometry.Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width * progress.coerceIn(0.05f, 1f), h))
-                        }
-                    }
-                    .clickable(pillSource, indication = null) { if (collapsed) a.onExpand() else a.onAddress() }
-                    .semantics { contentDescription = if (collapsed) "Mostrar la barra" else "Buscar o escribir dirección" }
-                    .padding(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedVisibility(tab.isSecure && !tab.isStart, enter = fadeIn(tween(160)) + scaleIn(spring(0.85f, 420f), initialScale = 0.85f), exit = fadeOut(tween(110))) {
-                    Icon(Icons.Outlined.Lock, null, tint = k.ink55, modifier = Modifier.padding(end = 5.dp).size(12.dp))
-                }
-                // El sitio cambia con un deslizamiento suave al navegar o cambiar de pestaña.
-                AnimatedContent(
-                    targetState = addressLabel(tab).ifBlank { "Buscar o escribir dirección" },
-                    transitionSpec = {
-                        (fadeIn(tween(200)) + slideInVertically(spring(0.85f, 500f)) { it / 2 }) togetherWith
-                            (fadeOut(tween(120)) + slideOutVertically(spring(1f, 700f)) { -it / 2 })
-                    },
-                    label = "compactLabel",
-                ) { text ->
-                    Text(
-                        text,
-                        style = (if (collapsed) KazeType.footnote else KazeType.body).copy(fontWeight = FontWeight.Medium),
-                        color = if (tab.isStart) k.ink55 else k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            AnimatedVisibility(!collapsed, enter = enter, exit = exit) {
-                Bubble(Icons.Outlined.MoreHoriz, "Más", true, a.onShare, { menu = true }, Modifier.padding(start = 8.dp), tray)
-            }
-        }
-    }
-    }
-    }
-    }
-    if (menu) CompactMenu(tab, tabCount, a) { menu = false }
-}
-
-private val TrayPad = 6.dp
-// Concéntrica con la píldora de 50 dp: radio 25 + margen 6.
-private val TrayShape = RoundedCornerShape(31.dp)
-
 /** Aparición de la fila de pestañas: crece desde abajo con el resorte de la barra y se funde un poco después. */
-private val StripEnter = expandVertically(spring(0.86f, 380f), expandFrom = Alignment.Bottom) + fadeIn(tween(220, delayMillis = 50)) +
+internal val StripEnter = expandVertically(spring(0.86f, 380f), expandFrom = Alignment.Bottom) + fadeIn(tween(220, delayMillis = 50)) +
     scaleIn(spring(0.7f, 420f), initialScale = 0.94f, transformOrigin = TransformOrigin(0.5f, 1f))
-private val StripExit = fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+internal val StripExit = fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 1f)) +
     shrinkVertically(spring(1f, 520f), shrinkTowards = Alignment.Bottom)
-
-/**
- * Superficie de una pieza de la barra compacta: su propio vidrio ([flat] = 0) o, dentro de la bandeja
- * con la fila de pestañas ([flat] = 1), un relleno tenue sin sombra. En medio se mezclan.
- */
-@Composable
-private fun Modifier.barSurface(shape: androidx.compose.ui.graphics.Shape, flat: Float, elevation: Float = 16f): Modifier {
-    if (flat <= 0.001f) return glass(shape, elevation)
-    val k = LocalKaze.current
-    val fill = k.ink.copy(alpha = if (k.isDark) 0.10f else 0.055f)
-    return this
-        .shadow((elevation * (1f - flat)).dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f * (1f - flat)), spotColor = Color.Black.copy(alpha = 0.22f * (1f - flat)))
-        .clip(shape)
-        .background(androidx.compose.ui.graphics.lerp(k.glassFill(), fill, flat), shape)
-}
-
-/** Burbuja de vidrio redonda de la barra compacta. */
-@Composable
-private fun Bubble(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onLong: () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier, flat: Float = 0f) {
-    Box(modifier.size(50.dp).barSurface(CircleShape, flat), contentAlignment = Alignment.Center) {
-        ToolbarIcon(icon, label, enabled = enabled, onLong = onLong, onClick = onClick)
-    }
-}
 
 /**
  * Diseño "Arriba" de Safari: la dirección arriba y los botones abajo.
@@ -888,9 +696,9 @@ fun SafariTopAddress(tab: Tab, space: Space?, collapsed: Boolean, a: ChromeActio
     }
 }
 
-/** Menú vertical de la barra compacta (como el "⋯" de Safari en iOS). */
+/** Menú corto de la barra (mantener "⋯"): las acciones que no caben en la píldora. */
 @Composable
-private fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: () -> Unit) {
+internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: () -> Unit) {
     val k = LocalKaze.current
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }

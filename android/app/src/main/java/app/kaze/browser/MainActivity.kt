@@ -11,8 +11,7 @@ import app.kaze.browser.ui.sheets.LockScreen
 import app.kaze.browser.ui.sheets.GlanceSheet
 import app.kaze.browser.engine.GlanceRequest
 import app.kaze.browser.engine.AppLock
-import app.kaze.browser.ui.AperturaPuntos
-import app.kaze.browser.ui.PuntosIcono
+import app.kaze.browser.ui.arista.AperturaArista
 import app.kaze.browser.ui.FxCapasFyx
 import app.kaze.browser.fx.Fx
 import androidx.compose.foundation.layout.heightIn
@@ -129,12 +128,12 @@ import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import app.kaze.browser.ui.mochy.TopToast
-import app.kaze.browser.ui.mochy.AppMotion
-import app.kaze.browser.ui.mochy.containerEnter
-import app.kaze.browser.ui.mochy.containerExit
+import app.kaze.browser.ui.arista.Aviso
+import app.kaze.browser.ui.arista.AvisoHost
+import app.kaze.browser.ui.arista.Movimiento
+import app.kaze.browser.ui.arista.entrarCapa
+import app.kaze.browser.ui.arista.salirCapa
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
-import app.kaze.browser.ui.mochy.TopToastHost
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoSession
@@ -228,13 +227,13 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState == null) handleIntent(intent)
 
-        // La escala de animación de Mochy va al recompositor de la ventana: el interruptor y la velocidad de
-        // Ajustes → Diseño llegan a todas las animaciones (y sigue "Quitar animaciones" de Android).
-        val motionObserver = AppMotion.followSystemScale(this)
+        // La escala de movimiento de Arista va al recompositor de la ventana: el interruptor y la velocidad de
+        // Personalización llegan a todas las animaciones (y sigue "Quitar animaciones" de Android).
+        val motionObserver = Movimiento.seguirSistema(this)
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) { contentResolver.unregisterContentObserver(motionObserver) }
         })
-        val motionRecomposer = window.decorView.createLifecycleAwareWindowRecomposer(AppMotion.durationScale, lifecycle)
+        val motionRecomposer = window.decorView.createLifecycleAwareWindowRecomposer(Movimiento.durationScale, lifecycle)
         // Bloqueo con huella (de Fir): al abrir en frío arranca bloqueado, y la miniatura de Recientes no muestra páginas.
         if (savedInstanceState == null && app.settings.appLock && AppLock.available(this)) AppLock.locked = true
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!app.settings.appLock)
@@ -242,9 +241,8 @@ class MainActivity : ComponentActivity() {
             val dark = Engine.isDarkTheme(this, app.settings)
             val s = app.settings
             SideEffect {
-                AppMotion.enabled = s.animationsOn
-                AppMotion.speed = s.animationSpeed / 100f
-                AppMotion.mochyTransitions = s.mochyTransitions
+                Movimiento.enabled = s.animationsOn
+                Movimiento.speed = s.animationSpeed / 100f
             }
             KazeTheme(
                 dark, s.uiStyle, s.accent, s.glassTransparency,
@@ -253,9 +251,21 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalApp provides app) {
                     androidx.compose.foundation.layout.Box {
                         Root(); FxCapasFyx(dark)
-                        // Apertura de puntos: solo al abrir Fyx desde su icono (nunca al llegar con un enlace, ni al girar).
-                        var apertura by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(aperturaAlAbrir && s.animationsOn && AppMotion.durationScale.scaleFactor > 0f) }
-                        if (apertura) AperturaPuntos(PuntosIcono, "Fyx") { apertura = false }
+                        // Apertura de Arista: solo al abrir Fyx desde su icono (nunca al llegar con un enlace, ni al girar).
+                        var apertura by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(aperturaAlAbrir && s.animationsOn && Movimiento.durationScale.scaleFactor > 0f) }
+                        if (apertura) {
+                            val k = LocalKaze.current
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+                            // El cubo vuela al de la barra Arista: la barra mide hasta 640 dp y va centrada con 12 de margen;
+                            // el cubo está a 2 + 22 dp de su borde y a 10 + 27 dp sobre los botones de Android.
+                            val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+                            val destino = if (s.barLayout == "compact" && !app.ui.tablet) with(density) {
+                                val barra = (ancho - 24.dp).coerceAtMost(640.dp)
+                                androidx.compose.ui.geometry.Offset(((ancho - barra) / 2 + 24.dp).toPx(), nav + 37.dp.toPx())
+                            } else null
+                            AperturaArista(fondo = k.paper, tinta = k.ink, destino = destino) { apertura = false }
+                        }
                         if (AppLock.locked) LockScreen()
                     }
                 }
@@ -265,7 +275,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (::app.isInitialized) handleIntent(intent)
+        // Si llega mientras se ve el aviso del último cierre, se guarda: al arrancar el navegador se abre.
+        if (::app.isInitialized) handleIntent(intent) else setIntent(intent)
     }
 
     override fun onStart() {
@@ -324,13 +335,14 @@ class MainActivity : ComponentActivity() {
         val url = when (intent?.action) {
             // Solo webs: otra app no puede abrirnos file://, content:// ni javascript: (leerían datos privados).
             Intent.ACTION_VIEW -> intent.dataString?.takeIf(Urls::isWeb)
-            Intent.ACTION_SEND -> (intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT))
+            // Texto con formato (CharSequence) también vale; los extras de otra app pueden venir dañados.
+            Intent.ACTION_SEND -> runCatching { (intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT))?.toString() }.getOrNull()
                 ?.let { Urls.fromExternal(it, app.settings.searchEngine) }
             Intent.ACTION_WEB_SEARCH, Intent.ACTION_SEARCH ->
-                intent.getStringExtra(SearchManager.QUERY)?.let { Urls.fromExternal(it, app.settings.searchEngine) }
+                runCatching { intent.getStringExtra(SearchManager.QUERY) }.getOrNull()?.let { Urls.fromExternal(it, app.settings.searchEngine) }
             // Texto seleccionado en otra app → "Buscar en Fyx".
             Intent.ACTION_PROCESS_TEXT ->
-                intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.let { Urls.fromExternal(it, app.settings.searchEngine) }
+                runCatching { intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() }.getOrNull()?.let { Urls.fromExternal(it, app.settings.searchEngine) }
             else -> null
         } ?: return
         // Lo que llega de otras apps nunca se mezcla con la navegación privada: va al primer espacio normal.
@@ -421,7 +433,7 @@ class MainActivity : ComponentActivity() {
             }
             geckoView.capturePixels().accept({ bmp ->
                 // La página se encoge hasta su tarjeta (su foto, no la vista viva). Copia: save() recicla la original.
-                val shot = if (zoom && bmp != null && AppMotion.enabled) bmp.copy(bmp.config ?: android.graphics.Bitmap.Config.ARGB_8888, false) else null
+                val shot = if (zoom && bmp != null && Movimiento.enabled) bmp.copy(bmp.config ?: android.graphics.Bitmap.Config.ARGB_8888, false) else null
                 if (bmp != null) app.thumbnails.save(t.id, bmp)
                 then()
                 if (shot != null) CardZoom.start(t.id, shot, opening = false)
@@ -789,9 +801,9 @@ class MainActivity : ComponentActivity() {
 
             AnimatedVisibility(
                 visible = showTabs,
-                // Transiciones de Mochy (ui/mochy/Transitions.kt) o las de siempre, según Ajustes → Diseño.
-                enter = if (AppMotion.mochyTransitions) containerEnter() else fadeIn(tween(180)) + scaleIn(spring(0.85f, 420f), initialScale = 1.04f),
-                exit = if (AppMotion.mochyTransitions) containerExit() else fadeOut(tween(160)) + scaleOut(spring(1f, 700f), targetScale = 1.04f),
+                // Arista: la capa aparece desde 0,96 con la curva de hoja y se va más rápido de lo que llegó.
+                enter = entrarCapa(),
+                exit = salirCapa(),
             ) {
                 TabsScreen(
                     onOpen = ::open,
@@ -867,7 +879,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onSettings = { settings = true },
                         onCustomizeHome = { settings = true },
-                        onHelp = { store.newTab("https://github.com/Saerling/kaze/issues"); showTabs = false },
+                        onHelp = { store.newTab("https://github.com/Saerling/Fyx/issues"); showTabs = false },
                         onDefaultBrowser = {
                             runCatching {
                                 val rm = if (android.os.Build.VERSION.SDK_INT >= 29) getSystemService(android.app.role.RoleManager::class.java) else null
@@ -937,8 +949,9 @@ class MainActivity : ComponentActivity() {
             }
             AnimatedVisibility(
                 visible = zenPanel,
-                enter = fadeIn(tween(160)) + slideInVertically(spring(0.85f, 420f)) { it / 5 },
-                exit = fadeOut(tween(140)) + slideOutVertically(spring(1f, 700f)) { it / 6 },
+                // El dock crece desde el cubo por su cuenta; aquí solo se funde (y se va más rápido de lo que llega).
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(140)),
             ) {
                 ZenPanel(
                     essentials = store.essentials(),
@@ -952,12 +965,27 @@ class MainActivity : ComponentActivity() {
                     onNewTab = { zenPanel = false; newTab(private = store.currentSpaceId == Space.PRIVATE_ID) },
                     onClearSpace = {
                         zenPanel = false
-                        store.clearNormal(store.currentSpaceId).forEach { app.pool.close(it); app.thumbnails.delete(it.id) }
+                        val cerradas = store.clearNormal(store.currentSpaceId)
+                        // Lo justo para reabrirlas con «Deshacer» (dirección, espacio, grupo y si eran privadas).
+                        val copia = cerradas.map { t -> listOf(t.url, t.spaceId, t.folder, t.isPrivate.toString()) }
+                        cerradas.forEach { app.pool.close(it); app.thumbnails.delete(it.id) }
                         if (store.selectedTab == null) newTab()
-                        ui.show("Espacio limpio: se cerraron las pestañas no fijadas")
+                        if (copia.isNotEmpty()) {
+                            ui.show(if (copia.size == 1) "Se cerró 1 pestaña" else "Se cerraron ${copia.size} pestañas", "Deshacer", onAction = {
+                                copia.forEach { (url, sid, folder, priv) ->
+                                    store.recentlyClosed.removeAll { it.first == url }
+                                    store.reopen(url, sid, TabKind.NORMAL, folder, private = priv.toBoolean())
+                                }
+                            })
+                        } else ui.show("No había pestañas sin fijar")
                     },
                     onCompact = { zenPanel = false; barHidden = true },
                     onDismiss = { zenPanel = false },
+                    tabs = tab?.let { t -> (store.pinned(t.spaceId) + store.normal(t.spaceId)).filter { it.isPrivate == t.isPrivate } }.orEmpty(),
+                    currentTab = tab,
+                    onTab = { t -> zenPanel = false; snapshot { open(t) } },
+                    onAllTabs = { zenPanel = false; showTabsGrid() },
+                    onHome = { zenPanel = false; actions?.onHome?.invoke() },
                 )
             }
             BackHandler(enabled = zenPanel) { zenPanel = false }
@@ -1007,6 +1035,10 @@ class MainActivity : ComponentActivity() {
                     onShare = { share(it) },
                     onDownload = { url ->
                         app.downloads.fetch(url, private = req.tab.isPrivate, referrer = req.tab.url.takeIf { it.startsWith("http") })
+                        // Los espacios aislados y los perfiles tienen sus propias cookies, y esta descarga va sin ellas.
+                        if (!req.tab.isPrivate && store.spaceById(req.tab.spaceId)?.contextId(store.profileOf(req.tab)) != null) {
+                            ui.show("Si el archivo pide iniciar sesión, tócalo en la página para descargarlo")
+                        }
                     },
                     media = req.element.srcUri.takeIf {
                         req.element.type == org.mozilla.geckoview.GeckoSession.ContentDelegate.ContextElement.TYPE_VIDEO ||
@@ -1028,15 +1060,18 @@ class MainActivity : ComponentActivity() {
             ui.prompt?.let { p -> PromptHost(p, onDone = { ui.prompt = null }, onFile = filePicker::open) }
             ui.permission?.let { p -> PermissionHost(p) { ui.permission = null } }
 
-            // Aviso con la píldora y el movimiento de TopToast de Mochy (ui/mochy/TopToast.kt).
+            // Aviso de Arista: píldora de vidrio encima de la barra; entra y sale por abajo.
             val toastAction = ui.toastAction
             val current = ui.toast?.let { msg ->
                 remember(ui.toastId, msg, toastAction) {
-                    TopToast(ui.toastId, msg, toastAction?.first, toastAction?.second, if (toastAction != null) 4500L else 2200L)
+                    Aviso(ui.toastId, msg, toastAction?.first, toastAction?.second, if (toastAction != null) 4500L else 2200L)
                 }
             }
-            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 128.dp)) {
-                TopToastHost(current, onDismiss = { id -> if (id == ui.toastId && ui.toast != null) ui.dismissToast() }, accent = LocalKaze.current.accent)
+            // Encima de la barra (con su fila de pestañas, si está abierta): nunca tapa sus botones.
+            val sobreBarra = showBar && !barTop && pageBottomPx > 0
+            val abajo = with(LocalDensity.current) { if (sobreBarra) pageBottomPx.toDp() + 12.dp else if (showBar) 24.dp else 96.dp }
+            Box(Modifier.fillMaxSize().then(if (sobreBarra) Modifier else Modifier.navigationBarsPadding()).padding(bottom = abajo)) {
+                AvisoHost(current, onDismiss = { id -> if (id == ui.toastId && ui.toast != null) ui.dismissToast() }, acento = LocalKaze.current.accent)
             }
         }
 

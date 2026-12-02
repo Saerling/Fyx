@@ -4,7 +4,7 @@
 // ── Idioma y actualizaciones ──────────────────────────────────────────
 pref("intl.locale.requested", "es-ES");
 pref("app.update.auto", false);
-pref("kaze.update.repo", "Saerling/kaze");
+pref("kaze.update.repo", "Saerling/Fyx");
 
 // ── Diseño: barra lateral de Zen + barra superior con la dirección centrada (como Safari) ──
 pref("zen.view.use-single-toolbar", false);

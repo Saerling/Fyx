@@ -41,7 +41,7 @@ pref("kaze.theme.floating", true);            // página "flotante" con bordes r
 pref("kaze.startpage.enabled", true);         // página de inicio de Kaze en las pestañas nuevas
 pref("kaze.profiles.data", "");               // JSON con los perfiles (lo gestiona Kaze)
 pref("kaze.build", 0);                        // número de versión de Windows (lo pone el instalador)
-pref("kaze.update.repo", "Saerling/kaze");    // de dónde salen las actualizaciones
+pref("kaze.update.repo", "Saerling/Fyx");    // de dónde salen las actualizaciones
 
 // ── Memoria ──────────────────────────────────────────────────────────
 // Descargar pestañas cuando el sistema se queda sin memoria (y empezar antes que Firefox).

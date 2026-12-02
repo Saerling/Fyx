@@ -3,7 +3,8 @@ name: Revisar Android
 # Revisor (lint), verificador (pruebas y capturas) y emulador (Fyx corriendo en un Android real).
 on:
   push:
-    branches: [main]
+    # Las ramas claude/** también se compilan (sin publicar: Releases solo sale de main).
+    branches: [main, "claude/**"]
     paths: ["android/**", ".github/workflows/revisar.yml"]
   pull_request:
     paths: ["android/**"]
@@ -19,8 +20,14 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew lintDebug
+        with:
+          # Sin caché, cada ejecución baja todo de Maven Central y este responde 429 (demasiadas
+          # peticiones) cuando corren varios trabajos a la vez. main y las ramas claude/** la guardan.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/') }}
+      - run: ./gradlew lintDebug || { echo "::warning::Falló; reintento en 90 s por si fue la red (Maven Central)"; sleep 90; ./gradlew lintDebug; }
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: revisor-lint, path: android/app/build/reports/lint-results-debug.* }
@@ -34,8 +41,19 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew testDebugUnitTest
+        with:
+          # Sin caché, cada ejecución baja todo de Maven Central y este responde 429 (demasiadas
+          # peticiones) cuando corren varios trabajos a la vez. main y las ramas claude/** la guardan.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/') }}
+      # Robolectric baja su Android (android-all) en plena prueba, fuera de la caché de Gradle.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/gradle/libs.versions.toml') }}
+      - run: ./gradlew testDebugUnitTest || { echo "::warning::Falló; reintento en 90 s por si fue la red (Maven Central)"; sleep 90; ./gradlew testDebugUnitTest; }
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -54,13 +72,19 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
       - uses: android-actions/setup-android@v4
+      # Igual que en android.yml: compileSdk 37.2 no viene en la imagen del runner.
+      - run: sdkmanager "platforms;android-37.2"
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Sin caché, cada ejecución baja todo de Maven Central y este responde 429 (demasiadas
+          # peticiones) cuando corren varios trabajos a la vez. main y las ramas claude/** la guardan.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/') }}
       - name: Activar KVM
         working-directory: .
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: ./gradlew assembleDebug
+      - run: ./gradlew assembleDebug || { echo "::warning::Falló; reintento en 90 s por si fue la red (Maven Central)"; sleep 90; ./gradlew assembleDebug; }
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

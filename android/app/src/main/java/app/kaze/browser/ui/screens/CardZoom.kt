@@ -26,7 +26,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.util.lerp
-import app.kaze.browser.ui.mochy.AppMotion
+import app.kaze.browser.ui.arista.Movimiento
 import kotlin.math.roundToInt
 
 /**
@@ -44,7 +44,7 @@ object CardZoom {
     /** Lanza la animación si se conoce la tarjeta y hay foto; si no, no hace nada (queda la transición de siempre). */
     fun start(tabId: String, bitmap: android.graphics.Bitmap?, opening: Boolean) {
         val card = bounds[tabId] ?: return
-        if (bitmap == null || !AppMotion.enabled || card.width < 1f) return
+        if (bitmap == null || !Movimiento.enabled || card.width < 1f) return
         anim = Zoom(bitmap.asImageBitmap(), card, opening)
     }
 }
