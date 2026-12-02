@@ -74,8 +74,15 @@ fun <E> FichasFila(
     modifier: Modifier = Modifier,
     extra: (LazyListScope.() -> Unit)? = null,
 ) {
+    // La ficha elegida se trae a la vista (al elegir desde otro sitio o al volver a la pantalla).
+    val estado = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(actual) {
+        val i = fichas.indexOfFirst { it.valor == actual }
+        if (i >= 0) estado.animateScrollToItem(i)
+    }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
+        state = estado,
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -98,7 +105,7 @@ fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol
     val tinta by animateColorAsState(if (elegida) k.paper else k.ink, tween(180), label = "fichaTinta")
     val source = remember { MutableInteractionSource() }
     Box(
-        Modifier.pulsar(source).height(36.dp).clip(RoundedCornerShape(50)).background(fondo)
+        Modifier.pulsar(source).height(40.dp).clip(RoundedCornerShape(50)).background(fondo)
             .clickable(source, indication = null, role = rol, onClick = onClick)
             .semantics { contentDescription = descripcion; selected = elegida }
             .padding(horizontal = 14.dp),
@@ -128,13 +135,15 @@ fun AccionRedonda(
     modifier: Modifier = Modifier,
     habilitada: Boolean = true,
     activa: Boolean = false,
+    /** Acción que borra o cierra algo: el ícono va en rojo. */
+    peligro: Boolean = false,
     onClick: () -> Unit,
 ) {
     val k = LocalKaze.current
     val source = remember { MutableInteractionSource() }
     val fondo by animateColorAsState(if (activa) k.ink else k.card, tween(180), label = "accionFondo")
     val tinta by animateColorAsState(
-        when { !habilitada -> k.ink35; activa -> k.paper; else -> k.ink }, tween(180), label = "accionTinta",
+        when { !habilitada -> k.ink35; activa -> k.paper; peligro -> if (k.isDark) app.kaze.browser.ui.theme.SystemRedDark else app.kaze.browser.ui.theme.SystemRed; else -> k.ink }, tween(180), label = "accionTinta",
     )
     Column(
         modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp))
@@ -190,7 +199,7 @@ fun Segmentado(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, mo
     ) {
         val ancho = maxWidth / n
         Box(
-            Modifier.offset(x = ancho * pos).width(ancho).fillMaxHeight()
+            Modifier.offset { androidx.compose.ui.unit.IntOffset((ancho * pos).roundToPx(), 0) }.width(ancho).fillMaxHeight()
                 .clip(RoundedCornerShape(11.dp)).background(k.card),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -251,7 +260,7 @@ fun MuestraColor(color: Color, nombre: String, elegida: Boolean, modifier: Modif
     val k = LocalKaze.current
     val anillo by animateColorAsState(if (elegida) k.ink else Color.Transparent, tween(180), label = "anillo")
     Box(
-        modifier.size(40.dp).clip(CircleShape).background(anillo).padding(3.dp).clip(CircleShape).background(k.card).padding(2.dp)
+        modifier.size(44.dp).clip(CircleShape).background(anillo).padding(3.dp).clip(CircleShape).background(k.card).padding(2.dp)
             .clip(CircleShape).background(color)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = "Color $nombre"; selected = elegida },

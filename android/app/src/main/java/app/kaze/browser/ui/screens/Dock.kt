@@ -134,14 +134,14 @@ internal fun DockArista(
                     val elegido = sp.id == currentSpaceId
                     val color = sp.colors.lastOrNull()?.let { tinteVisible(it) } ?: k.accent
                     Row(
-                        Modifier.height(40.dp)
+                        Modifier.height(44.dp)
                             .then(if (elegido) Modifier.shadow(1.dp, RoundedCornerShape(50)).background(k.card, RoundedCornerShape(50)) else Modifier)
                             .clip(RoundedCornerShape(50))
                             .combinedClickable(
                                 role = Role.Tab, onLongClickLabel = "Editar el espacio",
                                 onLongClick = { onEditSpace(sp) }, onClick = { onSpace(sp) },
                             )
-                            .semantics { selected = elegido; contentDescription = "${sp.name}, ${tabCount(sp)} pestañas" }
+                            .semantics { selected = elegido; contentDescription = tabCount(sp).let { n -> "${sp.name}, ${if (n == 1) "1 pestaña" else "$n pestañas"}" } }
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -154,7 +154,7 @@ internal fun DockArista(
                     }
                 }
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onNewSpace)
+                    Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onNewSpace)
                         .semantics { contentDescription = "Nuevo espacio" },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.Add, null, tint = k.ink55, modifier = Modifier.size(20.dp)) }
@@ -196,7 +196,7 @@ internal fun DockArista(
                 if (onAllTabs != null) {
                     val source = remember { MutableInteractionSource() }
                     Box(
-                        Modifier.padding(start = 10.dp).height(40.dp).pulsar(source).clip(RoundedCornerShape(50)).background(k.ink)
+                        Modifier.padding(start = 10.dp).height(44.dp).pulsar(source).clip(RoundedCornerShape(50)).background(k.ink)
                             .clickable(source, null, role = Role.Button, onClick = onAllTabs).padding(horizontal = 16.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text("Ver todas", style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = k.card) }
@@ -208,7 +208,7 @@ internal fun DockArista(
             FilaAcciones {
                 AccionRedonda(Icons.Outlined.Add, "Nueva", Modifier.weight(1f), onClick = onNewTab)
                 if (onHome != null) AccionRedonda(Icons.Outlined.Home, "Inicio", Modifier.weight(1f), habilitada = currentTab?.isStart != true, onClick = onHome)
-                AccionRedonda(Icons.Outlined.CleaningServices, "Limpiar", Modifier.weight(1f), onClick = onClearSpace)
+                AccionRedonda(Icons.Outlined.CleaningServices, "Limpiar", Modifier.weight(1f), peligro = true, onClick = onClearSpace)
                 AccionRedonda(Icons.Outlined.Fullscreen, "Compacto", Modifier.weight(1f), onClick = onCompact)
             }
         }
@@ -219,15 +219,24 @@ internal fun DockArista(
 @Composable
 private fun FilaEsferas(tabs: List<Tab>, activa: String?, onClick: (Tab) -> Unit) {
     val k = LocalKaze.current
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
+    // Perezosa: con muchas pestañas solo se componen las que se ven. Abre con la activa a la vista.
+    val inicio = remember { (tabs.indexOfFirst { it.id == activa } - 2).coerceAtLeast(0) }
+    val estado = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = inicio)
+    androidx.compose.foundation.lazy.LazyRow(
+        Modifier.fillMaxWidth(),
+        state = estado,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        tabs.forEachIndexed { i, t ->
-            val v = remember(t.id) { Animatable(if (Movimiento.reduced) 1f else 0f) }
+        androidx.compose.foundation.lazy.itemsIndexed(tabs, key = { _, t -> t.id }) { i, t ->
+            // Solo las primeras entran escalonadas; las que llegan al desplazar ya están.
+            val orden = i - inicio
+            val v = remember(t.id) { Animatable(if (Movimiento.reduced || orden !in 0..8) 1f else 0f) }
             LaunchedEffect(t.id) {
-                delay(30L * i.coerceAtMost(8))
-                v.animateTo(1f, tween(280, easing = CurvaSalida))
+                if (v.value < 1f) {
+                    delay(30L * orden.coerceIn(0, 8))
+                    v.animateTo(1f, tween(280, easing = CurvaSalida))
+                }
             }
             val esActiva = t.id == activa
             val punto by animateFloatAsState(if (esActiva) 1f else 0f, tween(160), label = "punto")

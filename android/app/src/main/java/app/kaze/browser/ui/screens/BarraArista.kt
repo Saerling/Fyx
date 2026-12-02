@@ -127,7 +127,9 @@ internal fun BarraArista(
 ) {
     val showStrip = LocalApp.current.settings.tabStripPhone && tabs.size > 1 && !tab.isStart
     var menu by remember { mutableStateOf(false) }
-    val progress by animateFloatAsState(if (tab.loading) tab.progress.coerceIn(5, 100) / 100f else 1f, tween(220, easing = CurvaSalida), label = "carga")
+    // Se lee solo al dibujar el cubo (como lambda): la carga no recompone la barra en cada fotograma.
+    val carga = animateFloatAsState(if (tab.loading) tab.progress.coerceIn(5, 100) / 100f else 1f, tween(220, easing = CurvaSalida), label = "carga")
+    val progress: () -> Float = remember(carga) { { carga.value } }
 
     Column(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
@@ -150,7 +152,7 @@ internal fun BarraArista(
             contentAlignment = Alignment.BottomCenter,
             label = "barraArista",
         ) { pequena ->
-            if (pequena) PildoraArista(tab, progress, a.onExpand)
+            if (pequena) PildoraArista(tab, progress, a.onExpand, a.onTabs)
             else FilaArista(tab, space, tabCount, progress, a, onMenuCorto = { menu = true })
         }
     }
@@ -159,12 +161,14 @@ internal fun BarraArista(
 
 /** La barra abierta. */
 @Composable
-private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: Float, a: ChromeActions, onMenuCorto: () -> Unit) {
+private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
+    // En pantallas angostas aA sale de la barra (sigue en el menú corto) para que el sitio se lea.
+    val angosta = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f).padding(horizontal = 5.dp)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f).padding(horizontal = 2.dp)
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
                 var total = 0f
@@ -174,18 +178,18 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: Float, 
     ) {
         BotonCubo(tab, space, progress, a)
         AnimatedVisibility(tab.canGoBack, enter = aparece, exit = sale) {
-            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = 38.dp) {
+            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = Toque) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink, modifier = Modifier.size(18.dp))
             }
         }
         AnimatedVisibility(tab.canGoForward, enter = aparece, exit = sale) {
-            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = 38.dp) {
+            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = Toque) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink, modifier = Modifier.size(18.dp))
             }
         }
         // aA: opciones de la página. En la página de inicio no hay nada que ajustar: se aparta.
-        AnimatedVisibility(!tab.isStart, enter = aparece, exit = sale) {
-            BotonBarra("Opciones de la página", onClick = a.onAa, ancho = 40.dp) {
+        AnimatedVisibility(!tab.isStart && !angosta, enter = aparece, exit = sale) {
+            BotonBarra("Opciones de la página", onClick = a.onAa, ancho = Toque) {
                 if (tab.translated) Icon(Icons.Outlined.Translate, null, tint = k.accent, modifier = Modifier.size(19.dp))
                 else Text("aA", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, color = if (tab.readerMode) k.accent else k.ink)
                 if (tab.readerable && !tab.readerMode) {
@@ -195,10 +199,10 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: Float, 
             }
         }
         Direccion(tab, a, Modifier.weight(1f))
-        BotonBarra("Más opciones (mantén para el menú corto)", onLong = onMenuCorto, onClick = a.onShare, ancho = 40.dp) {
+        BotonBarra("Más opciones (mantén para el menú corto)", onLong = onMenuCorto, onClick = a.onShare, ancho = Toque) {
             Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(22.dp))
         }
-        BotonBarra("$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = Toque) {
+        BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = Toque) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(k.ink), contentAlignment = Alignment.Center) {
                 val texto = if (tabCount > 99) "∞" else tabCount.toString()
                 Text(texto, fontSize = if (texto.length > 1) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold, color = k.card)
@@ -212,7 +216,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: Float, 
  * Mientras carga la página, el hexágono se traza con el progreso sobre un contorno tenue.
  */
 @Composable
-private fun BotonCubo(tab: Tab, space: Space?, progress: Float, a: ChromeActions) {
+private fun BotonCubo(tab: Tab, space: Space?, progress: () -> Float, a: ChromeActions) {
     val k = LocalKaze.current
     val tinte = space?.colors?.lastOrNull()?.let { tinteVisible(it) }
     BotonBarra("Espacios y pestañas (mantén para ir al inicio)", onLong = a.onHome, onClick = a.onSpaces, ancho = Toque) {
@@ -221,7 +225,7 @@ private fun BotonCubo(tab: Tab, space: Space?, progress: Float, a: ChromeActions
         CuboFyx(
             color = k.ink,
             modifier = Modifier.size(22.dp),
-            aristas = if (tab.loading) progress else 1f,
+            aristasDe = if (tab.loading) progress else null,
             radios = 1f,
             fondo = if (tab.loading) 0.22f else 0f,
         )
@@ -325,7 +329,7 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
             }
         }
         AnimatedVisibility(!tab.isStart, enter = fadeIn(tween(160)), exit = fadeOut(tween(110))) {
-            BotonBarra(if (tab.loading) "Detener" else "Recargar", onClick = { if (tab.loading) a.onStop() else a.onReload() }, ancho = 36.dp) {
+            BotonBarra(if (tab.loading) "Detener" else "Recargar", onClick = { if (tab.loading) a.onStop() else a.onReload() }, ancho = Toque) {
                 Icon(if (tab.loading) Icons.Outlined.Close else Icons.Outlined.Refresh, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
         }
@@ -334,12 +338,17 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
 
 /** La barra minimizada: una píldora pequeña con el cubo y el sitio. Toda la franja la abre. */
 @Composable
-private fun PildoraArista(tab: Tab, progress: Float, onExpand: () -> Unit) {
+private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit, onTabs: () -> Unit) {
     val k = LocalKaze.current
     val source = remember { MutableInteractionSource() }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 44.dp)
             .clickable(source, null, role = Role.Button, onClick = onExpand)
+            // Como la barra abierta: deslizar hacia arriba abre la vista de pestañas.
+            .pointerInput(Unit) {
+                var total = 0f
+                detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -50) onTabs() }) { c, dy -> c.consume(); total += dy }
+            }
             .semantics { contentDescription = "Mostrar la barra" },
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -348,7 +357,7 @@ private fun PildoraArista(tab: Tab, progress: Float, onExpand: () -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CuboFyx(k.ink, Modifier.size(14.dp), grosor = 2.dp, aristas = if (tab.loading) progress else 1f, fondo = if (tab.loading) 0.22f else 0f)
+            CuboFyx(k.ink, Modifier.size(14.dp), grosor = 2.dp, aristasDe = if (tab.loading) progress else null, fondo = if (tab.loading) 0.22f else 0f)
             Spacer(Modifier.width(7.dp))
             Text(
                 addressLabel(tab).ifBlank { "Fyx" }, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold),

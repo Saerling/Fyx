@@ -111,7 +111,7 @@ fun BoxScope.AvisoHost(aviso: Aviso?, onDismiss: (Long) -> Unit, acento: Color, 
                 Spacer(Modifier.width(10.dp))
                 val source = remember { MutableInteractionSource() }
                 Box(
-                    Modifier.pulsar(source).clip(RoundedCornerShape(50)).heightIn(min = 36.dp)
+                    Modifier.pulsar(source).clip(RoundedCornerShape(50)).heightIn(min = 44.dp)
                         .clickable(source, indication = null) { a.alAccion(); quitar(a.id) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,

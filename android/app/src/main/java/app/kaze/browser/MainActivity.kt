@@ -257,9 +257,12 @@ class MainActivity : ComponentActivity() {
                             val k = LocalKaze.current
                             val density = androidx.compose.ui.platform.LocalDensity.current
                             val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
-                            // El cubo vuela al de la barra Arista (12 de margen + 5 + 22; 10 + 27 sobre los botones de Android).
+                            // El cubo vuela al de la barra Arista: la barra mide hasta 640 dp y va centrada con 12 de margen;
+                            // el cubo está a 2 + 22 dp de su borde y a 10 + 27 dp sobre los botones de Android.
+                            val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
                             val destino = if (s.barLayout == "compact" && !app.ui.tablet) with(density) {
-                                androidx.compose.ui.geometry.Offset(39.dp.toPx(), nav + 37.dp.toPx())
+                                val barra = (ancho - 24.dp).coerceAtMost(640.dp)
+                                androidx.compose.ui.geometry.Offset(((ancho - barra) / 2 + 24.dp).toPx(), nav + 37.dp.toPx())
                             } else null
                             AperturaArista(fondo = k.paper, tinta = k.ink, destino = destino) { apertura = false }
                         }
@@ -962,9 +965,19 @@ class MainActivity : ComponentActivity() {
                     onNewTab = { zenPanel = false; newTab(private = store.currentSpaceId == Space.PRIVATE_ID) },
                     onClearSpace = {
                         zenPanel = false
-                        store.clearNormal(store.currentSpaceId).forEach { app.pool.close(it); app.thumbnails.delete(it.id) }
+                        val cerradas = store.clearNormal(store.currentSpaceId)
+                        // Lo justo para reabrirlas con «Deshacer» (dirección, espacio, grupo y si eran privadas).
+                        val copia = cerradas.map { t -> listOf(t.url, t.spaceId, t.folder, t.isPrivate.toString()) }
+                        cerradas.forEach { app.pool.close(it); app.thumbnails.delete(it.id) }
                         if (store.selectedTab == null) newTab()
-                        ui.show("Espacio limpio: se cerraron las pestañas no fijadas")
+                        if (copia.isNotEmpty()) {
+                            ui.show(if (copia.size == 1) "Se cerró 1 pestaña" else "Se cerraron ${copia.size} pestañas", "Deshacer", onAction = {
+                                copia.forEach { (url, sid, folder, priv) ->
+                                    store.recentlyClosed.removeAll { it.first == url }
+                                    store.reopen(url, sid, TabKind.NORMAL, folder, private = priv.toBoolean())
+                                }
+                            })
+                        } else ui.show("No había pestañas sin fijar")
                     },
                     onCompact = { zenPanel = false; barHidden = true },
                     onDismiss = { zenPanel = false },
@@ -1054,7 +1067,10 @@ class MainActivity : ComponentActivity() {
                     Aviso(ui.toastId, msg, toastAction?.first, toastAction?.second, if (toastAction != null) 4500L else 2200L)
                 }
             }
-            Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 96.dp)) {
+            // Encima de la barra (con su fila de pestañas, si está abierta): nunca tapa sus botones.
+            val sobreBarra = showBar && !barTop && pageBottomPx > 0
+            val abajo = with(LocalDensity.current) { if (sobreBarra) pageBottomPx.toDp() + 12.dp else if (showBar) 24.dp else 96.dp }
+            Box(Modifier.fillMaxSize().then(if (sobreBarra) Modifier else Modifier.navigationBarsPadding()).padding(bottom = abajo)) {
                 AvisoHost(current, onDismiss = { id -> if (id == ui.toastId && ui.toast != null) ui.dismissToast() }, acento = LocalKaze.current.accent)
             }
         }

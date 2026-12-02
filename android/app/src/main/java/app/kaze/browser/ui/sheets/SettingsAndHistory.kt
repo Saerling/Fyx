@@ -454,7 +454,7 @@ internal fun PersonalizationSection(s: app.kaze.browser.data.Settings) {
     val k = LocalKaze.current
     var corner by remember(k.corner) { mutableStateOf(k.corner.toFloat()) }
     var glass by remember(s.glassTransparency) { mutableStateOf(s.glassTransparency.toFloat()) }
-    var speed by remember(s.animationSpeed) { mutableStateOf(s.animationSpeed / 100f) }
+    var speed by remember(s.animationSpeed) { mutableStateOf((s.animationSpeed / 100f).coerceIn(0.5f, 1.5f)) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         VistaPreviaBarra(s.barLayout)
 

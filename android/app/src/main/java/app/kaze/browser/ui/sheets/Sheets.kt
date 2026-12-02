@@ -490,7 +490,7 @@ private fun TabMenuMain(tab: Tab, onDismiss: () -> Unit, onOpen: () -> Unit, onM
     // Las dos acciones de siempre como esferas de Arista; el resto en la lista.
     FilaAcciones(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
         AccionRedonda(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir", Modifier.weight(1f)) { onDismiss(); onOpen() }
-        AccionRedonda(Icons.Outlined.Close, "Cerrar pestaña", Modifier.weight(1f)) { closeWithUndo(app, tab); onDismiss() }
+        AccionRedonda(Icons.Outlined.Close, "Cerrar pestaña", Modifier.weight(1f), peligro = true) { closeWithUndo(app, tab); onDismiss() }
     }
     if (!tab.isPrivate && !tab.isStart) IosGroup {
         run {

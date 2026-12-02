@@ -42,8 +42,10 @@ fun CuboFyx(
     radios: Float = 1f,
     punto: Float = 0f,
     fondo: Float = 0f,
+    /** Si se da, se lee al dibujar en vez de [aristas]: la carga anima el cubo sin recomponer a quien lo usa. */
+    aristasDe: (() -> Float)? = null,
 ) {
-    Canvas(modifier) { dibujarCubo(color, grosor.toPx() * size.minDimension / 24.dp.toPx(), aristas, radios, punto, fondo) }
+    Canvas(modifier) { dibujarCubo(color, grosor.toPx() * size.minDimension / 24.dp.toPx(), aristasDe?.invoke() ?: aristas, radios, punto, fondo) }
 }
 
 /**
