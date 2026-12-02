@@ -46,6 +46,7 @@ import org.junit.Before
 import app.kaze.browser.data.SpacePalette
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
+import app.kaze.browser.ui.arista.AperturaArista
 import app.kaze.browser.ui.arista.Aviso
 import app.kaze.browser.ui.arista.AvisoHost
 import app.kaze.browser.ui.sheets.MenuActions
@@ -271,7 +272,7 @@ class ScreenshotTest {
             Themed(false) {
                 val k = LocalKaze.current
                 Box(Modifier.fillMaxSize().background(k.paper)) {
-                    app.kaze.browser.ui.arista.AperturaArista(k.paper, k.ink, androidx.compose.ui.geometry.Offset(117f, 111f), fijo = f) {}
+                    AperturaArista(k.paper, k.ink, androidx.compose.ui.geometry.Offset(117f, 111f), fijo = f) {}
                 }
             }
         }

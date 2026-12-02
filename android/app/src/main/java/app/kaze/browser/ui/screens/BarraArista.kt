@@ -105,6 +105,13 @@ private val AltoBarra = 54.dp
 private val AltoPildora = 34.dp
 private val Toque = 44.dp
 
+/** Píldora entera, o el radio elegido en Personalización (con tope en la mitad del alto). */
+@Composable
+private fun formaBarra(alto: Dp): androidx.compose.ui.graphics.Shape {
+    val k = LocalKaze.current
+    return if (k.cornerOverride >= 0) k.shapeOf(k.cornerOverride.coerceAtMost((alto.value / 2f).toInt())) else RoundedCornerShape(50)
+}
+
 /** Píldora o barra completa, según [collapsed]. Misma firma que la barra compacta a la que reemplaza. */
 @Composable
 internal fun BarraArista(
@@ -157,7 +164,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: Float, 
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(RoundedCornerShape(50), 18f).padding(horizontal = 5.dp)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f).padding(horizontal = 5.dp)
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
                 var total = 0f
@@ -337,7 +344,7 @@ private fun PildoraArista(tab: Tab, progress: Float, onExpand: () -> Unit) {
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(RoundedCornerShape(50), 14f).padding(horizontal = 14.dp),
+            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 14f).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

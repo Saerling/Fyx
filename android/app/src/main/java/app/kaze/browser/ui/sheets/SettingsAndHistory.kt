@@ -462,7 +462,8 @@ internal fun PersonalizationSection(s: app.kaze.browser.data.Settings) {
             Spacer(Modifier.height(10.dp))
             val ids = listOf("compact", "bottom", "top")
             app.kaze.browser.ui.arista.Segmentado(
-                listOf("Compacta", "Abajo", "Arriba"), ids.indexOf(s.barLayout).coerceAtLeast(1),
+                // Flotante es la barra Arista (id "compact" por compatibilidad con las preferencias guardadas).
+                listOf("Flotante", "Abajo", "Arriba"), ids.indexOf(s.barLayout).let { if (it < 0) 0 else it },
                 { s.barLayout = ids[it]; s.barTop = false },
             )
         }
@@ -520,13 +521,20 @@ internal fun PersonalizationSection(s: app.kaze.browser.data.Settings) {
 private fun VistaPreviaBarra(layout: String) {
     val k = LocalKaze.current
     val arriba = layout == "top"
-    val compacta = layout == "compact"
+    val flotante = layout != "top" && layout != "bottom"
     val sesgo by androidx.compose.animation.core.animateFloatAsState(
         if (arriba) -1f else 1f, androidx.compose.animation.core.tween(320, easing = app.kaze.browser.ui.arista.CurvaHoja), label = "barraSesgo",
     )
+    // Flotante: píldora con margen; Abajo y Arriba: de borde a borde, redondeada solo hacia la página.
     val margen by androidx.compose.animation.core.animateDpAsState(
-        if (compacta) 64.dp else 12.dp, androidx.compose.animation.core.tween(320, easing = app.kaze.browser.ui.arista.CurvaHoja), label = "barraMargen",
+        if (flotante) 12.dp else 0.dp, androidx.compose.animation.core.tween(320, easing = app.kaze.browser.ui.arista.CurvaHoja), label = "barraMargen",
     )
+    val r = (if (k.cornerOverride >= 0) k.cornerOverride.coerceAtMost(20) else 20).dp
+    val forma = when {
+        flotante -> if (k.cornerOverride >= 0) k.shapeOf(k.cornerOverride.coerceAtMost(20)) else RoundedCornerShape(50)
+        arriba -> RoundedCornerShape(bottomStart = r, bottomEnd = r)
+        else -> RoundedCornerShape(topStart = r, topEnd = r)
+    }
     Box(Modifier.fillMaxWidth().height(190.dp).clip(k.cardShape).background(k.card)) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 56.dp)) {
             Text("Nube lenticular", style = KazeType.reading.copy(fontSize = 22.sp), color = k.ink)
@@ -536,10 +544,10 @@ private fun VistaPreviaBarra(layout: String) {
                 style = KazeType.reading.copy(fontSize = 14.sp), color = k.ink55, maxLines = 2,
             )
         }
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 12.dp).fillMaxWidth().height(166.dp).padding(horizontal = 0.dp)) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = if (flotante) 12.dp else 0.dp).fillMaxWidth().height(if (flotante) 166.dp else 190.dp)) {
             Row(
                 Modifier.align(androidx.compose.ui.BiasAlignment(0f, sesgo)).padding(horizontal = margen).fillMaxWidth().height(40.dp)
-                    .glass(k.shapeOf(if (k.cornerOverride >= 0) k.cornerOverride.coerceAtMost(20) else 20), 10f)
+                    .glass(forma, 10f)
                     .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -548,8 +556,8 @@ private fun VistaPreviaBarra(layout: String) {
                     "es.wikipedia.org", style = KazeType.footnote.copy(fontWeight = FontWeight.Medium), color = k.ink,
                     modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
                 )
-                Box(Modifier.size(26.dp).clip(CircleShape).background(k.accent), contentAlignment = Alignment.Center) {
-                    Text("7", style = KazeType.caption, color = if (k.isDark) k.paper else Color.White)
+                Box(Modifier.size(26.dp).clip(CircleShape).background(k.ink), contentAlignment = Alignment.Center) {
+                    Text("7", style = KazeType.caption.copy(fontWeight = FontWeight.SemiBold), color = k.card)
                 }
             }
         }
