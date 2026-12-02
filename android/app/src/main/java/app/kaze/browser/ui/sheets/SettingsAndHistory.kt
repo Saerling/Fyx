@@ -536,7 +536,7 @@ private fun VistaPreviaBarra(layout: String) {
         else -> RoundedCornerShape(topStart = r, topEnd = r)
     }
     Box(Modifier.fillMaxWidth().height(190.dp).clip(k.cardShape).background(k.card)) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 56.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = if (layout == "top") 64.dp else 30.dp)) {
             Text("Nube lenticular", style = KazeType.reading.copy(fontSize = 22.sp), color = k.ink)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -568,11 +568,12 @@ private fun VistaPreviaBarra(layout: String) {
 @Composable
 private fun AccentSwatches(value: AccentColor, onPick: (AccentColor) -> Unit) {
     val k = LocalKaze.current
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Una sola fila repartida a lo ancho: los ocho colores caben sin partirse en dos renglones.
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         AccentColor.entries.forEach { c ->
             val sel = c == value
             app.kaze.browser.ui.arista.MuestraColor(
-                app.kaze.browser.ui.theme.acentoArista(c, k.isDark), c.label, sel,
+                app.kaze.browser.ui.theme.acentoArista(c, k.isDark), c.label, sel, Modifier.size(38.dp),
                 contenido = { if (sel) Icon(Icons.Outlined.Check, null, tint = if (k.isDark) k.paper else Color.White, modifier = Modifier.size(16.dp)) },
             ) { onPick(c) }
         }

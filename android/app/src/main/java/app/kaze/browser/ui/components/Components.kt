@@ -134,11 +134,12 @@ fun Favicon(url: String, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun FaviconTile(url: String, tile: Dp, icon: Dp, modifier: Modifier = Modifier, selected: Boolean = false) {
     val k = LocalKaze.current
-    val shape = RoundedCornerShape(tile / 3.6f)
+    // Arista: los sitios son esferas de papel (como en el dock y la página de inicio).
+    val shape = CircleShape
     Box(
         modifier.size(tile).clip(shape)
-            .background(if (k.isDark) Color(0xFFF2F2F7) else Color.White, shape)
-            .border(if (selected) 2.5.dp else 0.5.dp, if (selected) k.accent else Color.Black.copy(alpha = 0.08f), shape),
+            .background(if (k.isDark) Color(0xFFF2F4F7) else k.card, shape)
+            .border(if (selected) 2.5.dp else 0.5.dp, if (selected) k.accent else Color.Black.copy(alpha = 0.06f), shape),
         contentAlignment = Alignment.Center,
     ) { Favicon(url, icon) }
 }

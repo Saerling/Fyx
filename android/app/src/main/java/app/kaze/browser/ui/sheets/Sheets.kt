@@ -203,8 +203,9 @@ fun KazeSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
             checked = checked,
             onCheckedChange = onChange,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = Color(0xFF34C759), checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
-                uncheckedTrackColor = k.lift, uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
+                // Arista: encendido con el acento (el verde de iOS no es de la paleta).
+                checkedTrackColor = k.accent, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+                uncheckedTrackColor = k.ink.copy(alpha = if (k.isDark) 0.22f else 0.14f), uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
             ),
         )
     }
