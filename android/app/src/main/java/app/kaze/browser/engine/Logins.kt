@@ -157,7 +157,15 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
     }
 
     @Synchronized
-    fun clear() { items.clear(); file.delete() }
+    fun clear() {
+        items.clear()
+        file.delete()
+        // Sin esto el respaldo seguía en disco y al reabrir la app load() lo leía: volvían las contraseñas borradas.
+        backup.delete()
+        File(file.parentFile, "contrasenas.tmp").delete()
+        // Borrado a propósito por el usuario: desde aquí se puede volver a guardar.
+        readOnly = false
+    }
 
     private companion object { const val ALIAS = "fyx-contrasenas" }
 }

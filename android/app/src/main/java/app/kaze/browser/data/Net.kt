@@ -67,7 +67,8 @@ class Favicons(context: Context) {
     private val memory = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
-    private val missing = HashSet<String>()
+    // Lo usan varios hilos de fondo a la vez (un ícono por fila): conjunto seguro entre hilos.
+    private val missing: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     fun cached(host: String): Bitmap? = memory.get(host)
 
@@ -89,7 +90,8 @@ class Favicons(context: Context) {
             missing.add(host)
             return null
         }
-        val scaled = if (bmp.width > 96) Bitmap.createScaledBitmap(bmp, 96, 96 * bmp.height / bmp.width, true) else bmp
+        // Alto entre 1 y 384: un ícono muy ancho daba alto 0 y createScaledBitmap lanzaba (se cerraba la app).
+        val scaled = if (bmp.width > 96) Bitmap.createScaledBitmap(bmp, 96, (96 * bmp.height / bmp.width).coerceIn(1, 384), true) else bmp
         runCatching { file.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         memory.put(host, scaled)
         return scaled

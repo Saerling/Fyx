@@ -27,7 +27,13 @@ class Db(context: Context) : SQLiteOpenHelper(context, "kaze.db", null, VERSION)
         private const val HISTORY_LIMIT = 5000
     }
 
-    val io = Executors.newSingleThreadExecutor { r -> Thread(r, "kaze-db").apply { priority = Thread.MIN_PRIORITY } }
+    val io = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "kaze-db").apply {
+            priority = Thread.MIN_PRIORITY
+            // Un error de disco (lleno, dañado) en una escritura no debe cerrar toda la app: se registra y se sigue.
+            setUncaughtExceptionHandler { _, e -> android.util.Log.w("FyxDb", "Falló una escritura de la base de datos", e) }
+        }
+    }
 
     /** Perfil activo para historial, marcadores y lista de lectura. */
     @Volatile
@@ -286,12 +292,34 @@ class Db(context: Context) : SQLiteOpenHelper(context, "kaze.db", null, VERSION)
     fun recordVisit(url: String, title: String) {
         val p = profile
         io.execute {
-            writableDatabase.execSQL(
-                """INSERT INTO history(url, profile_id, title, last_visit, visits) VALUES(?, ?, ?, ?, 1)
-                   ON CONFLICT(url, profile_id) DO UPDATE SET last_visit = excluded.last_visit, visits = visits + 1,
-                   title = CASE WHEN excluded.title = '' THEN title ELSE excluded.title END""",
-                arrayOf<Any>(url, p, title, System.currentTimeMillis()),
-            )
+            // Sin "INSERT … ON CONFLICT DO UPDATE": esa sintaxis es de SQLite 3.24 y Android 8–10 traen 3.18–3.22
+            // (allí cada visita lanzaba un error en este hilo y la app se cerraba). Primero se actualiza; si no
+            // había fila, se inserta.
+            val now = System.currentTimeMillis()
+            val w = writableDatabase
+            w.beginTransaction()
+            try {
+                val updated = w.compileStatement(
+                    "UPDATE history SET last_visit = ?, visits = visits + 1, " +
+                        "title = CASE WHEN ? = '' THEN title ELSE ? END WHERE url = ? AND profile_id = ?",
+                ).use { st ->
+                    st.bindLong(1, now)
+                    st.bindString(2, title)
+                    st.bindString(3, title)
+                    st.bindString(4, url)
+                    st.bindString(5, p)
+                    st.executeUpdateDelete()
+                }
+                if (updated == 0) {
+                    w.execSQL(
+                        "INSERT INTO history(url, profile_id, title, last_visit, visits) VALUES(?, ?, ?, ?, 1)",
+                        arrayOf<Any>(url, p, title, now),
+                    )
+                }
+                w.setTransactionSuccessful()
+            } finally {
+                w.endTransaction()
+            }
         }
     }
 

@@ -146,7 +146,8 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
 
     /** Vuelve a intentar una descarga fallida. */
     fun retry(d: DownloadItem): Boolean {
-        val url = d.url ?: return false
+        // Sin dirección guardada (archivo creado por la página, PDF, privada): antes no pasaba nada al tocarla.
+        val url = d.url ?: run { ui.show("Esta descarga no se puede repetir: descárgala de nuevo desde la página"); return false }
         items.remove(d)
         fetch(url, d.private, d.referrer)
         return true

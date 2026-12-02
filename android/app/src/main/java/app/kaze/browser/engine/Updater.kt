@@ -126,6 +126,8 @@ class Updater(private val context: Context) {
                 }
             }
             conn.disconnect()
+            // Conexión cortada sin error: un APK a medias no se instala (Android daría un error confuso).
+            if (info.sizeBytes > 0 && apk.length() != info.sizeBytes) error("APK incompleto: ${apk.length()} de ${info.sizeBytes}")
             apk
         } catch (e: Exception) {
             Log.w(TAG, "Descarga fallida", e)
@@ -133,6 +135,24 @@ class Updater(private val context: Context) {
             phase = Phase.ERROR
             null
         }
+    }
+
+    private val working = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Descarga e instala en un hilo propio, sin depender de la pantalla: si la hoja de actualización se cerraba
+     * a media descarga, su corrutina se cancelaba, la instalación no llegaba nunca y la fase quedaba en
+     * DOWNLOADING (la hoja se veía "ocupada" hasta reiniciar). Si ya hay una en curso, no hace nada.
+     */
+    fun downloadAndInstall(info: UpdateInfo) {
+        if (!working.compareAndSet(false, true)) return
+        Thread({
+            try {
+                download(info)?.let { install(it) }
+            } finally {
+                working.set(false)
+            }
+        }, "kaze-update").start()
     }
 
     /** ¿Android permite a Kaze instalar apps? Si no, hay que activarlo una vez en Ajustes. */
@@ -243,7 +263,10 @@ class UpdateReceiver : BroadcastReceiver() {
             @Suppress("DEPRECATION")
             val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(confirm)
+            // Un fallo aquí (sin instalador, o Android lo impide) cerraba la app desde el receptor.
+            runCatching { context.startActivity(confirm) }.onFailure { e ->
+                app.kaze.browser.Kaze.ifCreated { it.updater.onInstallResult(PackageInstaller.STATUS_FAILURE, e.message) }
+            }
             return
         }
         app.kaze.browser.Kaze.ifCreated {

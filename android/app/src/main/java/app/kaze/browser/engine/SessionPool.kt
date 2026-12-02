@@ -62,6 +62,13 @@ class SessionPool(
     private val popups = HashMap<String, String>()
 
     /**
+     * Ventana nueva → pestaña que la abrió, mientras la nueva siga cargada. La que abrió no se duerme mientras
+     * la nueva esté a la vista: si se dormía (con 1 página cargada pasaba al instante), la ventana perdía
+     * window.opener y los inicios de sesión en ventana (Google, Microsoft, pagos) nunca volvían a la página.
+     */
+    private val openers = HashMap<String, String>()
+
+    /**
      * Si [tab] la abrió una página y sigue vacía (el enlace era una descarga o abría otra app), se cierra sola
      * y se vuelve a la pestaña de origen, como hace Firefox: no queda una pestaña en blanco.
      */
@@ -141,6 +148,7 @@ class SessionPool(
         ports.remove(tab.id)
         playing.remove(tab.id)
         popups.remove(tab.id)
+        openers.remove(tab.id)
         // Si estaba en pantalla completa (video), se sale: si no, las barras se quedaban escondidas.
         if (visibleTabId == tab.id) ui.fullscreen = false
         beforeClose?.invoke(s)
@@ -170,7 +178,8 @@ class SessionPool(
     /** Respeta el máximo de páginas cargadas: duerme las usadas hace más tiempo. */
     fun trim() {
         val max = settings.liveTabs.coerceAtLeast(1)
-        val live = sessions.keys.mapNotNull(store::tabById).filter { it.id != visibleTabId && it.id !in playing }
+        val opener = visibleTabId?.let { openers[it] }
+        val live = sessions.keys.mapNotNull(store::tabById).filter { it.id != visibleTabId && it.id != opener && it.id !in playing }
             .sortedByDescending { it.lastUsed }
         live.drop(max - 1).forEach {
             Log.d(TAG, "Durmiendo pestaña (límite): ${it.url}")
@@ -182,8 +191,9 @@ class SessionPool(
         val minutes = settings.sleepAfterMinutes
         if (minutes <= 0) return
         val limit = System.currentTimeMillis() - minutes * 60_000L
+        val opener = visibleTabId?.let { openers[it] }
         sessions.keys.mapNotNull(store::tabById)
-            .filter { it.id != visibleTabId && it.id !in playing && it.lastUsed < limit }
+            .filter { it.id != visibleTabId && it.id != opener && it.id !in playing && it.lastUsed < limit }
             .forEach {
                 Log.d(TAG, "Durmiendo pestaña (inactiva): ${it.url}")
                 unload(it)
@@ -406,8 +416,13 @@ class SessionPool(
         }
 
         override fun onCloseRequest(session: GeckoSession) {
+            // Ventana de inicio de sesión que se cierra sola al terminar: se vuelve a la pestaña que la abrió
+            // (antes se quedaba sin pestaña elegida y aparecía la vista de pestañas).
+            val opener = openers[tab.id]
+            val wasSelected = store.selectedTabId == tab.id
             unload(tab)
             store.close(tab)
+            if (wasSelected) opener?.let(store::tabById)?.let(store::select)
         }
 
         override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
@@ -548,6 +563,7 @@ class SessionPool(
             sessions[child.id] = s
             child.isLive = true
             popups[child.id] = tab.id
+            openers[child.id] = tab.id
             main.post { if (store.tabById(child.id) != null) store.select(child) }
             return GeckoResult.fromValue(s)
         }

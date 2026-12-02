@@ -34,10 +34,20 @@ object DownloadNames {
     fun sanitize(name: String): String {
         val clean = name.substringAfterLast('/').substringAfterLast('\\')
             .replace(Regex("[\\u0000-\\u001f\\u007f:*?\"<>|]"), "_").trim().trim('.').trim()
-        if (clean.length <= 120) return clean
+        // Tope de 120 caracteres y de MAX_BYTES bytes: Android no acepta nombres de más de 255 bytes, y un nombre en
+        // chino, árabe o con emojis cabía en 120 caracteres pero no en el disco (la descarga fallaba al crear el archivo).
+        if (clean.length <= 120 && utf8(clean) <= MAX_BYTES) return clean
         val ext = clean.substringAfterLast('.', "").takeIf { it.length in 1..10 }
-        return if (ext != null) clean.take(119 - ext.length).trimEnd('.') + "." + ext else clean.take(120)
+        val suffix = if (ext != null) ".$ext" else ""
+        var base = clean.dropLast(suffix.length).take(120 - suffix.length)
+        while (base.isNotEmpty() && utf8(base) + utf8(suffix) > MAX_BYTES) base = base.dropLast(1)
+        // Sin partir un emoji (par sustituto) por la mitad.
+        if (base.isNotEmpty() && base.last().isHighSurrogate()) base = base.dropLast(1)
+        return if (ext != null) base.trimEnd('.') + suffix else base
     }
+
+    private const val MAX_BYTES = 200
+    private fun utf8(s: String) = s.toByteArray(Charsets.UTF_8).size
 
     /**
      * Nombre final: Content-Disposition → último tramo de la dirección → "descarga". Si queda sin extensión
