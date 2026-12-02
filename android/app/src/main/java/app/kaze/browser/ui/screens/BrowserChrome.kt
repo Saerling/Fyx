@@ -702,6 +702,8 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
     val k = LocalKaze.current
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
+    // «Atrás» cierra el menú (y nada más).
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
     Box(
         Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.BottomEnd,
