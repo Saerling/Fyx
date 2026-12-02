@@ -39,9 +39,19 @@ jobs:
         run: sdkmanager "platforms;android-37.2"
 
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Sin caché, cada ejecución baja todo de Maven Central y este responde 429 (demasiadas
+          # peticiones) cuando corren varios trabajos a la vez. main y las ramas claude/** la guardan.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/') }}
+
+      # Robolectric baja su Android (android-all) en plena prueba, fuera de la caché de Gradle.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/gradle/libs.versions.toml') }}
 
       - name: Pruebas
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: ./gradlew testDebugUnitTest --console=plain || { echo "::warning::Falló; reintento en 90 s por si fue la red (Maven Central)"; sleep 90; ./gradlew testDebugUnitTest --console=plain; }
 
       # En las ramas claude/** las capturas principales van al registro en base64, para revisarlas
       # sin descargar artefactos (que piden iniciar sesión). Nunca en main.
