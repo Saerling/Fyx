@@ -92,7 +92,10 @@ jobs:
           target: google_apis
           working-directory: android
           disable-animations: false
-          script: ./scripts/emulador.sh
+          # Después de la prueba de humo, un recorrido que toca los botones principales y cuenta qué abrió cada uno.
+          script: |
+            ./scripts/emulador.sh
+            python3 scripts/recorrido.py || true
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: emulador, path: android/emulador/ }
