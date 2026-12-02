@@ -91,6 +91,8 @@ fun HojaArista(
     var cerrando by remember { mutableStateOf(false) }
     var avisado by remember { mutableStateOf(false) }
 
+    fun log(m: String) = android.util.Log.i("FyxHoja", "$titulo: $m (bajada=${bajada.value}, alto=$alto)")
+
     fun avisar() {
         if (avisado) return
         avisado = true
@@ -110,8 +112,6 @@ fun HojaArista(
             }
         }
     }
-
-    fun log(m: String) = android.util.Log.i("FyxHoja", "$titulo: $m (bajada=${bajada.value}, alto=$alto)")
 
     fun abrir() {
         scope.launch { bajada.animateTo(0f, tween(320, easing = CurvaHoja)) }
