@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -228,7 +229,7 @@ private fun FilaEsferas(tabs: List<Tab>, activa: String?, onClick: (Tab) -> Unit
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        androidx.compose.foundation.lazy.itemsIndexed(tabs, key = { _, t -> t.id }) { i, t ->
+        itemsIndexed(tabs, key = { _, t -> t.id }) { i, t ->
             // Solo las primeras entran escalonadas; las que llegan al desplazar ya están.
             val orden = i - inicio
             val v = remember(t.id) { Animatable(if (Movimiento.reduced || orden !in 0..8) 1f else 0f) }
