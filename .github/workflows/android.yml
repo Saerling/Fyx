@@ -43,6 +43,20 @@ jobs:
       - name: Pruebas
         run: ./gradlew testDebugUnitTest --console=plain
 
+      # En las ramas claude/** las capturas principales van al registro en base64, para revisarlas
+      # sin descargar artefactos (que piden iniciar sesión). Nunca en main.
+      - name: Capturas al registro (ramas claude/**)
+        if: always() && startsWith(github.ref, 'refs/heads/claude/')
+        working-directory: .
+        run: |
+          for f in docs/capturas/android-{navegador,navegador-reducida,barra-compacta,panel-zen,apertura-trazo,apertura-vuelo,personalizacion,inicio,aviso,pestanas-claro}.png; do
+            [ -f "$f" ] || continue
+            echo "==CAPTURA $f"
+            base64 -w 4000 "$f"
+            echo
+            echo "==FIN"
+          done
+
       - name: Compilar APK
         run: ./gradlew assembleRelease --console=plain
 
