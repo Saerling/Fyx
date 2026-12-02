@@ -98,6 +98,7 @@ fun HojaArista(
     }
 
     fun cerrar() {
+        log("cerrar")
         if (cerrando) return
         cerrando = true
         if (alto <= 0f) { avisar(); return }
@@ -109,6 +110,8 @@ fun HojaArista(
             }
         }
     }
+
+    fun log(m: String) = android.util.Log.i("FyxHoja", "$titulo: $m (bajada=${bajada.value}, alto=$alto)")
 
     fun abrir() {
         scope.launch { bajada.animateTo(0f, tween(320, easing = CurvaHoja)) }
@@ -177,6 +180,7 @@ fun HojaArista(
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            SideEffect { log("compone ${maxWidth}x${maxHeight}") }
             val arriba = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             Box(
                 Modifier.fillMaxSize()
@@ -193,11 +197,16 @@ fun HojaArista(
                     .heightIn(max = maxHeight - arriba - 8.dp)
                     .onSizeChanged { size ->
                         val h = size.height.toFloat()
+                        log("tamaño $h")
                         if (h == alto) return@onSizeChanged
                         val primera = alto == 0f
                         alto = h
                         if (cerrando) return@onSizeChanged
-                        if (primera) scope.launch { bajada.snapTo(h); bajada.animateTo(0f, tween(320, easing = CurvaHoja)) }
+                        if (primera) scope.launch {
+                            log("abre")
+                            bajada.snapTo(h)
+                            try { bajada.animateTo(0f, tween(320, easing = CurvaHoja)) } finally { log("abrió") }
+                        }
                         else if (bajada.value > h) scope.launch { bajada.snapTo(h) }
                     }
                     .graphicsLayer { translationY = bajada.value.coerceAtMost(if (alto > 0f) alto else 10_000f) }

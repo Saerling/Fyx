@@ -262,6 +262,9 @@ if tocar("Ajustes", exacta=True):
         paso("14-personalizacion")
 
 crash = adb("shell", "logcat", "-d", "-b", "crash").decode(errors="replace")
+print("\n### Registro de las hojas (FyxHoja)")
+for l in adb("shell", "logcat", "-d", "-s", "FyxHoja:I").decode(errors="replace").splitlines()[-60:]:
+    print("  hoja: " + l[:220])
 print("\n### Resumen")
 if "FATAL EXCEPTION" in crash:
     print("  !! la app se cerró durante el recorrido:")
