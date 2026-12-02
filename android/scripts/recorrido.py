@@ -110,6 +110,14 @@ def atras():
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
 
 
+def abrir_barra():
+    """Si la barra está minimizada (píldora), tocarla para abrirla."""
+    ns = nodos()
+    if buscar("Mostrar la barra", ns) is not None:
+        tocar("Mostrar la barra", ns=ns)
+        time.sleep(1.2)
+
+
 def espera_que(etiqueta, que_aparezca=True, segundos=6):
     fin = time.time() + segundos
     while time.time() < fin:
@@ -133,22 +141,27 @@ time.sleep(10)
 ns = paso("02-pagina")
 
 # Los tres puntos: el menú principal.
+abrir_barra()
+paso("02b-barra-abierta", espera=0.5)
 tocar("Más opciones")
 espera_que("Ajustes")
 paso("03-menu-tres-puntos")
 atras(); time.sleep(1.5)
 
 # Mantener los tres puntos: el menú corto.
+abrir_barra()
 tocar("Más opciones", largo=True)
 paso("04-menu-corto")
 atras(); time.sleep(1.5)
 
 # aA: opciones de la página.
+abrir_barra()
 if tocar("Opciones de la página"):
     paso("05-aa")
     atras(); time.sleep(1.5)
 
 # El cubo: el dock.
+abrir_barra()
 tocar("Espacios y pestañas")
 espera_que("Ver todas")
 ns = paso("06-dock")
@@ -158,10 +171,16 @@ print("  espacios en el dock: " + " | ".join(otros))
 if len(otros) > 1:
     tocar(otros[1].split(",")[0], exacta=False)
     paso("07-otro-espacio")
+    # Volver al primero desde el dock.
+    abrir_barra()
+    tocar("Espacios y pestañas"); time.sleep(1.2)
+    tocar(otros[0].split(",")[0])
+    paso("07b-de-vuelta")
 else:
     atras(); time.sleep(1)
 
 # Nuevo espacio desde el dock.
+abrir_barra()
 tocar("Espacios y pestañas")
 time.sleep(1.2)
 if tocar("Nuevo espacio"):
@@ -169,6 +188,7 @@ if tocar("Nuevo espacio"):
     atras(); time.sleep(1.5)
 
 # Mantener un espacio en el dock: editarlo.
+abrir_barra()
 tocar("Espacios y pestañas")
 time.sleep(1.2)
 ns = nodos()
@@ -179,6 +199,7 @@ if esp:
     atras(); time.sleep(1.5)
 
 # Pestañas y grupos (perfiles): el contador de la barra se llama «N pestañas».
+abrir_barra()
 ns = nodos()
 cont = next((d for t, d, c, k in ns if re.fullmatch(r"\d+ pestañas?", d.strip())), None)
 if cont:
@@ -191,11 +212,24 @@ if tocar("Grupos de pestañas"):
     paso("11-grupos-y-perfiles")
     if tocar("Nuevo perfil"):
         paso("12-nuevo-perfil")
-        atras(); time.sleep(1.2)
+        adb("shell", "input", "text", "Prueba")
+        time.sleep(0.8)
+        if tocar("Guardar", exacta=True):
+            paso("12b-perfil-creado", espera=2.5)
+        else:
+            atras(); time.sleep(1.2)
+    # Volver al perfil principal desde Grupos.
+    if buscar("Grupos de pestañas") is not None and buscar("Principal") is None:
+        tocar("Grupos de pestañas"); time.sleep(1.5)
+    if tocar("Principal"):
+        paso("12c-perfil-principal", espera=2.5)
     atras(); time.sleep(1.2)
 atras(); time.sleep(1.5)
 
 # Ajustes y Personalización.
+adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "https://example.org", PKG)
+time.sleep(8)
+abrir_barra()
 tocar("Más opciones")
 time.sleep(1.5)
 if tocar("Ajustes", exacta=True):
