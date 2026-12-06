@@ -37,16 +37,22 @@ object Vigilante {
     private const val CANAL = "vigilante"
     private const val MAX = 20
 
-    data class Pagina(val url: String, val titulo: String, val huella: String)
+    /** [huella]: la del texto confirmado; [candidata]: una distinta vista una vez (se avisa si se repite). */
+    data class Pagina(val url: String, val titulo: String, val huella: String, val candidata: String = "")
 
+    /** Se pone al detener el trabajo periódico: la revisión en curso para en la siguiente página. */
+    @Volatile var detener = false
+
+    @Synchronized
     fun lista(context: Context): List<Pagina> = runCatching {
         val a = JSONArray(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"))
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Pagina(o.getString("u"), o.optString("t"), o.optString("h")) } }
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Pagina(o.getString("u"), o.optString("t"), o.optString("h"), o.optString("c")) } }
     }.getOrDefault(emptyList())
 
+    @Synchronized
     private fun guardar(context: Context, paginas: List<Pagina>) {
         val a = JSONArray()
-        paginas.forEach { a.put(JSONObject().put("u", it.url).put("t", it.titulo).put("h", it.huella)) }
+        paginas.forEach { a.put(JSONObject().put("u", it.url).put("t", it.titulo).put("h", it.huella).put("c", it.candidata)) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, a.toString()).apply()
         programar(context, paginas.isNotEmpty())
     }
@@ -54,6 +60,7 @@ object Vigilante {
     fun vigila(context: Context, url: String) = lista(context).any { it.url == url }
 
     /** Empieza a vigilar [url]. La primera huella se toma en segundo plano (no avisa de inmediato). */
+    @Synchronized
     fun agregar(context: Context, url: String, titulo: String): Boolean {
         val actual = lista(context)
         if (actual.any { it.url == url }) return true
@@ -63,33 +70,45 @@ object Vigilante {
         return true
     }
 
+    @Synchronized
     fun quitar(context: Context, url: String) = guardar(context, lista(context).filterNot { it.url == url })
 
     private fun programar(context: Context, activo: Boolean) {
         val js = context.getSystemService(JobScheduler::class.java) ?: return
         if (!activo) { js.cancel(JOB_ID); return }
         if (js.getPendingJob(JOB_ID) != null) return
-        js.schedule(
+        runCatching { js.schedule(
             JobInfo.Builder(JOB_ID, ComponentName(context, VigilanteJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(4 * 60 * 60 * 1000L)
                 .setPersisted(true)
                 .build(),
-        )
+        ) }
     }
 
-    /** Revisa todas (bloquea; llamar fuera del hilo de la pantalla). */
+    /**
+     * Revisa todas (bloquea; llamar fuera del hilo de la pantalla). Un cambio se confirma en dos revisiones
+     * seguidas con el mismo texto nuevo: lo que cambia en cada visita (anuncios, "hace 5 minutos") no avisa.
+     */
     fun revisar(context: Context) {
         val paginas = lista(context)
         if (paginas.isEmpty()) return
-        val huellas = HashMap<String, String>()
-        paginas.forEach { p ->
-            val h = huella(p.url) ?: return@forEach // sin conexión o error: se intenta la próxima vez
-            if (p.huella.isNotEmpty() && p.huella != h) avisar(context, p)
-            huellas[p.url] = h
+        val nuevas = HashMap<String, String>()
+        for (p in paginas) {
+            if (detener) break
+            nuevas[p.url] = huella(p.url) ?: continue // sin conexión o error: se intenta la próxima vez
         }
-        // Se vuelve a leer por si mientras tanto se quitó o agregó alguna.
-        guardar(context, lista(context).map { a -> huellas[a.url]?.let { a.copy(huella = it) } ?: a })
+        synchronized(this) {
+            // Se vuelve a leer por si mientras tanto se quitó o agregó alguna.
+            guardar(context, lista(context).map { a ->
+                val h = nuevas[a.url] ?: return@map a
+                when {
+                    a.huella.isEmpty() || h == a.huella -> a.copy(huella = h, candidata = "")
+                    h == a.candidata -> { avisar(context, a); a.copy(huella = h, candidata = "") }
+                    else -> a.copy(candidata = h)
+                }
+            })
+        }
     }
 
     /** Huella del texto visible: sin scripts, estilos ni etiquetas, con los espacios normalizados. */
@@ -112,11 +131,14 @@ object Vigilante {
                 }
                 sb.toString()
             }
-            val texto = html
+            // Solo el contenido principal si la página lo marca: menos menús, anuncios y pies que cambian solos.
+            val principal = Regex("(?is)<(main|article)[^>]*>(.*)</\\1>").find(html)?.groupValues?.get(2) ?: html
+            val texto = principal
                 .replace(Regex("(?is)<(script|style|noscript|svg|template)[^>]*>.*?</\\1>"), " ")
                 .replace(Regex("(?s)<!--.*?-->"), " ")
                 .replace(Regex("<[^>]+>"), " ")
                 .replace(Regex("&[a-zA-Z#0-9]+;"), " ")
+                .replace(Regex("\\b\\d{1,2}:\\d{2}\\b"), " ") // horas sueltas
                 .replace(Regex("\\s+"), " ")
                 .trim()
             if (texto.length < 40) return null
@@ -150,6 +172,7 @@ object Vigilante {
 /** El trabajo periódico que revisa las páginas vigiladas. */
 class VigilanteJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
+        Vigilante.detener = false
         Thread {
             runCatching { Vigilante.revisar(applicationContext) }
             jobFinished(params, false)
@@ -157,5 +180,8 @@ class VigilanteJob : JobService() {
         return true
     }
 
-    override fun onStopJob(params: JobParameters) = true
+    override fun onStopJob(params: JobParameters): Boolean {
+        Vigilante.detener = true
+        return true
+    }
 }

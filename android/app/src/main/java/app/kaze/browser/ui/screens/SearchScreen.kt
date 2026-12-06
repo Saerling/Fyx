@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,7 +85,7 @@ import kotlinx.coroutines.withContext
 fun SearchScreen(
     initial: String,
     private: Boolean,
-    scanOnOpen: Boolean = false,
+    scanRequest: Int = 0,
     onSubmit: (String) -> Unit,
     onSwitchTab: (Tab) -> Unit,
     onDismiss: () -> Unit,
@@ -146,7 +147,9 @@ fun SearchScreen(
         runCatching { qr.launch(o) }.onFailure { app.ui.show("No se pudo abrir la cámara") }
     }
     // Atajo "Escanear código QR" del ícono de Fyx: la cámara se abre sola.
-    LaunchedEffect(Unit) { if (scanOnOpen) startQr() }
+    // También si el buscador ya estaba abierto: cada pedido nuevo abre la cámara.
+    var qrAtendido by remember { mutableIntStateOf(scanRequest - 1) }
+    LaunchedEffect(scanRequest) { if (scanRequest > 0 && scanRequest != qrAtendido) { qrAtendido = scanRequest; startQr() } }
 
     // Como Chrome: si copiaste un enlace hace poco, se ofrece abrirlo. Solo se mira la descripción de lo
     // copiado (Android no avisa); el contenido se lee al tocar, así el aviso "pegado desde" sale solo entonces.

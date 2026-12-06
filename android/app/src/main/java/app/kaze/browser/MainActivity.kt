@@ -253,9 +253,12 @@ class MainActivity : ComponentActivity() {
             when (if (private && app.settings.openLinksInApps == "always") "ask" else app.settings.openLinksInApps) {
                 "never" -> false
                 "ask" -> {
-                    AppLinks.nativeApp(this, url)?.let { na ->
-                        app.ui.show("Esta página se puede abrir en ${na.label}", "Abrir") { AppLinks.launch(this, na) }
-                    }
+                    // La consulta a Android va fuera del hilo de la pantalla: la página carga sin esperar.
+                    Thread {
+                        AppLinks.nativeApp(this, url)?.let { na ->
+                            runOnUiThread { app.ui.show("Esta página se puede abrir en ${na.label}", "Abrir") { AppLinks.launch(this, na) } }
+                        }
+                    }.start()
                     false
                 }
                 else -> AppLinks.openNative(this, url)
@@ -432,17 +435,16 @@ class MainActivity : ComponentActivity() {
 
         var search by remember { mutableStateOf<SearchTarget?>(null) }
         // Atajos del ícono: abren el buscador listo para escribir (o con la cámara para el QR).
-        var qrAlAbrir by remember { mutableStateOf(false) }
+        var qrPedido by remember { mutableIntStateOf(0) }
         LaunchedEffect(atajo) {
             val a = atajo ?: return@LaunchedEffect
             atajo = null
             showTabs = false
             val espacio = if (a == "privada") Space.PRIVATE_ID else store.currentSpaceId.takeIf { it != Space.PRIVATE_ID }
                 ?: store.profileSpaces.firstOrNull()?.id ?: store.currentSpaceId
-            qrAlAbrir = a == "qr"
+            if (a == "qr") qrPedido++
             search = SearchTarget.NewTab(espacio, private = a == "privada")
         }
-        LaunchedEffect(search == null) { if (search == null) qrAlAbrir = false }
         var tabMenu by remember { mutableStateOf<Tab?>(null) }
         var moveTab by remember { mutableStateOf<Tab?>(null) }
         var aaMenu by remember { mutableStateOf(false) }
@@ -926,7 +928,7 @@ class MainActivity : ComponentActivity() {
             search?.let { target ->
                 SearchScreen(
                     initial = target.initial,
-                    scanOnOpen = qrAlAbrir,
+                    scanRequest = qrPedido,
                     private = (target as? SearchTarget.NewTab)?.private ?: (target as SearchTarget.Navigate).tab.isPrivate,
                     onSubmit = { url ->
                         search = null

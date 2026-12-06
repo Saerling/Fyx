@@ -272,7 +272,8 @@ fun TabsScreen(
         fun groupWithAi() {
             val key = app.settings.geminiKey
             if (key.isBlank()) { app.ui.show("Primero pon tu clave de Gemini en ⋯ → Resumir página"); return }
-            val lista = allNormal.filter { !it.isStart }
+            // Las privadas nunca salen del teléfono.
+            val lista = allNormal.filter { !it.isStart && !it.isPrivate }
             if (lista.size < 3) { app.ui.show("Abre al menos 3 pestañas para agruparlas"); return }
             agrupandoIa = true
             app.ui.show("Agrupando ${lista.size} pestañas…")
@@ -290,7 +291,10 @@ fun TabsScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         app.ui.show(if (grupos.size == 1) "Listo: 1 grupo" else "Listo: ${grupos.size} grupos")
                     }
-                }.onFailure { app.ui.show(it.message ?: "No se pudo agrupar") }
+                }.onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) return@onFailure
+                    app.ui.show((e as? IllegalStateException)?.message ?: "No se pudo agrupar; prueba otra vez")
+                }
             }
         }
         val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -335,7 +339,7 @@ fun TabsScreen(
                                 text = { Text("Crear grupos por tema") },
                                 onClick = { organizeMenu = false; groupByTopic() },
                             )
-                            androidx.compose.material3.DropdownMenuItem(
+                            if (sp.id != Space.PRIVATE_ID) androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(if (agrupandoIa) "Agrupando con IA…" else "Agrupar con IA (Gemini)") },
                                 enabled = !agrupandoIa,
                                 onClick = { organizeMenu = false; groupWithAi() },

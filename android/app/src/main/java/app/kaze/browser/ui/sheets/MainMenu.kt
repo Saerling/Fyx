@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -180,7 +181,8 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                 IosRow("Código QR de esta página", Icons.Outlined.QrCode2, enabled = web) { verQr = true }
                 // Como Notify Me de Safari: revisa la página cada 4 horas y avisa si su texto cambió.
                 if (web && !tab.isPrivate) {
-                    var vigilada by remember(tab.url) { mutableStateOf(Vigilante.vigila(context, tab.url)) }
+                    var vigilada by remember(tab.url) { mutableStateOf(false) }
+                    LaunchedEffect(tab.url) { vigilada = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Vigilante.vigila(context, tab.url) } }
                     IosRow(
                         if (vigilada) "Dejar de avisarme si cambia" else "Avisarme si esta página cambia",
                         if (vigilada) Icons.Outlined.NotificationsOff else Icons.Outlined.NotificationsActive,

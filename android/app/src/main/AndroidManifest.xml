@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 16: las descargas como actualización en vivo (arriba en la barra de estado y en la Super Island). -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Que "Avisarme si esta página cambia" siga revisando después de reiniciar el teléfono. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Como Chrome y Firefox: ver qué apps abren una página (YouTube, Maps…) para "Abrir en la app". -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Solo se piden cuando una página los necesita (videollamadas, mapas) -->
     <uses-permission android:name="android.permission.CAMERA" />

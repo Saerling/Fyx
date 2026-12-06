@@ -90,6 +90,9 @@ fun IslaDescargas(items: List<DownloadItem>, onTap: () -> Unit, modifier: Modifi
             estado = EstadoIsla.GRANDE
             delay(2200)
             estado = EstadoIsla.COMPACTA
+            // Recogida no estorba: a los 6 s se esconde y vuelve al terminar (✓ o error).
+            delay(6000)
+            estado = EstadoIsla.OCULTA
         } else {
             val fin = ultima ?: return@LaunchedEffect
             val ok = fin.state == DownloadItem.State.DONE

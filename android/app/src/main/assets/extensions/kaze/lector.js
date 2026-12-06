@@ -171,6 +171,8 @@
   }
 
   enviarColor();
+  // Al volver con Atrás desde la caché, Fyx ya borró el color: se manda otra vez.
+  addEventListener("pageshow", e => { if (e.persisted) { ultimoColor = undefined; enviarColor(); } });
   // Las cabeceras que se pintan tarde (apps web) y los cambios de theme-color o de modo oscuro.
   setTimeout(enviarColor, 1200);
   try {
