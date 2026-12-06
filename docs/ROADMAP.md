@@ -19,6 +19,12 @@
 - [x] Android: notificaciones de los sitios como notificaciones de Android (mientras su pestaña está despierta)
 - [x] Android: los complementos solo se instalan desde addons.mozilla.org
 - [x] Android: HTTPS primero, enlaces sin códigos de rastreo, prioridad de memoria para la pestaña visible, freno a páginas que se cierran en bucle
+- [x] Android: los enlaces se abren en su app (YouTube, Maps…) como en Chrome; Ajustes → Enlaces
+- [x] Android: color de la página arriba (como Safari), vidrio con borde de luz, isla de descargas y Live Updates de Android 16
+- [x] Android: atajos del ícono (nueva, privada, QR), "Abrir el enlace que copiaste" y código QR de la página
+- [ ] Android: tirar hacia abajo para recargar
+- [ ] Android: widget de búsqueda en la pantalla de inicio
+- [ ] Android: avisar cuando una página cambia (como Notify Me de Safari)
 - [ ] Windows: primera compilación completa en tu PC y medir RAM contra Firefox y Zen
 - [ ] Windows: editor de espacios en un panel (hoy usa menús)
 - [ ] Windows: arrastrar pestañas entre espacios y reordenar espacios arrastrando

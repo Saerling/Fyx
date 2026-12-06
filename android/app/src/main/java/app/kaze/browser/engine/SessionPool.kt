@@ -64,8 +64,11 @@ class SessionPool(
      */
     var webAppOpener: ((String, Boolean) -> Boolean)? = null
 
-    /** Cuándo se abrió por última vez algo escrito o elegido en Fyx (sus redirecciones no saltan a una app). */
-    private val directAt = HashMap<String, Long>()
+    /**
+     * Si la navegación en curso de cada pestaña empezó con un toque tuyo. Sus redirecciones heredan eso: una
+     * página que se redirige sola (o lo escrito en la barra) nunca abre una app.
+     */
+    private val cadenaConToque = HashMap<String, Boolean>()
 
     /** Pestañas abiertas por una página (target=_blank, window.open) que aún no mostraron nada → la pestaña que las abrió. */
     private val popups = HashMap<String, String>()
@@ -173,7 +176,7 @@ class SessionPool(
         unload(tab)
         lastCrash.remove(tab.id)
         crashLooping.remove(tab.id)
-        directAt.remove(tab.id)
+        cadenaConToque.remove(tab.id)
     }
 
     private val lastCrash = HashMap<String, Long>()
@@ -548,10 +551,8 @@ class SessionPool(
             }
             if (scheme == "http" || scheme == "https") {
                 // Lo escrito en la barra, un favorito o una pestaña restaurada se queda en Fyx.
-                if (request.isDirectNavigation) {
-                    directAt[tab.id] = android.os.SystemClock.uptimeMillis()
-                    return null
-                }
+                if (!request.isRedirect) cadenaConToque[tab.id] = request.hasUserGesture && !request.isDirectNavigation
+                if (request.isDirectNavigation) return null
                 if (debeProbarApp(tab, request) && webAppOpener?.invoke(request.uri, tab.isPrivate) == true) {
                     closeIfEmptyPopup(tab)
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -575,13 +576,12 @@ class SessionPool(
         }
 
         /**
-         * ¿Este enlace puede saltar a su app? Solo si lo tocaste tú (o es la redirección de un toque), en la
+         * ¿Este enlace puede saltar a su app? Solo si lo tocaste tú (o es una redirección de ese toque), en la
          * pestaña que estás viendo, y lleva a otro sitio: dentro de youtube.com la web sigue en Fyx.
          */
         private fun debeProbarApp(tab: Tab, r: NavigationDelegate.LoadRequest): Boolean {
             if (tab.id != visibleTabId && tab.id !in popups) return false
-            if (!r.hasUserGesture && !r.isRedirect) return false
-            if (!r.hasUserGesture && android.os.SystemClock.uptimeMillis() - (directAt[tab.id] ?: 0L) < 5_000) return false
+            if (cadenaConToque[tab.id] != true) return false
             val origen = r.triggerUri ?: openers[tab.id]?.let { store.tabById(it)?.url } ?: tab.url
             val desde = AppLinks.siteOf(Urls.host(origen))
             val hacia = AppLinks.siteOf(Urls.host(r.uri))

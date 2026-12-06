@@ -601,7 +601,7 @@ class MainActivity : ComponentActivity() {
         // Color de la página (como Safari): la franja de la hora y la batería se pinta como la cabecera del sitio,
         // y los íconos de arriba pasan a claros u oscuros según ese color.
         val tintePagina = tab?.pageColor
-            ?.takeIf { app.settings.pageTint && !tab.isStart && !showTabs && !ui.fullscreen && !tab.readerMode }
+            ?.takeIf { app.settings.pageTint && !tab.isStart && !showTabs && search == null && !ui.fullscreen && !tab.readerMode }
             ?.let { androidx.compose.ui.graphics.Color(it) }
         val franjaArriba by androidx.compose.animation.animateColorAsState(
             tintePagina ?: k.paper, androidx.compose.animation.core.tween(380, easing = CurvaSalidaArista), label = "tintePagina",
