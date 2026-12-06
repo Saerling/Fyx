@@ -22,9 +22,12 @@
 - [x] Android: los enlaces se abren en su app (YouTube, Maps…) como en Chrome; Ajustes → Enlaces
 - [x] Android: color de la página arriba (como Safari), vidrio con borde de luz, isla de descargas y Live Updates de Android 16
 - [x] Android: atajos del ícono (nueva, privada, QR), "Abrir el enlace que copiaste" y código QR de la página
-- [ ] Android: tirar hacia abajo para recargar
-- [ ] Android: widget de búsqueda en la pantalla de inicio
-- [ ] Android: avisar cuando una página cambia (como Notify Me de Safari)
+- [x] Android: tirar hacia abajo para recargar
+- [x] Android: widget de búsqueda en la pantalla de inicio
+- [x] Android: avisar cuando una página cambia (como Notify Me de Safari)
+- [x] Android: agrupar pestañas por tema con IA (Gemini)
+- [ ] Android: vista dividida en tableta (dos pestañas lado a lado)
+- [ ] Windows: subir la base a Zen 1.25 (Little Zen, ajustes propios, compartir espacios)
 - [ ] Windows: primera compilación completa en tu PC y medir RAM contra Firefox y Zen
 - [ ] Windows: editor de espacios en un panel (hoy usa menús)
 - [ ] Windows: arrastrar pestañas entre espacios y reordenar espacios arrastrando
