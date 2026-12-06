@@ -164,5 +164,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_busqueda" />
         </receiver>
+        <!-- Revisa cada 4 horas las páginas de "Avisarme si esta página cambia". -->
+        <service
+            android:name=".engine.VigilanteJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

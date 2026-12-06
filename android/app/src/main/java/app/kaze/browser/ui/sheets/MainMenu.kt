@@ -62,6 +62,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
+import app.kaze.browser.engine.Vigilante
 import androidx.compose.ui.unit.dp
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.data.Tab
@@ -175,6 +178,19 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                     IosRow("Abrir en ${na.label}", Icons.AutoMirrored.Outlined.OpenInNew, onClick = go { AppLinks.launch(context, na) })
                 }
                 IosRow("Código QR de esta página", Icons.Outlined.QrCode2, enabled = web) { verQr = true }
+                // Como Notify Me de Safari: revisa la página cada 4 horas y avisa si su texto cambió.
+                if (web && !tab.isPrivate) {
+                    var vigilada by remember(tab.url) { mutableStateOf(Vigilante.vigila(context, tab.url)) }
+                    IosRow(
+                        if (vigilada) "Dejar de avisarme si cambia" else "Avisarme si esta página cambia",
+                        if (vigilada) Icons.Outlined.NotificationsOff else Icons.Outlined.NotificationsActive,
+                    ) {
+                        val v = Vigilante
+                        if (vigilada) { v.quitar(context, tab.url); vigilada = false; app.ui.show("Ya no te aviso de esta página") }
+                        else if (v.agregar(context, tab.url, tab.displayTitle)) { vigilada = true; app.ui.show("Te aviso cuando cambie (la reviso cada 4 horas)") }
+                        else app.ui.show("Ya vigilas 20 páginas: quita alguna primero")
+                    }
+                }
                 IosRow("Favoritos y lista de lectura", Icons.AutoMirrored.Outlined.MenuBook, onClick = go(a.onLibrary))
                 IosRow("Pestañas cerradas recientemente", Icons.Outlined.Restore, onClick = go(a.onRecent))
                 if (store.profileSpaces.size > 1 && !tab.isPrivate) {
