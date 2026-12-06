@@ -13,6 +13,7 @@ import app.kaze.browser.ui.screens.TabsScreen
 import app.kaze.browser.ui.theme.KazeTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,11 +54,14 @@ class MuchasPestanasTest {
     @Before fun seed() {
         app = Kaze.get(ApplicationProvider.getApplicationContext())
         val s = app.store
-        if (s.normal(s.currentSpaceId).size >= 159) return
         // Como se abren de verdad: una tras otra desde la barra (cada una nueva queda de primera).
         for (i in 1..159) {
             val (u, t) = sitios[i % sitios.size]
-            s.newTab("$u$i", select = false).title = "$t $i"
+            s.newTab("$u$i", select = false).apply {
+                title = "$t $i"
+                // Usadas a lo largo de dos meses: las más nuevas hoy, las primeras hace semanas.
+                lastUsed = System.currentTimeMillis() - (159 - i) * 9L * 60 * 60 * 1000
+            }
         }
         val colores = listOf(0xFF5B8DEF, 0xFFE07A5F, 0xFF81B29A, 0xFFF2CC8F, 0xFF3D405B, 0xFF9C89B8).map { it.toInt() }
         s.normal(s.currentSpaceId).take(24).forEachIndexed { i, t ->
@@ -71,17 +75,45 @@ class MuchasPestanasTest {
         Thread.sleep(800)
     }
 
+    /** Deja la tienda como estaba: las demás pruebas de capturas no deben ver estas 159 pestañas. */
+    @After fun limpiar() {
+        val s = app.store
+        s.tabs.filter { t -> sitios.any { t.url.startsWith(it.first) } && t.title.substringAfterLast(' ').toIntOrNull() != null }
+            .forEach { s.close(it) }
+        app.settings.autoOrganize = true
+    }
+
     @Test fun orden_al_crear() {
         val s = app.store
-        val lista = s.normal(s.currentSpaceId)
+        val lista = s.normal(s.currentSpaceId).filter { t -> sitios.any { t.url.startsWith(it.first) } && t.title.substringAfterLast(' ').toIntOrNull() != null }
         // La última creada queda de primera arriba a la izquierda.
         assertEquals("Stack Overflow — 159", lista.first().title)
         assertEquals("Wikipedia — 1", lista.last().title)
     }
 
+    /** Como Chrome: las abiertas desde una página van detrás de ella (y de sus hermanas), en su carpeta; + va de primera. */
+    @Test fun orden_junto_a_su_pagina() {
+        val s = app.store
+        val origen = s.newTab("https://es.wikipedia.org/wiki/Bogota", select = false).also { it.title = "Origen" }
+        s.setFolder(listOf(origen), "Viaje")
+        val a = s.newTab("https://a.example/", select = false, after = origen)
+        val b = s.newTab("https://b.example/", select = false, after = origen)
+        val lista = s.normal(s.currentSpaceId)
+        val i = lista.indexOf(origen)
+        assertEquals(listOf(origen, a, b), lista.subList(i, i + 3))
+        assertEquals("Viaje", a.folder)
+        assertEquals("Viaje", b.folder)
+        val nueva = s.newTab("about:blank", select = false)
+        assertEquals(nueva, s.normal(s.currentSpaceId).first())
+        assertEquals("", nueva.folder)
+        listOf(origen, a, b, nueva).forEach { s.close(it) }
+    }
+
     @Test fun sin_orden_automatico() {
         app.settings.autoOrganize = false
+        app.store.normal(app.store.currentSpaceId).forEach { if (it.folder.isNotEmpty()) app.store.setFolder(listOf(it), "") }
         compose.setContent { KazeTheme(true) { CompositionLocalProvider(LocalApp provides app) { TabsScreen({}, {}, {}, {}, {}, {}) } } }
+        compose.mainClock.advanceTimeBy(2000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("../../docs/capturas/android-159-pestanas.png")
     }
@@ -96,8 +128,10 @@ class MuchasPestanasTest {
 
     @Test fun lista() {
         app.settings.autoOrganize = false
+        app.store.normal(app.store.currentSpaceId).forEach { if (it.folder.isNotEmpty()) app.store.setFolder(listOf(it), "") }
         app.settings.tabsView = "list"
         compose.setContent { KazeTheme(true) { CompositionLocalProvider(LocalApp provides app) { TabsScreen({}, {}, {}, {}, {}, {}) } } }
+        compose.mainClock.advanceTimeBy(2000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("../../docs/capturas/android-159-pestanas-lista.png")
         app.settings.tabsView = "grid"

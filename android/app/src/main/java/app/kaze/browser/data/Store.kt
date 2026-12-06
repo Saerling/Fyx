@@ -311,24 +311,35 @@ class Store(private val db: Db, private val settings: Settings) {
 
     // ── Pestañas ──────────────────────────────────────────────────────
 
+    /**
+     * Pestaña nueva. Con [after] (abierta desde un enlace de esa página) queda junto a ella y en su misma carpeta,
+     * como Chrome: varias abiertas seguidas desde la misma página quedan en el orden en que las abriste, una tras
+     * otra. Sin [after] (botón +, lo escrito en la barra) queda de primera, suelta.
+     */
     fun newTab(url: String, spaceId: String = currentSpaceId, private: Boolean = false, select: Boolean = true, after: Tab? = null): Tab {
         val sid = if (private) Space.PRIVATE_ID else spaceId
-        // Junto a la pestaña actual (y en su mismo grupo), como Safari y Chrome; si no hay, arriba de la lista.
         val near = after?.takeIf { it.spaceId == sid && it.kind == TabKind.NORMAL && it.isPrivate == private }
-        val pos = near?.let { it.position + 1 } ?: 0
+        // La última hija de esa página (si sigue abierta y en su grupo): la nueva va detrás de ella.
+        val ancla = near?.let { o -> hijas[o.id]?.let { id -> tabs.firstOrNull { it.id == id && it.spaceId == sid && it.folder == o.folder && it.kind == TabKind.NORMAL } } ?: o }
+        val pos = ancla?.let { it.position + 1 } ?: 0
         tabs.filter { it.spaceId == sid && it.kind == TabKind.NORMAL && it.position >= pos }.forEach { it.position += 1 }
         val t = Tab(spaceId = sid, url = url, kind = TabKind.NORMAL, position = pos, isPrivate = private)
         if (near != null) t.folder = near.folder
         tabs.add(t)
         if (!private) persistPositions(sid, TabKind.NORMAL)
         if (select) select(t)
+        if (near != null) hijas[near.id] = t.id
         return t
     }
+
+    /** Página → última pestaña abierta desde ella. Se olvida al elegir otra pestaña (como Chrome). */
+    private val hijas = HashMap<String, String>()
 
     fun select(t: Tab) {
         t.lastUsed = System.currentTimeMillis()
         selectedTabId = t.id
         selectionNonce++
+        hijas.clear()
         if (t.kind != TabKind.ESSENTIAL && t.spaceId != currentSpaceId) currentSpaceId = t.spaceId
         db.saveTab(t)
     }

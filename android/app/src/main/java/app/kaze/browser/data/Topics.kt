@@ -139,6 +139,12 @@ object Topics {
      * Grupos que crearía "Crear grupos por tema": las pestañas sueltas con el mismo tema
      * (o del mismo sitio si no tienen tema), solo si son 2 o más.
      */
+    /** Solo temas de verdad (Compras, Video, Noticias…), sin carpetas con el nombre de un sitio suelto. */
+    fun groupsPorTema(tabs: List<Tab>): Map<String, List<Tab>> =
+        tabs.filter { it.folder.isEmpty() && !it.isStart && !it.isPrivate }
+            .groupBy { of(it.url, it.title)?.name.orEmpty() }
+            .filter { it.key.isNotBlank() && it.value.size >= 3 }
+
     fun groups(tabs: List<Tab>): Map<String, List<Tab>> =
         tabs.filter { it.folder.isEmpty() && !it.isStart && !it.isPrivate }
             .groupBy { of(it.url, it.title)?.name ?: siteName(it.url) }

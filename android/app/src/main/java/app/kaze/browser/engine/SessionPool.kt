@@ -602,7 +602,8 @@ class SessionPool(
 
         // Enlaces con target="_blank" o window.open(): pestaña nueva en el mismo espacio.
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> {
-            val child = store.newTab(uri, spaceId = tab.spaceId, private = tab.isPrivate, select = false)
+            // Junto a la página que la abrió y en su misma carpeta.
+            val child = store.newTab(uri, spaceId = tab.spaceId, private = tab.isPrivate, select = false, after = tab)
             val s = newSession(child)
             sessions[child.id] = s
             child.isLive = true

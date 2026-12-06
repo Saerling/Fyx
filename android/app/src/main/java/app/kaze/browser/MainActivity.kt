@@ -523,7 +523,8 @@ class MainActivity : ComponentActivity() {
         }
 
         fun newTab(private: Boolean = false) {
-            val t = store.newTab(Urls.START, private = private, after = store.selectedTab)
+            // Botón +: de primera y suelta (no dentro de la carpeta de la pestaña que estabas viendo).
+            val t = store.newTab(Urls.START, private = private)
             open(t)
         }
 
@@ -1176,7 +1177,7 @@ class MainActivity : ComponentActivity() {
                     onOpenNew = { url, foreground ->
                         val private = url.startsWith("private:") || req.tab.isPrivate
                         val target = url.removePrefix("private:")
-                        val t = store.newTab(target, spaceId = req.tab.spaceId, private = private, select = foreground)
+                        val t = store.newTab(target, spaceId = req.tab.spaceId, private = private, select = foreground, after = req.tab)
                         if (foreground) open(t) else ui.show("Abierta en segundo plano")
                     },
                     onShare = { share(it) },

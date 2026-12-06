@@ -273,7 +273,7 @@ fun TabsScreen(
             val activa = store.selectedTabId
             val sueltas = store.normal(sp.id).filter { it.folder.isEmpty() && !it.isStart && it.id != activa }
             if (sueltas.size < 8) return@LaunchedEffect
-            val grupos = Topics.groups(sueltas)
+            val grupos = Topics.groupsPorTema(sueltas)
             if (grupos.isEmpty()) return@LaunchedEffect
             OrdenAutomatico.hechos.add(sp.id)
             val grupoDe = HashMap<String, String>()
@@ -418,15 +418,33 @@ fun TabsScreen(
             }
             val entries: List<Any> = if (deck) emptyList() else if (flat) normal else {
                 val seen = mutableSetOf<String>()
-                normal.mapNotNull { t ->
+                val base = normal.mapNotNull { t ->
                     when {
                         t.folder.isEmpty() -> t
                         seen.add(t.folder) -> t.folder
                         else -> null
                     }
                 }
+                // Con muchas pestañas sueltas: primero las carpetas y luego las sueltas por fecha de uso
+                // (Hoy, Ayer, Esta semana…), cada sección en el orden de siempre.
+                val sueltas = base.filterIsInstance<Tab>()
+                if (sueltas.size < SueltasParaFechas) base else {
+                    base.filterIsInstance<String>() + sueltas.groupBy { Fechas.seccion(it.lastUsed) }
+                        .toSortedMap().flatMap { (sec, lista) -> listOf(Fechas.Encabezado(sec, lista.size)) + lista }
+                }
             }
-            itemsIndexed(entries, key = { _, e -> if (e is Tab) e.id else "f:$e" }) { index, e ->
+            itemsIndexed(
+                entries,
+                key = { _, e -> when (e) { is Tab -> e.id; is Fechas.Encabezado -> "s:${e.orden}"; else -> "f:$e" } },
+                span = { _, e -> if (e is Fechas.Encabezado) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+            ) { index, e ->
+                if (e is Fechas.Encabezado) {
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                        Text(e.titulo, style = KazeType.headline, color = k.ink)
+                        Text("  ${e.n}", style = KazeType.subhead, color = k.ink55)
+                    }
+                    return@itemsIndexed
+                }
                 // Al cerrar, abrir o reordenar pestañas, las demás se acomodan con animación.
                 val key = if (e is Tab) e.id else "f:$e"
                 Box(
@@ -1292,4 +1310,33 @@ private fun BotonCapsula(icono: androidx.compose.ui.graphics.vector.ImageVector,
 /** Espacios ya ordenados solos en esta sesión: tras un Deshacer no se vuelven a agrupar hasta reabrir Fyx. */
 private object OrdenAutomatico {
     val hechos = HashSet<String>()
+}
+
+
+/** Desde cuántas pestañas sueltas se separan por fecha de uso. */
+private const val SueltasParaFechas = 24
+
+/** Secciones por fecha de último uso, de la más reciente a la más vieja. */
+private object Fechas {
+    data class Encabezado(val orden: Int, val n: Int) {
+        val titulo get() = NOMBRES[orden]
+    }
+
+    private val NOMBRES = listOf("Hoy", "Ayer", "Esta semana", "Este mes", "Más antiguas")
+
+    /** 0 = hoy … 4 = hace más de un mes (por días de calendario, no por horas). */
+    fun seccion(cuando: Long): Int {
+        val c = java.util.Calendar.getInstance()
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0)
+        val hoy = c.timeInMillis
+        val dia = 24L * 60 * 60 * 1000
+        return when {
+            cuando >= hoy -> 0
+            cuando >= hoy - dia -> 1
+            cuando >= hoy - 6 * dia -> 2
+            cuando >= hoy - 30 * dia -> 3
+            else -> 4
+        }
+    }
 }
