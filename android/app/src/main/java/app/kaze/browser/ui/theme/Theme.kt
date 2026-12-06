@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -263,13 +265,25 @@ fun Modifier.card(shape: Shape = CardShape): Modifier {
  * Sin contorno ni brillo: la profundidad sale de la sombra.
  */
 @Composable
-fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f): Modifier {
+fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Color? = null): Modifier {
     val k = LocalKaze.current
     val sombra = if (k.isDark) 0.45f else 0.16f
-    return this
+    val base = k.glassFill()
+    // Con el color de la página (barra del navegador) el vidrio toma un poco de él, como en Safari.
+    val relleno = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
+    val m = this
         .shadow((elevation * 0.9f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.6f), spotColor = Color.Black.copy(alpha = sombra))
         .clip(shape)
-        .background(k.glassFill(), shape)
+        .background(relleno, shape)
+    if (!k.glassOn) return m
+    // Borde de luz (Liquid Glass): más claro arriba, donde "pega" la luz, y casi nada abajo.
+    return m.border(
+        0.7.dp,
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = if (k.isDark) 0.20f else 0.75f), Color.White.copy(alpha = if (k.isDark) 0.03f else 0.12f)),
+        ),
+        shape,
+    )
 }
 
 /** Al pulsar se encoge un poco y vuelve al soltar (sin atenuar: el cambio de tamaño basta). */

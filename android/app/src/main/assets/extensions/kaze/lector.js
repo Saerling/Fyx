@@ -82,6 +82,7 @@
     aplicarOpciones(document.documentElement);
     window.scrollTo(0, 0);
     port.postMessage({ type: "reader", active: true });
+    enviarColor();
   }
 
   function salirLector() {
@@ -110,6 +111,73 @@
       port.postMessage({ type: "readerable", value: readerable() });
     }
   });
+
+  // ── Color de la página (como Safari) ─────────────────────────────
+  // theme-color si la página lo declara; si no, el fondo de lo que se ve en la primera línea (la cabecera).
+  // Fyx pinta con él la franja de la hora y el vidrio de la barra.
+  let ultimoColor;
+  let esperaColor = 0;
+
+  function aRgb(valor) {
+    const el = document.createElement("i");
+    el.style.color = valor;
+    if (!el.style.color) return null;
+    (document.body || document.documentElement).appendChild(el);
+    const c = getComputedStyle(el).color;
+    el.remove();
+    return c;
+  }
+
+  function opaco(c) {
+    const m = c && c.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?/);
+    if (!m) return null;
+    const alfa = m[4] === undefined ? 1 : parseFloat(m[4]) / (m[5] ? 100 : 1);
+    if (alfa < 0.85) return null;
+    const h = n => Math.round(+n).toString(16).padStart(2, "0");
+    return "#" + h(m[1]) + h(m[2]) + h(m[3]);
+  }
+
+  function colorPagina() {
+    if (original) return opaco(getComputedStyle(document.body).backgroundColor);
+    for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+      const media = m.getAttribute("media");
+      if (media && !matchMedia(media).matches) continue;
+      const c = opaco(aRgb(m.getAttribute("content") || ""));
+      if (c) return c;
+    }
+    for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
+      const cs = getComputedStyle(el);
+      // Foto o degradado arriba: mejor sin tinte que un color que no se parece.
+      if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+      const c = opaco(cs.backgroundColor);
+      if (c) return c;
+    }
+    const oscura = matchMedia("(prefers-color-scheme: dark)").matches &&
+      /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
+    return oscura ? null : "#ffffff";
+  }
+
+  function enviarColor() {
+    let c = null;
+    try { c = colorPagina(); } catch (e) { c = null; }
+    if (c === ultimoColor) return;
+    ultimoColor = c;
+    port.postMessage({ type: "color", value: c });
+  }
+
+  function pedirColor() {
+    clearTimeout(esperaColor);
+    esperaColor = setTimeout(enviarColor, 250);
+  }
+
+  enviarColor();
+  // Las cabeceras que se pintan tarde (apps web) y los cambios de theme-color o de modo oscuro.
+  setTimeout(enviarColor, 1200);
+  try {
+    new MutationObserver(pedirColor).observe(document.head || document.documentElement,
+      { subtree: true, childList: true, attributes: true, attributeFilter: ["content"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pedirColor);
+  } catch (e) {}
 
   port.postMessage({ type: "readerable", value: readerable() });
 })();

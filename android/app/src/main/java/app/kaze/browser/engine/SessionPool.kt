@@ -306,6 +306,8 @@ class SessionPool(
                         main.post {
                             when (m.optString("type")) {
                                 "readerable" -> tab.readerable = m.optBoolean("value")
+                                "color" -> tab.pageColor = m.optString("value").takeIf { it.startsWith("#") && it.length == 7 }
+                                    ?.let { runCatching { android.graphics.Color.parseColor(it) }.getOrNull() }
                                 "reader" -> tab.readerMode = m.optBoolean("active")
                                 "error" -> ui.show(m.optString("message"))
                                 "text" -> textWaiters.remove(tab.id)?.invoke(m.optString("value"))
@@ -518,6 +520,8 @@ class SessionPool(
             // La página de error propia nunca reemplaza la dirección real de la pestaña.
             if (url != null && !url.startsWith(ErrorPages.PREFIX)) {
                 if (url != Urls.BLANK) popups.remove(tab.id) // ya mostró una página de verdad
+                // Otro sitio: el color del anterior ya no sirve (el nuevo llega cuando la página lo diga).
+                if (AppLinks.siteOf(Urls.host(url)) != AppLinks.siteOf(Urls.host(tab.url))) tab.pageColor = null
                 store.onUrl(tab, url)
                 val js = jsOn(tab)
                 if (session.settings.allowJavascript != js) session.settings.allowJavascript = js

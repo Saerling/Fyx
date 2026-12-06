@@ -38,6 +38,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import app.kaze.browser.ui.arista.TintePagina
+import app.kaze.browser.ui.arista.IslaDescargas
+import app.kaze.browser.ui.arista.CurvaSalida as CurvaSalidaArista
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.SearchManager
@@ -206,6 +213,28 @@ class MainActivity : ComponentActivity() {
 
     private var aperturaAlAbrir = false
 
+    /** Atajo del ícono de Fyx que llegó (mantener el ícono en la pantalla de inicio): "nueva", "privada" o "qr". */
+    private var atajo by mutableStateOf<String?>(null)
+
+    /** Mantener el ícono de Fyx: Nueva pestaña, Pestaña privada y Escanear QR (como Chrome y Firefox). */
+    private fun publicarAtajos() {
+        fun uno(id: String, etiqueta: String, icono: Int) = androidx.core.content.pm.ShortcutInfoCompat.Builder(this, id)
+            .setShortLabel(etiqueta)
+            .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(this, icono))
+            .setIntent(Intent(ACCION_ATAJO).setClass(this, MainActivity::class.java).putExtra(EXTRA_ATAJO, id))
+            .build()
+        runCatching {
+            androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(
+                this,
+                listOf(
+                    uno("nueva", "Nueva pestaña", R.drawable.ic_atajo_nueva),
+                    uno("privada", "Pestaña privada", R.drawable.ic_atajo_privada),
+                    uno("qr", "Escanear código QR", R.drawable.ic_atajo_qr),
+                ),
+            )
+        }
+    }
+
     private fun startBrowser(savedInstanceState: Bundle?) {
         if (::app.isInitialized) return
         aperturaAlAbrir = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
@@ -240,6 +269,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) handleIntent(intent)
+        publicarAtajos()
 
         // La escala de movimiento de Arista va al recompositor de la ventana: el interruptor y la velocidad de
         // Personalización llegan a todas las animaciones (y sigue "Quitar animaciones" de Android).
@@ -343,6 +373,10 @@ class MainActivity : ComponentActivity() {
     // ── Intents: enlaces de otras apps, compartir, búsquedas ──────────
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == ACCION_ATAJO) {
+            atajo = intent.getStringExtra(EXTRA_ATAJO)?.takeIf { it in setOf("nueva", "privada", "qr") }
+            return
+        }
         if (intent?.action == WebNotifications.ACTION_CLICK) {
             intent.getStringExtra(WebNotifications.EXTRA_TAG)?.let(app.webNotifications::click)
             return
@@ -393,6 +427,18 @@ class MainActivity : ComponentActivity() {
         val tab = store.selectedTab
 
         var search by remember { mutableStateOf<SearchTarget?>(null) }
+        // Atajos del ícono: abren el buscador listo para escribir (o con la cámara para el QR).
+        var qrAlAbrir by remember { mutableStateOf(false) }
+        LaunchedEffect(atajo) {
+            val a = atajo ?: return@LaunchedEffect
+            atajo = null
+            showTabs = false
+            val espacio = if (a == "privada") Space.PRIVATE_ID else store.currentSpaceId.takeIf { it != Space.PRIVATE_ID }
+                ?: store.profileSpaces.firstOrNull()?.id ?: store.currentSpaceId
+            qrAlAbrir = a == "qr"
+            search = SearchTarget.NewTab(espacio, private = a == "privada")
+        }
+        LaunchedEffect(search == null) { if (search == null) qrAlAbrir = false }
         var tabMenu by remember { mutableStateOf<Tab?>(null) }
         var moveTab by remember { mutableStateOf<Tab?>(null) }
         var aaMenu by remember { mutableStateOf(false) }
@@ -552,10 +598,21 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Color de la página (como Safari): la franja de la hora y la batería se pinta como la cabecera del sitio,
+        // y los íconos de arriba pasan a claros u oscuros según ese color.
+        val tintePagina = tab?.pageColor
+            ?.takeIf { app.settings.pageTint && !tab.isStart && !showTabs && !ui.fullscreen && !tab.readerMode }
+            ?.let { androidx.compose.ui.graphics.Color(it) }
+        val franjaArriba by androidx.compose.animation.animateColorAsState(
+            tintePagina ?: k.paper, androidx.compose.animation.core.tween(380, easing = CurvaSalidaArista), label = "tintePagina",
+        )
+        androidx.compose.runtime.SideEffect { TintePagina.color = tintePagina }
+        val iconosOscuros = tintePagina?.let { it.luminance() > 0.5f } ?: !k.isDark
+        LaunchedEffect(iconosOscuros) {
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = iconosOscuros
+        }
         LaunchedEffect(k.isDark) {
-            val c = WindowCompat.getInsetsController(window, window.decorView)
-            c.isAppearanceLightStatusBars = !k.isDark
-            c.isAppearanceLightNavigationBars = !k.isDark
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !k.isDark
         }
 
         // Atrás: pantalla completa → buscar → historial de la página → vista de pestañas → salir.
@@ -738,6 +795,9 @@ class MainActivity : ComponentActivity() {
         }
 
         Box(Modifier.fillMaxSize().background(k.paper)) {
+            if (!ui.fullscreen) Box(
+                Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).drawBehind { drawRect(franjaArriba) },
+            )
             Box(Modifier.fillMaxSize().then(if (ui.fullscreen) Modifier else Modifier.statusBarsPadding().imePadding())) {
                 // La página termina donde empieza la barra (y los botones de Android): nada queda debajo.
                 AndroidView(
@@ -812,6 +872,20 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+                // La isla de Fyx: las descargas se ven arriba y se transforman (grande → anillo → ✓).
+                if (!ui.fullscreen) IslaDescargas(
+                    app.downloads.items, onTap = { downloadsOpen = true },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(
+                        top = with(density) {
+                            when {
+                                barTop && showBar -> barExpandedPx.toDp() + 6.dp
+                                barSplit && showBar -> 66.dp
+                                else -> 6.dp
+                            }
+                        },
+                    ),
+                )
             }
 
             AnimatedVisibility(
@@ -835,6 +909,7 @@ class MainActivity : ComponentActivity() {
             search?.let { target ->
                 SearchScreen(
                     initial = target.initial,
+                    scanOnOpen = qrAlAbrir,
                     private = (target as? SearchTarget.NewTab)?.private ?: (target as SearchTarget.Navigate).tab.isPrivate,
                     onSubmit = { url ->
                         search = null
@@ -1097,6 +1172,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val ACCION_ATAJO = "app.kaze.browser.action.ATAJO"
+        const val EXTRA_ATAJO = "atajo"
         /** La actividad que tiene puestos sus enlaces en el motor (ver onDestroy). */
         private var current: MainActivity? = null
     }

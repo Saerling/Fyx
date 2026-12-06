@@ -132,6 +132,8 @@ class Tab(
     /** Idioma detectado de la página (para ofrecer Traducir) y si ya está traducida. */
     var pageLang by mutableStateOf<String?>(null)
     var translated by mutableStateOf(false)
+    /** Color de la página (theme-color o su cabecera); null si no hay uno claro. Lo usa el tinte de la barra. */
+    var pageColor by mutableStateOf<Int?>(null)
     /** Rastreadores bloqueados en esta página (Reporte de privacidad). */
     var trackersBlocked by mutableIntStateOf(0)
 

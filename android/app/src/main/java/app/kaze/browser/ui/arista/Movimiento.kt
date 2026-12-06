@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -85,7 +86,7 @@ fun velocidadTexto(speed: Float): String {
 
 /** Una capa que se abre encima (la vista de pestañas): aparece desde 0,96 con opacidad, nunca desde cero. */
 fun entrarCapa(): EnterTransition =
-    fadeIn(tween(200, easing = CurvaSalida)) + scaleIn(tween(320, easing = CurvaHoja), initialScale = 0.96f)
+    fadeIn(tween(200, easing = CurvaSalida)) + scaleIn(spring(dampingRatio = 0.86f, stiffness = 380f), initialScale = 0.96f)
 
 /** Al cerrarse se va más rápido de lo que llegó. */
 fun salirCapa(): ExitTransition =

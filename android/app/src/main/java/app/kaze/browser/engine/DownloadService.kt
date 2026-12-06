@@ -89,7 +89,18 @@ class DownloadService : Service() {
         val total = running.sumOf { it.total.coerceAtLeast(0) }
         val done = running.sumOf { it.done }
         val title = if (running.size == 1) running[0].name else "Descargando ${running.size} archivos"
+        val pct = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
         return NotificationCompat.Builder(this, CHANNEL)
+            // Android 16 (Live Updates): la descarga sube como actualización en vivo, con el porcentaje en la
+            // barra de estado. HyperOS la muestra en su Super Island. En versiones anteriores, notificación normal.
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText(if (total > 0) "$pct %" else "↓")
+            .setStyle(
+                NotificationCompat.ProgressStyle()
+                    .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(100)))
+                    .setProgress(pct)
+                    .setProgressIndeterminate(total <= 0),
+            )
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(title)
             .setContentText(if (total > 0) "${android.text.format.Formatter.formatShortFileSize(this, done)} de ${android.text.format.Formatter.formatShortFileSize(this, total)}" else "Descargando…")

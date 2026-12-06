@@ -86,6 +86,8 @@ import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.tinteVisible
+import app.kaze.browser.ui.arista.TintePagina
+import app.kaze.browser.ui.arista.brilloDeCarga
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -146,8 +148,10 @@ internal fun BarraArista(
         AnimatedContent(
             targetState = collapsed,
             transitionSpec = {
-                (fadeIn(tween(200, delayMillis = 40)) + scaleIn(tween(260, easing = CurvaSalida), initialScale = 0.94f)) togetherWith
-                    (fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.96f)) using SizeTransform(clip = false) { _, _ -> tween(260, easing = CurvaSalida) }
+                // Resortes (como el vidrio de iOS): si bajas y subes rápido, la barra cambia de rumbo sin saltos.
+                (fadeIn(tween(200, delayMillis = 40)) + scaleIn(spring(0.78f, 420f), initialScale = 0.94f)) togetherWith
+                    (fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.96f)) using
+                    SizeTransform(clip = false) { _, _ -> spring(dampingRatio = 0.8f, stiffness = 400f) }
             },
             contentAlignment = Alignment.BottomCenter,
             label = "barraArista",
@@ -168,7 +172,8 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f).padding(horizontal = 2.dp)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f, TintePagina.color)
+            .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp)
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
                 var total = 0f
@@ -276,7 +281,7 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
         if (pendiente != 0) {
             drag.snapTo(pendiente * 70f)
             pendiente = 0
-            drag.animateTo(0f, tween(260, easing = CurvaSalida))
+            drag.animateTo(0f, spring(0.82f, 460f))
         }
     }
     Row(
@@ -353,7 +358,8 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 14f).padding(horizontal = 14.dp),
+            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 14f, TintePagina.color)
+                .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

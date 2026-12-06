@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
@@ -83,6 +84,7 @@ import kotlinx.coroutines.withContext
 fun SearchScreen(
     initial: String,
     private: Boolean,
+    scanOnOpen: Boolean = false,
     onSubmit: (String) -> Unit,
     onSwitchTab: (Tab) -> Unit,
     onDismiss: () -> Unit,
@@ -143,11 +145,29 @@ fun SearchScreen(
             .setOrientationLocked(false)
         runCatching { qr.launch(o) }.onFailure { app.ui.show("No se pudo abrir la cámara") }
     }
+    // Atajo "Escanear código QR" del ícono de Fyx: la cámara se abre sola.
+    LaunchedEffect(Unit) { if (scanOnOpen) startQr() }
+
+    // Como Chrome: si copiaste un enlace hace poco, se ofrece abrirlo. Solo se mira la descripción de lo
+    // copiado (Android no avisa); el contenido se lee al tocar, así el aviso "pegado desde" sale solo entonces.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hayEnlaceCopiado = remember { !private && Portapapeles.tieneEnlace(context) }
 
     Box(Modifier.fillMaxSize().background(k.paper)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = false) {
                 if (query.isEmpty()) {
+                    if (hayEnlaceCopiado) {
+                        item {
+                            IosSectionHeader("Enlace copiado")
+                            IosGroup {
+                                IosRow("Abrir el enlace que copiaste", Icons.Outlined.ContentPaste, divider = false) {
+                                    val texto = Portapapeles.leerEnlace(context)
+                                    if (texto != null) onSubmit(Urls.fromInput(texto, engine)) else app.ui.show("Lo que copiaste no es un enlace")
+                                }
+                            }
+                        }
+                    }
                     if (initial.isNotEmpty() && Urls.looksLikeUrl(initial)) {
                         item {
                             IosSectionHeader("Página actual")
@@ -266,4 +286,34 @@ fun SearchScreen(
             }
         }
     }
+}
+
+
+/** Enlace copiado en el portapapeles (para "Abrir el enlace que copiaste"). */
+internal object Portapapeles {
+    /** Hace cuánto vale lo copiado: pasado ese tiempo ya no se ofrece (como Chrome). */
+    private const val VIGENCIA_MS = 5 * 60_000L
+
+    /** ¿Lo último copiado (hace poco) parece un enlace? Sin leer el contenido en Android 12+. */
+    fun tieneEnlace(context: android.content.Context): Boolean = runCatching {
+        val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return false
+        if (!cm.hasPrimaryClip()) return false
+        val d = cm.primaryClipDescription ?: return false
+        if (!d.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_PLAIN) && !d.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_URILIST)) return false
+        if (android.os.SystemClock.elapsedRealtime() - d.timestamp > VIGENCIA_MS) return false
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            // Android ya clasificó lo copiado: se sabe si es un enlace sin abrirlo.
+            d.classificationStatus == android.content.ClipDescription.CLASSIFICATION_COMPLETE &&
+                d.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_URL) >= 0.7f
+        } else {
+            leerEnlace(context) != null
+        }
+    }.getOrDefault(false)
+
+    /** El enlace copiado, o null si no es uno. */
+    fun leerEnlace(context: android.content.Context): String? = runCatching {
+        val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return null
+        val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty()
+        t.takeIf { it.isNotEmpty() && it.length < 4096 && !it.contains(' ') && Urls.looksLikeUrl(it) }
+    }.getOrNull()
 }
