@@ -304,7 +304,8 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                     { when (it) { "compact" -> "Compacta"; "list" -> "Lista"; "deck" -> "Mazo"; else -> "Tarjetas" } },
                 ) { s.tabsView = it }
                 Toggle("Color de la página arriba y en la barra", s.pageTint) { s.pageTint = it }
-                Toggle("Tirar hacia abajo para recargar", s.pullToRefresh, divider = false) { s.pullToRefresh = it }
+                Toggle("Tirar hacia abajo para recargar", s.pullToRefresh) { s.pullToRefresh = it }
+                Toggle("Ordenar pestañas solas por tema", s.autoOrganize, divider = false) { s.autoOrganize = it }
             }
             Note("Como Safari: la franja de la hora y la batería toma el color de la página que estás viendo.")
 

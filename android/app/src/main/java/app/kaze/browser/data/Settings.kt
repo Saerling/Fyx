@@ -120,6 +120,8 @@ class Settings(context: Context) {
     var pageTint by pref("page_tint", true)
     /** Arrastrar hacia abajo con la página arriba del todo la recarga, como Chrome. */
     var pullToRefresh by pref("pull_to_refresh", true)
+    /** Al abrir la vista de pestañas, si hay 8 o más sueltas, se agrupan solas por tema (con Deshacer). */
+    var autoOrganize by pref("auto_organize", true)
     /** Clave de la API de Gemini (aistudio.google.com) para "Resumir página"; vacía = sin resumen. */
     var geminiKey by pref("gemini_key", "")
 

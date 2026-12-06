@@ -56,6 +56,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import app.kaze.browser.ui.arista.pulsar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -261,6 +264,29 @@ fun TabsScreen(
             if (query.isBlank()) list else list.filter { it.title.contains(query, true) || it.url.contains(query, true) }
         }
         val flat = query.isNotBlank() || topic != null
+        // Orden automático: una vez por espacio en cada sesión, si hay 8 o más pestañas sueltas se agrupan por
+        // tema (Compras, Video, Universidad…). Siempre con Deshacer, que las deja como estaban.
+        LaunchedEffect(sp.id) {
+            if (!app.settings.autoOrganize || sp.id == Space.PRIVATE_ID || sp.id in OrdenAutomatico.hechos) return@LaunchedEffect
+            // Después de la animación de apertura, y sin mover la pestaña activa (su tarjeta es adonde vuelve la página).
+            kotlinx.coroutines.delay(700)
+            val activa = store.selectedTabId
+            val sueltas = store.normal(sp.id).filter { it.folder.isEmpty() && !it.isStart && it.id != activa }
+            if (sueltas.size < 8) return@LaunchedEffect
+            val grupos = Topics.groups(sueltas)
+            if (grupos.isEmpty()) return@LaunchedEffect
+            OrdenAutomatico.hechos.add(sp.id)
+            val grupoDe = HashMap<String, String>()
+            grupos.forEach { (nombre, lista) -> store.setFolder(lista, nombre); lista.forEach { grupoDe[it.id] = nombre } }
+            val movidas = grupos.values.flatten()
+            app.ui.show(
+                if (grupos.size == 1) "Agrupé ${movidas.size} pestañas en 1 tema" else "Agrupé ${movidas.size} pestañas en ${grupos.size} temas",
+                "Deshacer",
+            ) {
+                // Solo las que siguen abiertas y en el grupo que se les puso (no revive cerradas ni deshace lo que moviste tú).
+                store.setFolder(movidas.filter { t -> store.tabs.any { it.id == t.id } && t.folder == grupoDe[t.id] }, "")
+            }
+        }
         fun groupByTopic() {
             val groups = Topics.groups(allNormal)
             groups.forEach { (name, list) -> store.setFolder(list, name) }
@@ -480,28 +506,32 @@ fun TabsScreen(
             label = "espacio",
         ) { sid -> SpaceGrid(store.spaceById(sid) ?: space) }
 
+        // Velo de abajo: las tarjetas se funden antes de llegar a la barra en vez de chocar con ella.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, k.paper.copy(alpha = 0.94f)))),
+        )
+
         // Selector de espacios (emojis) encima de la barra, como el de Zen. Con muchos espacios se desliza a los
         // lados (con los bordes desvanecidos donde hay más) y siempre se acerca al espacio activo.
         if (spaces.size > 1) {
-            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 74.dp, start = 24.dp, end = 24.dp))
+            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 86.dp, start = 24.dp, end = 24.dp))
         }
 
-        // Barra inferior: + · grupo · Listo
-        // Como Safari: botones redondos flotantes (+ e historial), la píldora del grupo al centro y ✓ para volver.
+        // Barra inferior: una sola cápsula de vidrio (+ · historial · el espacio resaltado · ✓), como una barra de
+        // pestañas de iOS: el espacio activo va en su propia píldora más clara dentro de la cápsula.
         Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp).widthIn(max = 560.dp).fillMaxWidth()
+                .height(62.dp).glass(RoundedCornerShape(50), 22f).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Box(Modifier.size(50.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
-                ToolbarIcon(Icons.Outlined.Add, "Nueva pestaña", onClick = onNewTab)
-            }
-            Box(Modifier.size(50.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
-                ToolbarIcon(Icons.Outlined.History, "Historial", onClick = onHistory)
-            }
+            BotonCapsula(Icons.Outlined.Add, "Nueva pestaña", onNewTab)
+            BotonCapsula(Icons.Outlined.History, "Historial", onHistory)
             Row(
-                Modifier.weight(1f).height(50.dp).glass(RoundedCornerShape(50)).clickable(onClick = onGroups)
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50))
+                    .background(k.ink.copy(alpha = if (k.isDark) 0.14f else 0.07f)).clickable(onClick = onGroups)
                     .semantics { contentDescription = "Grupos de pestañas" }.padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -529,11 +559,7 @@ fun TabsScreen(
                 }
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
-            Box(
-                Modifier.size(50.dp).clip(CircleShape).background(k.accent).clickable(onClick = onDone)
-                    .semantics { contentDescription = "Listo" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Check, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            BotonCapsula(Icons.Outlined.Check, "Listo", onDone, relleno = true)
         }
 
         // Carpeta abierta: el velo se funde y la carpeta crece desde su tarjeta (y vuelve a ella al cerrarse).
@@ -1247,3 +1273,23 @@ internal fun Modifier.fadingEdges(state: androidx.compose.foundation.lazy.LazyLi
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
             )
         }
+
+
+/** Botón redondo dentro de la cápsula de abajo; [relleno] = la acción principal (✓), en tinta y no en color. */
+@Composable
+private fun BotonCapsula(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, onClick: () -> Unit, relleno: Boolean = false) {
+    val k = LocalKaze.current
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier.size(50.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
+            .clickable(interactionSource = source, indication = null, onClick = onClick)
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icono, null, tint = if (relleno) k.paper else k.ink, modifier = Modifier.size(if (relleno) 24.dp else 22.dp)) }
+}
+
+
+/** Espacios ya ordenados solos en esta sesión: tras un Deshacer no se vuelven a agrupar hasta reabrir Fyx. */
+private object OrdenAutomatico {
+    val hechos = HashSet<String>()
+}

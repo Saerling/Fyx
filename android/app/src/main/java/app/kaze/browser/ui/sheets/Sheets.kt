@@ -56,6 +56,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -671,6 +675,7 @@ fun MoveToSpaceSheet(tab: Tab, onDismiss: () -> Unit) {
 
 // ── Grupos de pestañas (los espacios) ─────────────────────────────────
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GroupsSheet(
     onDismiss: () -> Unit,
@@ -682,9 +687,40 @@ fun GroupsSheet(
     val app = LocalApp.current
     val k = LocalKaze.current
     val store = app.store
+    // Perfiles (como Safari): cada uno con sus grupos, Essentials, historial y cookies.
+    var editing by remember { mutableStateOf<Profile?>(null) }
+    var creating by remember { mutableStateOf(false) }
     KazeSheet(onDismiss) {
         SheetTitle("Grupos de pestañas", "OK", onDismiss)
-        Spacer(Modifier.height(8.dp))
+        // La hoja se desplaza: con muchos grupos, nada (perfiles incluidos) queda fuera de la pantalla.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+        // Perfiles arriba, como píldoras: tocar cambia de perfil, mantener lo edita, "+" crea uno.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            store.profiles.sortedBy { it.position }.forEach { p ->
+                val actual = store.currentProfileId == p.id
+                Row(
+                    Modifier.height(44.dp).clip(CircleShape)
+                        .background(if (actual) k.ink else k.ink.copy(alpha = 0.07f))
+                        .combinedClickable(onLongClickLabel = "Editar perfil", onLongClick = { editing = p }) { onProfile(p.id) }
+                        .semantics { contentDescription = "Perfil ${p.name}" + if (actual) ", actual. Mantén para editarlo" else ". Mantén para editarlo" }
+                        .padding(start = 10.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(p.emoji, fontSize = 18.sp)
+                    Text(p.name, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = if (actual) k.paper else k.ink, maxLines = 1)
+                }
+            }
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.07f)).clickable { creating = true }
+                    .semantics { contentDescription = "Nuevo perfil" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.PersonAdd, null, tint = k.ink, modifier = Modifier.size(20.dp)) }
+        }
         IosGroup {
             val privados = store.tabs.count { it.isPrivate }
             IosRow(
@@ -694,7 +730,7 @@ fun GroupsSheet(
                 divider = false,
             ) { onSelect(Space.PRIVATE_ID) }
         }
-        IosSectionHeader("Grupos")
+        IosSectionHeader("Grupos de ${store.currentProfile?.name ?: "este perfil"}")
         IosGroup {
             val list = store.profileSpaces.sortedBy { it.position }
             list.forEach { s ->
@@ -713,26 +749,9 @@ fun GroupsSheet(
             }
             IosRow("Nuevo grupo de pestañas", Icons.Outlined.AddBox, divider = false) { onNew() }
         }
-        // Perfiles (como Safari): cada uno con sus grupos, Essentials, historial y cookies.
-        var editing by remember { mutableStateOf<Profile?>(null) }
-        var creating by remember { mutableStateOf(false) }
-        IosSectionHeader("Perfil")
-        IosGroup {
-            store.profiles.sortedBy { it.position }.forEach { p ->
-                IosRow(
-                    p.name, leading = { Text(p.emoji, fontSize = 20.sp) },
-                    subtitle = if (p.id == Profile.DEFAULT_ID) "Principal" else "Cookies, historial y grupos propios",
-                    trailing = {
-                        if (store.currentProfileId == p.id) Icon(Icons.Outlined.Check, null, tint = k.accent, modifier = Modifier.padding(end = 8.dp))
-                        Icon(
-                            Icons.Outlined.Edit, "Editar perfil", tint = k.ink55,
-                            modifier = Modifier.size(34.dp).clip(CircleShape).clickable { editing = p }.padding(7.dp),
-                        )
-                    },
-                ) { onProfile(p.id) }
-            }
-            IosRow("Nuevo perfil", Icons.Outlined.PersonAdd) { creating = true }
+        IosGroup(Modifier.padding(top = 12.dp)) {
             IosRow("Ajustes", Icons.Outlined.Settings, divider = false) { onDismiss(); app.ui.openSettings = true }
+        }
         }
         if (creating || editing != null) {
             val p = editing

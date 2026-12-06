@@ -132,6 +132,8 @@ class Tab(
     /** Idioma detectado de la página (para ofrecer Traducir) y si ya está traducida. */
     var pageLang by mutableStateOf<String?>(null)
     var translated by mutableStateOf(false)
+    /** false entre que la pestaña despierta y su primer pintado: mientras, se ve su última imagen encima. */
+    var pintada by mutableStateOf(true)
     /** Color de la página (theme-color o su cabecera); null si no hay uno claro. Lo usa el tinte de la barra. */
     var pageColor by mutableStateOf<Int?>(null)
     /** Rastreadores bloqueados en esta página (Reporte de privacidad). */

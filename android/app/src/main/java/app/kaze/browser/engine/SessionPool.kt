@@ -137,6 +137,8 @@ class SessionPool(
     fun show(tab: Tab): GeckoSession {
         val prev = visibleTabId
         if (prev != null && prev != tab.id) sessions[prev]?.let { it.setActive(false); it.setPriorityHint(GeckoSession.PRIORITY_DEFAULT) }
+        // Despierta ahora, a la vista: hasta que pinte, la pantalla muestra su última imagen (no un hueco en blanco).
+        if (sessions[tab.id] == null && !tab.isStart) tab.pintada = false
         val s = ensure(tab)
         s.setActive(true)
         // La pestaña en pantalla es la última que Android debe cerrar si falta memoria (como en Firefox).
@@ -426,6 +428,8 @@ class SessionPool(
     }
 
     private inner class Content(private val tab: Tab) : ContentDelegate {
+        override fun onFirstContentfulPaint(session: GeckoSession) { tab.pintada = true }
+
         override fun onTitleChange(session: GeckoSession, title: String?) {
             store.onTitle(tab, title.orEmpty())
         }

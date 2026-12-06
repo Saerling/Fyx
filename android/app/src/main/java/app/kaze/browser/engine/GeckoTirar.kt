@@ -20,9 +20,13 @@ class GeckoTirar(context: Context) : GeckoView(context) {
     @Volatile var puedeTirar = false
         private set
 
+    /** Se llama al empezar cada toque en la página. */
+    var alTocar: (() -> Unit)? = null
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event)
+        alTocar?.invoke()
         puedeTirar = false
         onTouchEventForDetailResult(event).accept { d ->
             puedeTirar = d != null &&

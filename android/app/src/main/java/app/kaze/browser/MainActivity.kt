@@ -49,6 +49,10 @@ import app.kaze.browser.ui.arista.CurvaSalida as CurvaSalidaArista
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.SearchManager
@@ -243,7 +247,11 @@ class MainActivity : ComponentActivity() {
         if (::app.isInitialized) return
         aperturaAlAbrir = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
         app = Kaze.get(this)
-        geckoView = GeckoTirar(this).apply { visibility = View.INVISIBLE }
+        geckoView = GeckoTirar(this).apply {
+            visibility = View.INVISIBLE
+            // El primer toque en la página quita la imagen que la cubría mientras despertaba.
+            alTocar = { Kaze.get(this@MainActivity).store.selectedTab?.pintada = true }
+        }
 
         app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
         app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
@@ -807,6 +815,26 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().then(if (ui.fullscreen) Modifier else Modifier.statusBarsPadding().imePadding())) {
                 // La página termina donde empieza la barra (y los botones de Android): nada queda debajo.
                 val estadoTirar = remember { EstadoTirar() }
+                // El hueco que ocupa la página (lo comparten la página y su imagen mientras despierta).
+                val areaPagina = Modifier
+                    .then(
+                            with(density) {
+                                val inset = (if (showBar) pageBottomPx.coerceAtLeast(collapsedPx) else 0).toDp()
+                                // Barra arriba: la página empieza debajo de ella (y deja libres los botones de Android).
+                                when {
+                                    barTop -> Modifier.padding(top = inset).navigationBarsPadding()
+                                    barSplit -> Modifier.padding(top = if (collapsed) 32.dp else 60.dp)
+                                    .then(if (collapsed) Modifier.navigationBarsPadding() else Modifier.padding(bottom = inset))
+                                    // Compacta: abierta flota encima de la página (como Safari); minimizada, la página termina
+                                    // justo encima de la píldora pequeña y nada fijo abajo queda tapado.
+                                    // Compacta (como Safari): la página llega hasta abajo y pasa por detrás de la barra;
+                                    // lo fijo abajo lo sube el motor por encima de ella (barra dinámica, ver más abajo).
+                                    barCompact -> Modifier.navigationBarsPadding()
+                                    else -> Modifier.padding(bottom = inset)
+                                }
+                            },
+                        )
+                    .then(if (showBar || ui.fullscreen) Modifier else Modifier.navigationBarsPadding())
                 AndroidView(
                     factory = { geckoView },
                     modifier = Modifier.fillMaxSize()
@@ -817,25 +845,35 @@ class MainActivity : ComponentActivity() {
                             puede = { (geckoView as? GeckoTirar)?.puedeTirar == true },
                             onRecargar = { tab?.let { app.pool.sessionOf(it.id)?.reload() } },
                         )
-                        .then(
-                            with(density) {
-                                val inset = (if (showBar) pageBottomPx.coerceAtLeast(collapsedPx) else 0).toDp()
-                                // Barra arriba: la página empieza debajo de ella (y deja libres los botones de Android).
-                                when {
-                                    barTop -> Modifier.padding(top = inset).navigationBarsPadding()
-                                    barSplit -> Modifier.padding(top = if (collapsed) 32.dp else 60.dp)
-                                        .then(if (collapsed) Modifier.navigationBarsPadding() else Modifier.padding(bottom = inset))
-                                    // Compacta: abierta flota encima de la página (como Safari); minimizada, la página termina
-                                    // justo encima de la píldora pequeña y nada fijo abajo queda tapado.
-                                    // Compacta (como Safari): la página llega hasta abajo y pasa por detrás de la barra;
-                                    // lo fijo abajo lo sube el motor por encima de ella (barra dinámica, ver más abajo).
-                                    barCompact -> Modifier.navigationBarsPadding()
-                                    else -> Modifier.padding(bottom = inset)
-                                }
-                            },
-                        )
-                        .then(if (showBar || ui.fullscreen) Modifier else Modifier.navigationBarsPadding()),
+                        .then(areaPagina),
                 )
+
+                // Como Fir: mientras una pestaña despierta (al abrir Fyx o al volver a una dormida), su última imagen la
+                // cubre y se funde cuando la página pinta (a lo sumo 4 s). El primer toque en la página la quita al instante.
+                tab?.let { t ->
+                    var imagen by remember(t.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+                    LaunchedEffect(t.id, t.pintada) {
+                        if (t.pintada) return@LaunchedEffect
+                        imagen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.thumbnails.load(t.id)?.asImageBitmap() }
+                        kotlinx.coroutines.delay(4000)
+                        t.pintada = true
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        !t.pintada && imagen != null && !t.isStart && !showTabs,
+                        enter = androidx.compose.animation.EnterTransition.None,
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(240)),
+                    ) {
+                        imagen?.let { img ->
+                            androidx.compose.foundation.Image(
+                                img, null,
+                                // Sin entrada táctil: los toques pasan a la página (GeckoTirar quita la imagen al primer toque).
+                                Modifier.fillMaxSize().then(areaPagina).background(k.paper),
+                                contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                                alignment = Alignment.TopCenter,
+                            )
+                        }
+                    }
+                }
 
                 if (tab != null && tab.isStart && !showTabs) Box(
                     // Con la barra arriba (tableta), la página de inicio empieza debajo de ella: nada queda tapado.
