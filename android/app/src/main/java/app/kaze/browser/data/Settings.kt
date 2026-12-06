@@ -114,6 +114,10 @@ class Settings(context: Context) {
     var jsOff by pref("js_off", "")
     /** Mantener presionado un enlace abre la vista rápida (Glance) en vez del menú. */
     var glanceOnLongPress by pref("glance_long_press", false)
+    /** Enlaces que tienen app (YouTube, Maps…): "always" la abre directo, "ask" ofrece abrirla, "never" se queda. */
+    var openLinksInApps by pref("open_links_in_apps", "always")
+    /** La parte de arriba (hora y batería) y el vidrio de la barra toman el color de la página, como Safari. */
+    var pageTint by pref("page_tint", true)
     /** Clave de la API de Gemini (aistudio.google.com) para "Resumir página"; vacía = sin resumen. */
     var geminiKey by pref("gemini_key", "")
 

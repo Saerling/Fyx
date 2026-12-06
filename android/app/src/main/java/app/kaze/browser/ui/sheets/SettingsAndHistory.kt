@@ -301,9 +301,20 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                 }
                 Choice(
                     "Vista de pestañas", listOf("grid", "compact", "list", "deck"), s.tabsView,
-                    { when (it) { "compact" -> "Compacta"; "list" -> "Lista"; "deck" -> "Mazo"; else -> "Tarjetas" } }, divider = false,
+                    { when (it) { "compact" -> "Compacta"; "list" -> "Lista"; "deck" -> "Mazo"; else -> "Tarjetas" } },
                 ) { s.tabsView = it }
+                Toggle("Color de la página arriba y en la barra", s.pageTint, divider = false) { s.pageTint = it }
             }
+            Note("Como Safari: la franja de la hora y la batería toma el color de la página que estás viendo.")
+
+            IosSectionHeader("Enlaces")
+            IosGroup {
+                Choice(
+                    "Abrir enlaces en su app", listOf("always", "ask", "never"), s.openLinksInApps,
+                    { when (it) { "ask" -> "Preguntar"; "never" -> "Nunca"; else -> "Siempre" } }, divider = false,
+                ) { s.openLinksInApps = it }
+            }
+            Note("Como en Chrome: un enlace a YouTube, Instagram, Maps o Spotify se abre en su app si la tienes. Lo que escribes en la barra y lo que tocas dentro del mismo sitio se queda en Fyx. En las pestañas privadas siempre se pregunta.")
 
             // Personalización de Arista: barra, vidrio, esquinas, acento y movimiento, con vista previa en vivo.
             IosSectionHeader("Personalización")

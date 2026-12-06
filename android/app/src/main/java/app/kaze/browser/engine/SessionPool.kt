@@ -58,6 +58,15 @@ class SessionPool(
     /** Abre esquemas que no son web (tel:, mailto:, intent:, market:...) con otras apps (lo pone MainActivity). */
     var externalOpener: ((String) -> AppLinks.Result)? = null
 
+    /**
+     * Lo pone MainActivity: abre una página web en su app (YouTube, Instagram, Maps…), como Chrome.
+     * Recibe la dirección y si la pestaña es privada; devuelve si la abrió otra app.
+     */
+    var webAppOpener: ((String, Boolean) -> Boolean)? = null
+
+    /** Cuándo se abrió por última vez algo escrito o elegido en Fyx (sus redirecciones no saltan a una app). */
+    private val directAt = HashMap<String, Long>()
+
     /** Pestañas abiertas por una página (target=_blank, window.open) que aún no mostraron nada → la pestaña que las abrió. */
     private val popups = HashMap<String, String>()
 
@@ -164,6 +173,7 @@ class SessionPool(
         unload(tab)
         lastCrash.remove(tab.id)
         crashLooping.remove(tab.id)
+        directAt.remove(tab.id)
     }
 
     private val lastCrash = HashMap<String, Long>()
@@ -532,6 +542,18 @@ class SessionPool(
                 installAddon?.invoke(request.uri)
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
+            if (scheme == "http" || scheme == "https") {
+                // Lo escrito en la barra, un favorito o una pestaña restaurada se queda en Fyx.
+                if (request.isDirectNavigation) {
+                    directAt[tab.id] = android.os.SystemClock.uptimeMillis()
+                    return null
+                }
+                if (debeProbarApp(tab, request) && webAppOpener?.invoke(request.uri, tab.isPrivate) == true) {
+                    closeIfEmptyPopup(tab)
+                    return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
+                return null
+            }
             if (scheme in WEB_SCHEMES) return null
             // Otra app (teléfono, correo, WhatsApp, tienda…). Solo desde la pestaña que se está viendo:
             // una pestaña en segundo plano no puede lanzar apps por su cuenta.
@@ -546,6 +568,20 @@ class SessionPool(
                 }
             }
             return GeckoResult.fromValue(AllowOrDeny.DENY)
+        }
+
+        /**
+         * ¿Este enlace puede saltar a su app? Solo si lo tocaste tú (o es la redirección de un toque), en la
+         * pestaña que estás viendo, y lleva a otro sitio: dentro de youtube.com la web sigue en Fyx.
+         */
+        private fun debeProbarApp(tab: Tab, r: NavigationDelegate.LoadRequest): Boolean {
+            if (tab.id != visibleTabId && tab.id !in popups) return false
+            if (!r.hasUserGesture && !r.isRedirect) return false
+            if (!r.hasUserGesture && android.os.SystemClock.uptimeMillis() - (directAt[tab.id] ?: 0L) < 5_000) return false
+            val origen = r.triggerUri ?: openers[tab.id]?.let { store.tabById(it)?.url } ?: tab.url
+            val desde = AppLinks.siteOf(Urls.host(origen))
+            val hacia = AppLinks.siteOf(Urls.host(r.uri))
+            return hacia.isNotEmpty() && desde != hacia
         }
 
         // Sin esto la pantalla se queda en blanco cuando una página no carga (sin internet, sitio caído, certificado malo).

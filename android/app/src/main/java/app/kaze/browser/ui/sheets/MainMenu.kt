@@ -13,7 +13,10 @@ import app.kaze.browser.ui.arista.FilaAcciones
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import app.kaze.browser.engine.AppLinks
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +57,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.ui.unit.dp
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.data.Tab
@@ -98,7 +106,25 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
     fun go(action: () -> Unit) = { onDismiss(); action() }
 
     val k = LocalKaze.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // ¿La página tiene app propia instalada (YouTube, Maps…)? Se mira fuera del hilo de la pantalla.
+    val appNativa by androidx.compose.runtime.produceState<AppLinks.NativeApp?>(null, tab.url, web) {
+        value = if (!web) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            AppLinks.nativeApp(context, tab.url)
+        }
+    }
+    var verQr by remember { mutableStateOf(false) }
     KazeSheet(onDismiss) {
+        // El código QR ocupa la misma hoja: el menú se transforma en el código y "Atrás" vuelve.
+        androidx.compose.animation.AnimatedContent(
+            verQr,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) +
+                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.82f, 420f), initialScale = 0.94f)) togetherWith
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+            },
+            label = "menuQr",
+        ) { qr -> if (qr) CodigoQrPagina(tab, onBack = { verQr = false }) else
         Column(Modifier.verticalScroll(rememberScrollState())) {
             // 1. La página: de qué sitio es y copiar su enlace con un toque (contexto antes que acciones).
             if (web) {
@@ -145,13 +171,16 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                 if (fxOn("cmd")) { var cmd by remember { mutableStateOf(false) }
                     IosRow("Comandos", Icons.Outlined.Search, onClick = { cmd = true })
                     MenuComandos(cmd, comandosFyx(a), { cmd = false; onDismiss() }, "Buscar una acción…") }
+                appNativa?.let { na ->
+                    IosRow("Abrir en ${na.label}", Icons.AutoMirrored.Outlined.OpenInNew, onClick = go { AppLinks.launch(context, na) })
+                }
+                IosRow("Código QR de esta página", Icons.Outlined.QrCode2, enabled = web) { verQr = true }
                 IosRow("Favoritos y lista de lectura", Icons.AutoMirrored.Outlined.MenuBook, onClick = go(a.onLibrary))
                 IosRow("Pestañas cerradas recientemente", Icons.Outlined.Restore, onClick = go(a.onRecent))
                 if (store.profileSpaces.size > 1 && !tab.isPrivate) {
                     IosRow("Mover a otro espacio", Icons.AutoMirrored.Outlined.DriveFileMove, onClick = go(a.onMove))
                 }
                 IosRow("Guardar como PDF", Icons.Outlined.Download, enabled = web, onClick = go(a.onSavePdf))
-                val context = androidx.compose.ui.platform.LocalContext.current
                 IosRow("Añadir a la pantalla de inicio", Icons.Outlined.Home, enabled = web, divider = false) {
                     addToHomeScreen(context, tab, app.favicons); onDismiss()
                 }
@@ -166,6 +195,46 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
             }
             Spacer(Modifier.height(24.dp))
         }
+        }
+    }
+}
+
+/**
+ * Código QR del enlace de la página, para abrirla en otro teléfono o en el computador con la cámara.
+ * Se dibuja en segundo plano (ZXing, el mismo del lector de QR).
+ */
+@Composable
+private fun CodigoQrPagina(tab: Tab, onBack: () -> Unit) {
+    val k = LocalKaze.current
+    val qr by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, tab.url) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching {
+                val m = com.google.zxing.qrcode.QRCodeWriter().encode(tab.url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
+                val bmp = android.graphics.Bitmap.createBitmap(m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888)
+                for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) 0xFF111114.toInt() else 0xFFFFFFFF.toInt())
+                bmp.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    androidx.activity.compose.BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Escanéalo para abrir la página", style = KazeType.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = k.ink)
+        Text(Urls.displayHost(tab.url), style = KazeType.footnote, color = k.ink55, modifier = Modifier.padding(top = 2.dp))
+        Box(
+            Modifier.padding(vertical = 18.dp).size(232.dp).clip(k.cardShape).background(androidx.compose.ui.graphics.Color.White).padding(14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            qr?.let {
+                androidx.compose.foundation.Image(
+                    it, "Código QR de ${Urls.displayHost(tab.url)}", Modifier.fillMaxSize(),
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                )
+            }
+        }
+        IosGroup {
+            IosRow("Volver al menú", Icons.AutoMirrored.Outlined.ArrowBack, divider = false, onClick = onBack)
+        }
+        Spacer(Modifier.height(20.dp))
     }
 }
 

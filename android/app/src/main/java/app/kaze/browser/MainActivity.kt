@@ -214,6 +214,20 @@ class MainActivity : ComponentActivity() {
 
         app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
         app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
+        // Enlaces con app propia (YouTube, Instagram, Maps…): directo a la app como en Chrome, o un aviso para abrirla.
+        // En una pestaña privada nunca salta sola: se ofrece, porque la app vería qué abriste.
+        app.pool.webAppOpener = { url, private ->
+            when (if (private && app.settings.openLinksInApps == "always") "ask" else app.settings.openLinksInApps) {
+                "never" -> false
+                "ask" -> {
+                    AppLinks.nativeApp(this, url)?.let { na ->
+                        app.ui.show("Esta página se puede abrir en ${na.label}", "Abrir") { AppLinks.launch(this, na) }
+                    }
+                    false
+                }
+                else -> AppLinks.openNative(this, url)
+            }
+        }
         app.pool.sharer = { title, text, uri ->
             val body = listOfNotNull(text?.takeIf { it.isNotBlank() }, uri?.takeIf { it.isNotBlank() }).joinToString("\n")
             if (body.isBlank()) false else { share(body, title?.takeIf { it.isNotBlank() }); true }
@@ -318,6 +332,7 @@ class MainActivity : ComponentActivity() {
             current = null
             app.pool.beforeClose = null
             app.pool.externalOpener = null
+            app.pool.webAppOpener = null
             app.pool.sharer = null
             app.pool.androidPermissions = null
             ClipboardBridge.copy = null

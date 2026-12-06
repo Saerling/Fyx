@@ -76,6 +76,79 @@ object AppLinks {
         return Result.None
     }
 
+    // ── Páginas web que tienen su app (YouTube, Instagram, Maps, Spotify…) ──────────────
+
+    /** Una app instalada, que no es un navegador, capaz de abrir una dirección web. */
+    class NativeApp(val label: String, val packageName: String, val intent: Intent)
+
+    /** Paquetes de los navegadores instalados (abren cualquier dirección); se recuerdan un minuto. */
+    @Volatile private var browsers: Pair<Long, Set<String>>? = null
+
+    private fun browserPackages(context: Context): Set<String> {
+        val now = android.os.SystemClock.elapsedRealtime()
+        browsers?.let { (t, set) -> if (now - t < 60_000) return set }
+        // Una dirección inventada: solo un navegador dice que la puede abrir.
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://fyx-sonda.invalid/")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val set = runCatching {
+            context.packageManager.queryIntentActivities(probe, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+        browsers = now to set
+        return set
+    }
+
+    /** La app que abriría [url] en vez del navegador, o null si solo la abren navegadores. */
+    fun nativeApp(context: Context, url: String): NativeApp? {
+        if (!Urls.isWeb(url)) return null
+        val pm = context.packageManager
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+        val handlers = runCatching { pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY) }.getOrNull().orEmpty()
+        if (handlers.isEmpty()) return null
+        val skip = browserPackages(context) + context.packageName
+        val apps = handlers.filter { it.activityInfo?.packageName?.let { p -> p !in skip } == true }
+        if (apps.isEmpty()) return null
+        // Varias apps (raro): que Android pregunte; una sola: directo a ella.
+        val one = apps.map { it.activityInfo.packageName }.distinct().singleOrNull()
+        val launch = Intent(intent).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            if (one != null) `package` = one
+        }
+        val label = runCatching { apps.first().loadLabel(pm).toString() }.getOrDefault("la app")
+        return NativeApp(label, one ?: apps.first().activityInfo.packageName, launch)
+    }
+
+    /**
+     * Abre [url] en su app si la hay, como Chrome: en Android 11+ el sistema decide (solo apps verificadas
+     * para ese dominio, nunca otro navegador); antes, se busca a mano. Devuelve si se abrió.
+     */
+    fun openNative(context: Context, url: String): Boolean {
+        if (!Urls.isWeb(url)) return false
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER)
+            // Sin app para ese dominio Android lanza ActivityNotFoundException: la página sigue en Fyx.
+            return runCatching { context.startActivity(intent); true }.getOrDefault(false)
+        }
+        val app = nativeApp(context, url) ?: return false
+        return start(context, app.intent)
+    }
+
+    /** Abre la app ya encontrada (botón "Abrir" del aviso o del menú). */
+    fun launch(context: Context, app: NativeApp): Boolean = start(context, app.intent)
+
+    /**
+     * Dominio base para comparar sitios: "m.youtube.com" y "www.youtube.com" son el mismo sitio;
+     * "tienda.com.co" conserva tres partes.
+     */
+    fun siteOf(host: String?): String {
+        val parts = host.orEmpty().lowercase().trimEnd('.').split('.').filter { it.isNotEmpty() }
+        if (parts.size <= 2) return parts.joinToString(".")
+        val second = parts[parts.size - 2]
+        val keep = if (parts.last().length == 2 && second in SEGUNDO_NIVEL) 3 else 2
+        return parts.takeLast(keep).joinToString(".")
+    }
+
+    private val SEGUNDO_NIVEL = setOf("com", "co", "org", "net", "gov", "gob", "edu", "ac", "mil", "nom", "or", "ne")
+
     private fun start(context: Context, intent: Intent): Boolean {
         // Si quien lo abriría es Fyx (por ser el navegador predeterminado), no se lanza: sería un bucle.
         val self = runCatching {
