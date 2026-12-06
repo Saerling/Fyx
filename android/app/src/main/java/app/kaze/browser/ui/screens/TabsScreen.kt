@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.sp
 import app.kaze.browser.data.Space
 import app.kaze.browser.data.Tab
 import app.kaze.browser.data.Urls
+import app.kaze.browser.engine.Summarizer
 import app.kaze.browser.ui.components.Favicon
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.components.SpaceBackground
@@ -265,6 +266,33 @@ fun TabsScreen(
             groups.forEach { (name, list) -> store.setFolder(list, name) }
             if (groups.isNotEmpty()) { topicKeys.remove(sp.id); haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
         }
+        // Con IA (la misma clave de Gemini de "Resumir página"): entiende de qué va cada pestaña, no solo su sitio.
+        val scopeIa = rememberCoroutineScope()
+        var agrupandoIa by remember { mutableStateOf(false) }
+        fun groupWithAi() {
+            val key = app.settings.geminiKey
+            if (key.isBlank()) { app.ui.show("Primero pon tu clave de Gemini en ⋯ → Resumir página"); return }
+            val lista = allNormal.filter { !it.isStart }
+            if (lista.size < 3) { app.ui.show("Abre al menos 3 pestañas para agruparlas"); return }
+            agrupandoIa = true
+            app.ui.show("Agrupando ${lista.size} pestañas…")
+            scopeIa.launch {
+                val r = runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        Summarizer.agrupar(key, lista.map { it.displayTitle to Urls.displayHost(it.url) })
+                    }
+                }
+                agrupandoIa = false
+                r.onSuccess { grupos ->
+                    grupos.forEach { (nombre, idx) -> store.setFolder(idx.mapNotNull { lista.getOrNull(it) }, nombre) }
+                    if (grupos.isEmpty()) app.ui.show("No encontré temas en común") else {
+                        topicKeys.remove(sp.id)
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        app.ui.show(if (grupos.size == 1) "Listo: 1 grupo" else "Listo: ${grupos.size} grupos")
+                    }
+                }.onFailure { app.ui.show(it.message ?: "No se pudo agrupar") }
+            }
+        }
         val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
         LaunchedEffect(Unit) {
             // Mostrar la pestaña actual sin tener que buscarla (solo si está más abajo de lo visible).
@@ -306,6 +334,11 @@ fun TabsScreen(
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text("Crear grupos por tema") },
                                 onClick = { organizeMenu = false; groupByTopic() },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(if (agrupandoIa) "Agrupando con IA…" else "Agrupar con IA (Gemini)") },
+                                enabled = !agrupandoIa,
+                                onClick = { organizeMenu = false; groupWithAi() },
                             )
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text("Agrupar por sitio") },
