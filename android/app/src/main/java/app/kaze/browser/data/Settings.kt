@@ -118,6 +118,8 @@ class Settings(context: Context) {
     var openLinksInApps by pref("open_links_in_apps", "always")
     /** La parte de arriba (hora y batería) y el vidrio de la barra toman el color de la página, como Safari. */
     var pageTint by pref("page_tint", true)
+    /** Arrastrar hacia abajo con la página arriba del todo la recarga, como Chrome. */
+    var pullToRefresh by pref("pull_to_refresh", true)
     /** Clave de la API de Gemini (aistudio.google.com) para "Resumir página"; vacía = sin resumen. */
     var geminiKey by pref("gemini_key", "")
 

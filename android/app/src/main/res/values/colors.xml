@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fondo">#EDF0F4</color>
+    <!-- Widget de búsqueda: píldora clara / oscura, como la barra de Fyx. -->
+    <color name="widget_fondo">#F2FFFFFF</color>
+    <color name="widget_tinta">#FF1D1D1F</color>
+    <color name="widget_tinta_suave">#99000000</color>
 </resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget de búsqueda de Fyx: tocar la píldora abre el buscador; el ícono de la derecha, la cámara para QR. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_barra"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:layout_gravity="center"
+    android:background="@drawable/widget_pildora"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingEnd="6dp">
+
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_widget_buscar"
+        android:tint="@color/widget_tinta" />
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/widget_pista"
+        android:textColor="@color/widget_tinta_suave"
+        android:textSize="16sp" />
+
+    <ImageView
+        android:id="@+id/widget_qr"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:contentDescription="@string/widget_qr"
+        android:padding="11dp"
+        android:src="@drawable/ic_atajo_qr"
+        android:tint="@color/widget_tinta" />
+</LinearLayout>

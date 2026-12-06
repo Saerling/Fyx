@@ -152,5 +152,17 @@
         <receiver
             android:name=".engine.UpdateReceiver"
             android:exported="false" />
+        <!-- Widget de búsqueda en la pantalla de inicio. -->
+        <receiver
+            android:name=".WidgetBusqueda"
+            android:exported="true"
+            android:label="@string/widget_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_busqueda" />
+        </receiver>
     </application>
 </manifest>

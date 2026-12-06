@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Fyx</string>
     <string name="buscar_en_fyx">Buscar en Fyx</string>
+    <string name="widget_nombre">Búsqueda de Fyx</string>
+    <string name="widget_descripcion">Busca o abre una dirección desde la pantalla de inicio</string>
+    <string name="widget_pista">Buscar o escribir dirección</string>
+    <string name="widget_qr">Escanear código QR</string>
 </resources>

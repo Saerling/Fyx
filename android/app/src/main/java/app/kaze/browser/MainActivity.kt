@@ -41,6 +41,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import app.kaze.browser.ui.arista.TintePagina
 import app.kaze.browser.ui.arista.IslaDescargas
+import app.kaze.browser.ui.arista.IndicadorTirar
+import app.kaze.browser.ui.arista.EstadoTirar
+import app.kaze.browser.engine.GeckoTirar
+import app.kaze.browser.ui.arista.tirarParaRecargar
 import app.kaze.browser.ui.arista.CurvaSalida as CurvaSalidaArista
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.draw.drawBehind
@@ -239,7 +243,7 @@ class MainActivity : ComponentActivity() {
         if (::app.isInitialized) return
         aperturaAlAbrir = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
         app = Kaze.get(this)
-        geckoView = GeckoView(this).apply { visibility = View.INVISIBLE }
+        geckoView = GeckoTirar(this).apply { visibility = View.INVISIBLE }
 
         app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
         app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
@@ -800,9 +804,17 @@ class MainActivity : ComponentActivity() {
             )
             Box(Modifier.fillMaxSize().then(if (ui.fullscreen) Modifier else Modifier.statusBarsPadding().imePadding())) {
                 // La página termina donde empieza la barra (y los botones de Android): nada queda debajo.
+                val estadoTirar = remember { EstadoTirar() }
                 AndroidView(
                     factory = { geckoView },
                     modifier = Modifier.fillMaxSize()
+                        // Tirar hacia abajo para recargar (solo con la página arriba del todo).
+                        .tirarParaRecargar(
+                            estadoTirar,
+                            activo = { app.settings.pullToRefresh && !ui.fullscreen && tab != null && !tab.isStart && !showTabs },
+                            puede = { (geckoView as? GeckoTirar)?.puedeTirar == true },
+                            onRecargar = { tab?.let { app.pool.sessionOf(it.id)?.reload() } },
+                        )
                         .then(
                             with(density) {
                                 val inset = (if (showBar) pageBottomPx.coerceAtLeast(collapsedPx) else 0).toDp()
@@ -872,6 +884,11 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+                IndicadorTirar(
+                    estadoTirar,
+                    Modifier.align(Alignment.TopCenter).padding(top = with(density) { if (barTop && showBar) barExpandedPx.toDp() else 0.dp }),
+                )
 
                 // La isla de Fyx: las descargas se ven arriba y se transforman (grande → anillo → ✓).
                 if (!ui.fullscreen) IslaDescargas(
