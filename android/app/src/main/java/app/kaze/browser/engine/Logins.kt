@@ -50,10 +50,18 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
         }.generateKey()
     }
 
+    /** true si había contraseñas guardadas que ya no se pueden leer (la clave del teléfono cambió). */
+    @Volatile var perdidas = false
+        private set
+
     private fun load(): MutableList<JSONObject> {
         if (!file.exists() && !backup.exists()) return mutableListOf()
         for (f in listOf(file, backup)) runCatching { return read(f) }
-        readOnly = true
+        // Antes quedaba en solo lectura para siempre: nada nuevo se guardaba y cada visita volvía a preguntar
+        // "¿Guardar la contraseña?". Ahora el archivo ilegible se aparta (no se borra) y se empieza de nuevo.
+        runCatching { file.renameTo(File(file.parentFile, "contrasenas.ilegible")) }
+        runCatching { backup.delete() }
+        perdidas = true
         return mutableListOf()
     }
 
@@ -90,7 +98,18 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
         save()
     }
 
-    private fun host(origin: String) = origin.substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.")
+    private fun host(origin: String) = origin.substringAfter("://").substringBefore('/').substringBefore(':').removePrefix("www.").lowercase()
+
+    /**
+     * ¿La contraseña guardada en [guardado] sirve para [dominio]? Gecko pregunta por el dominio base
+     * ("google.com") y la contraseña se guardó en el sitio exacto ("accounts.google.com"): antes solo se aceptaba
+     * la coincidencia exacta, no se encontraba nada y el navegador volvía a ofrecer guardarla cada vez.
+     */
+    internal fun coincide(guardado: String, dominio: String): Boolean {
+        val g = host(guardado)
+        val d = host(dominio)
+        return g.isNotEmpty() && (g == d || g.endsWith(".$d") || d.endsWith(".$g"))
+    }
 
     private fun JSONObject.toEntry() = Autocomplete.LoginEntry.Builder()
         .guid(optString("guid")).origin(optString("origin")).formActionOrigin(optString("formActionOrigin").ifEmpty { null })
@@ -100,13 +119,14 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
     override fun onLoginFetch(domain: String): GeckoResult<Array<Autocomplete.LoginEntry>> {
         val h = host(domain)
         return GeckoResult.fromValue(
-            items.filter { host(it.optString("origin")) == h }.sortedByDescending { it.optLong("used") }.map { it.toEntry() }.toTypedArray(),
+            items.filter { coincide(it.optString("origin"), h) }.sortedByDescending { it.optLong("used") }.map { it.toEntry() }.toTypedArray(),
         )
     }
 
     @Synchronized
     override fun onLoginSave(login: Autocomplete.LoginEntry) {
-        val existing = items.firstOrNull { (login.guid != null && it.optString("guid") == login.guid) ||
+        // La misma cuenta en el mismo sitio se actualiza (contraseña nueva), nunca se duplica.
+        val existing = items.firstOrNull { (!login.guid.isNullOrEmpty() && it.optString("guid") == login.guid) ||
             (host(it.optString("origin")) == host(login.origin) && it.optString("username") == login.username) }
         val o = existing ?: JSONObject().put("guid", login.guid ?: UUID.randomUUID().toString()).also { items += it }
         o.put("origin", login.origin).put("formActionOrigin", login.formActionOrigin ?: "").put("httpRealm", login.httpRealm ?: "")

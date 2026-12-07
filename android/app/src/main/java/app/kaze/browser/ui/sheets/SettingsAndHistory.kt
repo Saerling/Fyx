@@ -344,7 +344,11 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
             }
 
             IosSectionHeader("Navegador")
+            var verContrasenas by remember { mutableStateOf(false) }
+            if (verContrasenas) PasswordsSheet { verContrasenas = false }
             IosGroup {
+                // Revisar, copiar y borrar las contraseñas que Fyx guardó (antes solo se llegaba desde la cuenta de Firefox).
+                IosRow("Contraseñas guardadas", trailing = { Text("${app.logins.count}", style = KazeType.body, color = k.ink55) }, chevron = true) { verContrasenas = true }
                 IosRow("Navegador predeterminado", titleColor = k.accent) {
                     runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
                 }
@@ -360,7 +364,10 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                     runCatching { context.startActivity(android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)) }
                 }
             }
-            Note("Fyx guarda tus contraseñas cifradas en el teléfono y las rellena solo (${app.logins.count} guardadas). También funciona con el autocompletado de Android (Google, Bitwarden…).")
+            Note(
+                if (app.logins.perdidas) "Las contraseñas que tenías guardadas no se pudieron leer (la clave segura del teléfono cambió). Fyx volvió a empezar: las nuevas sí se guardan. Si usas la cuenta de Firefox, vuelven al sincronizar."
+                else "Fyx guarda tus contraseñas cifradas en el teléfono y las rellena solo (${app.logins.count} guardadas). También funciona con el autocompletado de Android (Google, Bitwarden…).",
+            )
 
             IosSectionHeader("Memoria")
             IosGroup {
