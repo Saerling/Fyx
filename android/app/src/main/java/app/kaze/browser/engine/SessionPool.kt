@@ -96,6 +96,31 @@ class SessionPool(
         }
     }
 
+    /** La pestaña que se veía antes de la actual (a ella se vuelve si una descarga deja la actual vacía). */
+    private var anterior: String? = null
+
+    /**
+     * Una descarga que empezó en una pestaña sin página propia (abierta solo para el archivo: en blanco, el inicio
+     * o la dirección del propio archivo) no deja esa pestaña vacía: se cierra y se vuelve a la página donde
+     * estabas (la que la abrió o la que veías antes); si no hay ninguna, a la página de inicio.
+     */
+    private fun cerrarSiQuedaVacia(tab: Tab, archivo: String) {
+        val vacia = tab.isStart || tab.url == Urls.BLANK || !Urls.isWeb(tab.url) || tab.url == archivo
+        if (!vacia || tab.kind != app.kaze.browser.data.TabKind.NORMAL) return
+        val volverA = (popups.remove(tab.id) ?: openers[tab.id] ?: anterior)?.takeIf { it != tab.id }
+        main.post {
+            if (store.tabById(tab.id) == null) return@post
+            val estabaEnPantalla = store.selectedTabId == tab.id
+            close(tab)
+            store.close(tab)
+            store.recentlyClosed.removeAll { it.first == tab.url }
+            if (!estabaEnPantalla) return@post
+            val destino = volverA?.let { store.tabById(it) }?.takeIf { it.isPrivate == tab.isPrivate }
+            if (destino != null) store.select(destino)
+            else store.newTab(Urls.START, spaceId = tab.spaceId, private = tab.isPrivate)
+        }
+    }
+
     /** La pestaña que está en pantalla (activa). */
     var visibleTabId: String? = null
         private set
@@ -143,6 +168,7 @@ class SessionPool(
         s.setActive(true)
         // La pestaña en pantalla es la última que Android debe cerrar si falta memoria (como en Firefox).
         s.setPriorityHint(GeckoSession.PRIORITY_HIGH)
+        if (prev != null && prev != tab.id) anterior = prev
         visibleTabId = tab.id
         trim()
         return s
@@ -463,7 +489,7 @@ class SessionPool(
 
         override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
             downloads.save(response, private = tab.isPrivate, referrer = tab.url.takeIf { it.startsWith("http") })
-            closeIfEmptyPopup(tab)
+            cerrarSiQuedaVacia(tab, response.uri)
         }
 
         override fun onCrash(session: GeckoSession) = recover("se cerró inesperadamente")
