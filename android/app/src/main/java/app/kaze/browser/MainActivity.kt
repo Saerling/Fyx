@@ -246,6 +246,8 @@ class MainActivity : ComponentActivity() {
     private fun startBrowser(savedInstanceState: Bundle?) {
         if (::app.isInitialized) return
         aperturaAlAbrir = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
+        // Ajustes → Al abrir Fyx: lo que se ve al entrar desde el ícono (nunca cuando llega un enlace).
+        if (aperturaAlAbrir) atajo = when (Kaze.get(this).settings.alAbrir) { "inicio" -> "inicio"; "buscar" -> "nueva"; "pestanas" -> "pestanas"; else -> null }
         app = Kaze.get(this)
         geckoView = GeckoTirar(this).apply {
             visibility = View.INVISIBLE
@@ -447,7 +449,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(atajo) {
             val a = atajo ?: return@LaunchedEffect
             atajo = null
+            if (a == "pestanas") { showTabs = true; return@LaunchedEffect }
             showTabs = false
+            if (a == "inicio") {
+                // Una página de inicio limpia (si ya estás en una, se usa esa).
+                if (store.selectedTab?.isStart != true) store.newTab(Urls.START)
+                return@LaunchedEffect
+            }
             val espacio = if (a == "privada") Space.PRIVATE_ID else store.currentSpaceId.takeIf { it != Space.PRIVATE_ID }
                 ?: store.profileSpaces.firstOrNull()?.id ?: store.currentSpaceId
             if (a == "qr") qrPedido++

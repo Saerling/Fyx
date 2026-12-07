@@ -87,6 +87,7 @@ import app.kaze.browser.ui.theme.LocalKaze
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.tinteVisible
 import app.kaze.browser.ui.arista.TintePagina
+import androidx.compose.ui.graphics.luminance
 import app.kaze.browser.ui.arista.brilloDeCarga
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -133,6 +134,15 @@ internal fun BarraArista(
     val carga = animateFloatAsState(if (tab.loading) tab.progress.coerceIn(5, 100) / 100f else 1f, tween(220, easing = CurvaSalida), label = "carga")
     val progress: () -> Float = remember(carga) { { carga.value } }
 
+    // La barra siempre se distingue: Fyx conoce el color de la página y la pone al contrario (oscura sobre páginas
+    // claras, clara sobre oscuras) y casi opaca. Sin color conocido (inicio, ajuste apagado) sigue el tema.
+    val k0 = LocalKaze.current
+    val tinte = TintePagina.color
+    val kBarra = if (tinte == null) k0 else {
+        val oscura = tinte.luminance() > 0.5f
+        app.kaze.browser.ui.theme.kazeColors(oscura).copy(accent = k0.accent, glassOn = k0.glassOn, glassClear = 0.02f, cornerOverride = k0.cornerOverride)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kBarra) {
     Column(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,6 +170,7 @@ internal fun BarraArista(
             else FilaArista(tab, space, tabCount, progress, a, onMenuCorto = { menu = true })
         }
     }
+    }
     if (menu) CompactMenu(tab, tabCount, a) { menu = false }
 }
 
@@ -172,7 +183,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 18f, TintePagina.color)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 24f)
             .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp)
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
@@ -358,7 +369,7 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 14f, TintePagina.color)
+            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f)
                 .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,

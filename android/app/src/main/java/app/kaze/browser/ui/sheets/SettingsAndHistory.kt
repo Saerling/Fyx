@@ -334,6 +334,16 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
             Note("En tableta, Fyx usa más columnas en las pestañas, centra la barra y pide las páginas de escritorio.")
 
 
+            IosSectionHeader("Al abrir Fyx")
+            IosGroup {
+                Choice(
+                    "Mostrar", listOf("ultima", "inicio", "buscar", "pestanas"), s.alAbrir,
+                    { when (it) { "inicio" -> "Página de inicio"; "buscar" -> "Buscador listo"; "pestanas" -> "Vista de pestañas"; else -> "La última pestaña" } },
+                    divider = false,
+                ) { s.alAbrir = it }
+            }
+            Note("Lo que ves al entrar desde el ícono de Fyx. Cuando llegas con un enlace de otra app, siempre se abre ese enlace.")
+
             IosSectionHeader("Página de inicio")
             IosGroup {
                 Toggle("Favoritos", s.startFavorites) { s.startFavorites = it }

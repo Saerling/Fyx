@@ -122,6 +122,8 @@ class Settings(context: Context) {
     var pullToRefresh by pref("pull_to_refresh", true)
     /** Al abrir la vista de pestañas, si hay 8 o más sueltas, se agrupan solas por tema (con Deshacer). */
     var autoOrganize by pref("auto_organize", true)
+    /** Qué hacer al abrir Fyx desde su ícono: "ultima" (seguir donde ibas), "inicio", "buscar" o "pestanas". */
+    var alAbrir by pref("al_abrir", "ultima")
     /** Clave de la API de Gemini (aistudio.google.com) para "Resumir página"; vacía = sin resumen. */
     var geminiKey by pref("gemini_key", "")
 
