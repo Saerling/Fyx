@@ -61,23 +61,12 @@ object Engine {
     )
 
     fun create(context: Context, settings: Settings): GeckoRuntime {
-        val runtime = GeckoRuntime.create(context, runtimeSettings(settings).apply { configFile(context)?.let { configFilePath(it) } }.build())
+        val runtime = GeckoRuntime.create(context, runtimeSettings(settings).build())
         // GeckoView no conserva el factor del Builder al construir: se fija ya con el motor creado.
         applyTextSize(runtime, settings.textSize)
         applyPrefs(settings)
         return runtime
     }
-
-    /**
-     * Preferencias que deben estar desde el arranque del motor (las de [applyPrefs] llegan un poco después):
-     * con el visor de PDF del motor apagado desde el inicio, ningún PDF se abre en él.
-     */
-    private fun configFile(context: Context): String? = runCatching {
-        val f = java.io.File(context.filesDir, "geckoview-config.yaml")
-        val text = "prefs:\n  pdfjs.disabled: true\n"
-        if (!f.exists() || f.readText() != text) f.writeText(text)
-        f.absolutePath
-    }.getOrNull()
 
     /** Separado de [create] para poder probarlo sin un celular. */
     internal fun runtimeSettings(settings: Settings): GeckoRuntimeSettings.Builder {
