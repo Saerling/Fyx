@@ -73,7 +73,31 @@ object AppLinks {
         if (t.intent != null && start(context, t.intent)) return Result.Opened
         if (t.fallbackUrl != null) return Result.Web(t.fallbackUrl)
         if (t.market != null && start(context, t.market)) return Result.Opened
+        // Sin app: si el enlace esconde una dirección web (googlechrome://, x-safari-https://, ?url=…), se abre esa.
+        webInside(uri)?.let { return Result.Web(it) }
         return Result.None
+    }
+
+    /**
+     * La dirección web metida dentro de un enlace a otra app. Hay sitios (aerolíneas, bancos) que en Android
+     * mandan el PDF o la página "a Chrome" con googlechrome:// o x-safari-https://, o con un parámetro ?url=.
+     */
+    fun webInside(uri: String): String? {
+        val scheme = scheme(uri)
+        val rest = uri.substringAfter(':').removePrefix("//")
+        when (scheme) {
+            "googlechrome", "x-safari-http" -> if (!rest.startsWith("navigate")) return "http://$rest".takeIf(Urls::isWeb)
+            "googlechromes", "x-safari-https" -> return "https://$rest".takeIf(Urls::isWeb)
+        }
+        if (scheme in DENY || scheme == "http" || scheme == "https") return null
+        val u = runCatching { Uri.parse(uri) }.getOrNull() ?: return null
+        val params = runCatching { if (u.isHierarchical) u.queryParameterNames else emptySet() }.getOrDefault(emptySet())
+        for (name in listOf("url", "link", "uri", "u", "href", "target", "fallback", "fallback_url")) {
+            val key = params.firstOrNull { it.equals(name, ignoreCase = true) } ?: continue
+            val v = u.getQueryParameter(key)?.trim() ?: continue
+            if (Urls.isWeb(v)) return v
+        }
+        return null
     }
 
     // ── Páginas web que tienen su app (YouTube, Instagram, Maps, Spotify…) ──────────────

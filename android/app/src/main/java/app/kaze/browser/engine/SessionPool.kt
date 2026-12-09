@@ -596,9 +596,12 @@ class SessionPool(
             when (val r = externalOpener?.invoke(request.uri) ?: AppLinks.Result.None) {
                 AppLinks.Result.Opened -> closeIfEmptyPopup(tab)
                 // La app no está instalada, pero el enlace trae una dirección web de respaldo: se abre esa.
-                is AppLinks.Result.Web -> main.post { sessions[tab.id]?.loadUri(r.url) }
+                is AppLinks.Result.Web ->
+                    if (r.url == tab.url) ui.show("Esta página intenta abrirse en otro navegador (como Chrome)")
+                    else main.post { sessions[tab.id]?.loadUri(r.url) }
                 AppLinks.Result.None -> {
-                    ui.show(if (scheme == "intent") "No tienes instalada la app que abre este enlace" else "No hay una app para abrir este enlace")
+                    Log.w(TAG, "Sin app para ${request.uri.take(200)}")
+                    ui.show(if (scheme == "intent") "No tienes instalada la app que abre este enlace" else "No hay una app para abrir este enlace ($scheme:)")
                     closeIfEmptyPopup(tab)
                 }
             }

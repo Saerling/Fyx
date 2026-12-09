@@ -111,7 +111,7 @@ class CustomTabActivity : ComponentActivity() {
                 if (AppLinks.scheme(request.uri) in WEB_SCHEMES) return null
                 when (val r = AppLinks.open(this@CustomTabActivity, request.uri)) {
                     is AppLinks.Result.Web -> window.decorView.post { session.loadUri(r.url) }
-                    AppLinks.Result.None -> toast("No hay una app para abrir este enlace")
+                    AppLinks.Result.None -> toast("No hay una app para abrir este enlace (${AppLinks.scheme(request.uri)}:)")
                     AppLinks.Result.Opened -> Unit
                 }
                 return GeckoResult.fromValue(AllowOrDeny.DENY)

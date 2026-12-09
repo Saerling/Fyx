@@ -88,4 +88,13 @@ class AppLinksTest {
         assertFalse(AppLinks.siteOf("google.com") == AppLinks.siteOf("youtube.com"))
         assertEquals("", AppLinks.siteOf(null))
     }
+
+    @Test fun webDentroDeEnlacesAOtroNavegador() {
+        assertEquals("https://latam.com/x.pdf", AppLinks.webInside("googlechromes://latam.com/x.pdf"))
+        assertEquals("http://a.com/b", AppLinks.webInside("googlechrome://a.com/b"))
+        assertEquals("https://a.com/p?q=1", AppLinks.webInside("googlechrome://navigate?url=https%3A%2F%2Fa.com%2Fp%3Fq%3D1"))
+        assertEquals("https://a.com/b", AppLinks.webInside("x-safari-https://a.com/b"))
+        assertNull(AppLinks.webInside("tel:123"))
+        assertNull(AppLinks.webInside("javascript:alert(1)"))
+    }
 }
