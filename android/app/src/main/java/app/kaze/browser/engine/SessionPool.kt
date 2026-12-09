@@ -589,7 +589,9 @@ class SessionPool(
                 }
                 return null
             }
-            if (scheme in WEB_SCHEMES) return null
+            // window.open() sin dirección (o con una vacía): la página va a escribir en esa ventana o mandarle
+            // un PDF/archivo después (así descarga LATAM la tarjeta de embarque). No es un enlace a otra app.
+            if (request.uri.isBlank() || scheme.isBlank() || scheme in WEB_SCHEMES) return null
             // Otra app (teléfono, correo, WhatsApp, tienda…). Solo desde la pestaña que se está viendo:
             // una pestaña en segundo plano no puede lanzar apps por su cuenta.
             if (tab.id != visibleTabId && tab.id !in popups) return GeckoResult.fromValue(AllowOrDeny.DENY)

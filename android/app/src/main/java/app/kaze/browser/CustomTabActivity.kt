@@ -108,7 +108,7 @@ class CustomTabActivity : ComponentActivity() {
 
             // Enlaces a otras apps (tel:, mailto:, whatsapp:, intent:, market:…), igual que en las pestañas normales.
             override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
-                if (AppLinks.scheme(request.uri) in WEB_SCHEMES) return null
+                if (request.uri.isBlank() || AppLinks.scheme(request.uri).isBlank() || AppLinks.scheme(request.uri) in WEB_SCHEMES) return null
                 when (val r = AppLinks.open(this@CustomTabActivity, request.uri)) {
                     is AppLinks.Result.Web -> window.decorView.post { session.loadUri(r.url) }
                     AppLinks.Result.None -> toast("No hay una app para abrir este enlace (${AppLinks.scheme(request.uri)}:)")
