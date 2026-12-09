@@ -30,6 +30,8 @@ object Engine {
     private val PREFS = linkedMapOf<String, Any>(
         // HTTPS primero: intenta siempre la versión segura y solo baja a HTTP si la web no la tiene (como Firefox).
         "dom.security.https_first" to true,
+        // Los PDF no los abre el visor del motor: se guardan y se ven en el visor propio de Fyx.
+        "pdfjs.disabled" to true,
         // En pestañas privadas, solo HTTPS (avisa antes de abrir una web sin cifrar).
         "dom.security.https_only_mode_pbm" to true,
         // Páginas completas guardadas en RAM para el botón "atrás" (por defecto hasta 8).
@@ -59,12 +61,23 @@ object Engine {
     )
 
     fun create(context: Context, settings: Settings): GeckoRuntime {
-        val runtime = GeckoRuntime.create(context, runtimeSettings(settings).build())
+        val runtime = GeckoRuntime.create(context, runtimeSettings(settings).apply { configFile(context)?.let { configFilePath(it) } }.build())
         // GeckoView no conserva el factor del Builder al construir: se fija ya con el motor creado.
         applyTextSize(runtime, settings.textSize)
         applyPrefs(settings)
         return runtime
     }
+
+    /**
+     * Preferencias que deben estar desde el arranque del motor (las de [applyPrefs] llegan un poco después):
+     * con el visor de PDF del motor apagado desde el inicio, ningún PDF se abre en él.
+     */
+    private fun configFile(context: Context): String? = runCatching {
+        val f = java.io.File(context.filesDir, "geckoview-config.yaml")
+        val text = "prefs:\n  pdfjs.disabled: true\n"
+        if (!f.exists() || f.readText() != text) f.writeText(text)
+        f.absolutePath
+    }.getOrNull()
 
     /** Separado de [create] para poder probarlo sin un celular. */
     internal fun runtimeSettings(settings: Settings): GeckoRuntimeSettings.Builder {

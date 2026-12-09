@@ -9,6 +9,7 @@ import app.kaze.browser.ui.screens.CardZoom
 import app.kaze.browser.ui.sheets.SummarySheet
 import app.kaze.browser.ui.sheets.LockScreen
 import app.kaze.browser.ui.sheets.GlanceSheet
+import app.kaze.browser.ui.sheets.PdfViewer
 import app.kaze.browser.engine.GlanceRequest
 import app.kaze.browser.engine.AppLock
 import app.kaze.browser.ui.arista.AperturaArista
@@ -1211,6 +1212,9 @@ class MainActivity : ComponentActivity() {
                     open(store.newTab(url, spaceId = g.from.spaceId, private = g.from.isPrivate, after = g.from))
                 }
             }
+
+            // Visor de PDF propio: encima de todo, a pantalla completa.
+            ui.pdf?.let { d -> PdfViewer(d, onDismiss = { ui.pdf = null }) }
 
             // ── Diálogos de la página ──
             ui.prompt?.let { p -> PromptHost(p, onDone = { ui.prompt = null }, onFile = filePicker::open) }

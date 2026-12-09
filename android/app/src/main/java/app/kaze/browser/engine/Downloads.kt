@@ -167,7 +167,11 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
         io.execute {
             val item = runCatching { write(body, name, mime, total, url, private, referrer) }.getOrNull()
             main.post {
-                if (item != null && item.state == DownloadItem.State.DONE) ui.show("Descargado: $name", "Abrir", onAction = { open(item) })
+                if (item != null && item.state == DownloadItem.State.DONE && isPdf(item) && item.uri != null) {
+                    // Un PDF se ve al momento en el visor de Fyx (como en Safari); igual queda en Descargas.
+                    ui.pdf = PdfDoc(item.uri!!, item.name)
+                    ui.show("Guardado en Descargas")
+                } else if (item != null && item.state == DownloadItem.State.DONE) ui.show("Descargado: $name", "Abrir", onAction = { open(item) })
                 else if (url != null) ui.show("No se pudo descargar $name", "Reintentar", onAction = { items.firstOrNull { it.url == url && it.state == DownloadItem.State.FAILED }?.let(::retry) })
                 else ui.show("No se pudo descargar $name")
             }
@@ -263,6 +267,7 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
     /** Abre una descarga terminada con la app que corresponda. */
     fun open(d: DownloadItem): Boolean {
         val uri = d.uri ?: run { ui.show("El archivo ya no está disponible"); return false }
+        if (isPdf(d)) { ui.pdf = PdfDoc(uri, d.name); return true }
         val ok = runCatching {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), d.mime)
@@ -272,4 +277,6 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
         if (!ok) ui.show("No tienes una app para abrir este tipo de archivo. Está guardado en Descargas.")
         return ok
     }
+
+    private fun isPdf(d: DownloadItem) = d.mime.equals("application/pdf", true) || d.name.endsWith(".pdf", true)
 }

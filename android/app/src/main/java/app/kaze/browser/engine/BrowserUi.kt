@@ -50,6 +50,9 @@ class ContextMenuRequest(val tab: Tab, val element: ContextElement)
 /** Vista rápida (Glance de Fir): la página de un enlace, en vivo en una hoja, sin abrir pestaña. */
 class GlanceRequest(val from: Tab, val url: String)
 
+/** Un PDF ya guardado en Descargas, para el visor propio de Fyx. */
+data class PdfDoc(val uri: String, val name: String)
+
 /**
  * Estado de la UI que nace en Gecko: diálogos, menú contextual, pantalla completa, avisos.
  * Vive aparte de las pantallas para que sobreviva a rotaciones y cambios de tema.
@@ -59,6 +62,7 @@ class BrowserUi {
     var permission by mutableStateOf<PermissionAsk?>(null)
     var contextMenu by mutableStateOf<ContextMenuRequest?>(null)
     var glance by mutableStateOf<GlanceRequest?>(null)
+    var pdf by mutableStateOf<PdfDoc?>(null)
     /** Pestaña cuyo resumen con IA se está mostrando. */
     var summary by mutableStateOf<Tab?>(null)
     var fullscreen by mutableStateOf(false)
