@@ -379,7 +379,9 @@ internal fun addressLabel(tab: Tab): String {
     val app = LocalApp.current
     val engine = app.settings.searchEngine
     return remember(tab.url, engine) {
-        if (tab.isStart) "" else Urls.searchTermsOf(tab.url, engine) ?: Urls.displayHost(tab.url)
+        if (tab.isStart) ""
+        else if (Urls.isDocument(tab.url)) (if (tab.url.startsWith("blob:", true)) "Documento · " else "PDF · ") + Urls.displayHost(tab.url)
+        else Urls.searchTermsOf(tab.url, engine) ?: Urls.displayHost(tab.url)
     }
 }
 

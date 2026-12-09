@@ -92,6 +92,11 @@ object Engine {
         val builder = GeckoRuntimeSettings.Builder()
             .contentBlocking(blocking)
             .javaScriptEnabled(settings.javascript)
+            // Idioma del teléfono para lo que dibuja el motor (visor de PDF, avisos, formularios): "Descargar", no "Download".
+            .locales(
+                android.os.LocaleList.getDefault().let { l -> Array(l.size()) { l[it].toLanguageTag() } }
+                    .let { if (it.any { t -> t.startsWith("es") }) it + "es-ES" else it },
+            )
             // Solo HTTPS (como Fir y Firefox): una página sin cifrar muestra un aviso antes de abrirse.
             .allowInsecureConnections(if (settings.httpsOnly) GeckoRuntimeSettings.HTTPS_ONLY else GeckoRuntimeSettings.ALLOW_ALL)
             .preferredColorScheme(

@@ -60,9 +60,16 @@ object Urls {
     fun displayHost(url: String): String {
         if (url == START) return ""
         if (url.startsWith("about:")) return url
+        // Un archivo que hizo la página (PDF, imagen): se muestra el sitio que lo creó, no "blob:https://…/a6f3…".
+        if (url.startsWith("blob:", true)) return displayHost(url.substring(5))
+        if (url.startsWith("data:", true)) return "Archivo"
         val host = host(url) ?: return url.removePrefix("https://").removePrefix("http://").trimEnd('/')
         return host.removePrefix("www.")
     }
+
+    /** ¿Es un documento (PDF) o un archivo creado por la página en vez de una página web? */
+    fun isDocument(url: String): Boolean =
+        url.startsWith("blob:", true) || url.substringBefore('?').substringBefore('#').endsWith(".pdf", true)
 
     fun host(url: String): String? = try {
         URI(url).host?.lowercase()
