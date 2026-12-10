@@ -140,6 +140,8 @@ class Tab(
     var trackersBlocked by mutableIntStateOf(0)
 
     val isStart: Boolean get() = url == Urls.START
+    /** Pestaña con el visor de PDF de Fyx (no usa el motor). */
+    val isPdf: Boolean get() = url.startsWith(Urls.PDF)
 
     val displayTitle: String
         get() = if (isStart) "Página de inicio" else title.ifBlank { Urls.displayHost(url).ifBlank { url } }

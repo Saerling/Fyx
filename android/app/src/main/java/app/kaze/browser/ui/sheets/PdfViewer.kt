@@ -117,6 +117,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.kaze.browser.engine.PdfDoc
@@ -148,7 +149,7 @@ private val Noche = ColorFilter.colorMatrix(
  * página se dibuja solo cuando se ve.
  */
 @Composable
-fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
+fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: (() -> Unit)?, bottomInset: Dp = 0.dp) {
     val context = LocalContext.current
     val app = LocalApp.current
     val k = LocalKaze.current
@@ -223,11 +224,12 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
         }
     }
 
-    BackHandler {
+    // En una pestaña, "atrás" solo cierra la búsqueda o quita el zoom; lo demás lo maneja el navegador.
+    BackHandler(enabled = searching || scale > 1f || onDismiss != null) {
         when {
             searching -> cerrarBusqueda()
             scale > 1f -> { scale = 1f; offset = Offset.Zero }
-            else -> onDismiss()
+            else -> onDismiss?.invoke()
         }
     }
 
@@ -257,7 +259,7 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
                                     scaleX = scale; scaleY = scale
                                     translationX = offset.x; translationY = offset.y
                                 },
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 88.dp, bottom = 104.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 76.dp, bottom = 104.dp + bottomInset),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             items(rend.pageCount) { i ->
@@ -290,11 +292,13 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
 
         // ── Barra de arriba ──
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().then(if (onDismiss != null) Modifier.statusBarsPadding() else Modifier).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassCircle(Icons.Outlined.Close, "Cerrar", size = 42.dp, onClick = { if (searching) cerrarBusqueda() else onDismiss() })
-            Spacer(Modifier.width(8.dp))
+            if (onDismiss != null || searching) {
+                GlassCircle(Icons.Outlined.Close, if (searching) "Cerrar búsqueda" else "Cerrar", size = 42.dp, onClick = { if (searching) cerrarBusqueda() else onDismiss?.invoke() })
+                Spacer(Modifier.width(8.dp))
+            }
             if (searching) {
                 BarraBusqueda(
                     query, { query = it }, onGo = ::buscar,
@@ -363,7 +367,7 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
             if (!list.isScrollInProgress) { delay(2200); visible = false }
         }
         Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp + bottomInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnimatedVisibility(visible && total > 1, enter = fadeIn(), exit = fadeOut()) {
@@ -378,7 +382,7 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: () -> Unit) {
         if (total > 1) {
             GlassCircle(
                 Icons.Outlined.GridView, "Miniaturas", size = 42.dp,
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 16.dp + bottomInset),
             ) { thumbs = true }
         }
     }

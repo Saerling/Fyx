@@ -121,12 +121,12 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
         start(body, name, mime, total, url, private, referrer)
     }
 
-    /** Copia temporal de un PDF (en la caché de Fyx) para verlo sin descargarlo. Se guardan solo las 6 últimas. */
+    /** Copia temporal de un PDF (en la caché de Fyx) para verlo sin descargarlo. Se guardan solo las 20 últimas. */
     private fun preview(body: InputStream, name: String, url: String?, private: Boolean, referrer: String?) {
         io.execute {
             val doc = runCatching {
                 val dir = File(context.cacheDir, "pdf").apply { mkdirs() }
-                dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(5)?.forEach { it.delete() }
+                dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(19)?.forEach { it.delete() }
                 val file = File(dir, "${System.currentTimeMillis()}.pdf")
                 body.use { src -> file.outputStream().use { src.copyTo(it) } }
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".archivos", file)

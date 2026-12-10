@@ -11,6 +11,8 @@ object Urls {
     const val BLANK = "about:blank"
     /** Página de inicio de Kaze: se dibuja en Compose, sin cargar el motor (no gasta RAM de Gecko). */
     const val START = "kaze:inicio"
+    /** Pestañas con el visor de PDF: kaze:pdf?u=…&n=… (ver PdfDoc). */
+    const val PDF = "kaze:pdf?"
 
     private val SCHEMES = listOf(
         "http://", "https://", "about:", "file://", "data:", "view-source:", "moz-extension://", "resource://",
@@ -60,6 +62,10 @@ object Urls {
     fun displayHost(url: String): String {
         if (url == START) return ""
         if (url.startsWith("about:")) return url
+        if (url.startsWith(PDF)) {
+            val src = url.substringAfter("&src=", "").substringBefore('&')
+            return if (src.isEmpty()) "PDF" else displayHost(java.net.URLDecoder.decode(src, "UTF-8"))
+        }
         // Un archivo que hizo la página (PDF, imagen): se muestra el sitio que lo creó, no "blob:https://…/a6f3…".
         if (url.startsWith("blob:", true)) return displayHost(url.substring(5))
         if (url.startsWith("data:", true)) return "Archivo"

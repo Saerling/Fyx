@@ -59,7 +59,31 @@ data class PdfDoc(
     val url: String? = null,
     val private: Boolean = false,
     val referrer: String? = null,
-)
+) {
+    /** Dirección interna de la pestaña que muestra este PDF (kaze:pdf?u=…&n=…). */
+    fun toUrl(): String {
+        fun e(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+        return buildString {
+            append(PREFIX).append("u=").append(e(uri)).append("&n=").append(e(name)).append("&s=").append(if (saved) 1 else 0)
+            url?.let { append("&src=").append(e(it)) }
+            referrer?.let { append("&r=").append(e(it)) }
+        }
+    }
+
+    companion object {
+        const val PREFIX = "kaze:pdf?"
+
+        fun from(url: String, private: Boolean = false): PdfDoc? {
+            if (!url.startsWith(PREFIX)) return null
+            val q = url.removePrefix(PREFIX).split('&').mapNotNull {
+                val k = it.substringBefore('=', "")
+                if (k.isEmpty()) null else k to runCatching { java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }.getOrDefault("")
+            }.toMap()
+            val uri = q["u"]?.takeIf { it.isNotEmpty() } ?: return null
+            return PdfDoc(uri, q["n"].orEmpty().ifEmpty { "documento.pdf" }, q["s"] == "1", q["src"], private, q["r"])
+        }
+    }
+}
 
 /**
  * Estado de la UI que nace en Gecko: diálogos, menú contextual, pantalla completa, avisos.

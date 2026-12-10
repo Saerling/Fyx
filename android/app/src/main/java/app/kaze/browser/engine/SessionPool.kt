@@ -151,6 +151,7 @@ class SessionPool(
             )
             state != null -> s.restoreState(state)
             tab.isStart -> Unit // la página de inicio la dibuja Kaze; el motor espera a que se navegue
+            tab.isPdf -> Unit // el visor de PDF lo dibuja Fyx; si se navega desde ahí, el motor toma la pestaña
             else -> s.loadUri(tab.url)
         }
         sessions[tab.id] = s
@@ -163,7 +164,7 @@ class SessionPool(
         val prev = visibleTabId
         if (prev != null && prev != tab.id) sessions[prev]?.let { it.setActive(false); it.setPriorityHint(GeckoSession.PRIORITY_DEFAULT) }
         // Despierta ahora, a la vista: hasta que pinte, la pantalla muestra su última imagen (no un hueco en blanco).
-        if (sessions[tab.id] == null && !tab.isStart) tab.pintada = false
+        if (sessions[tab.id] == null && !tab.isStart && !tab.isPdf) tab.pintada = false
         val s = ensure(tab)
         s.setActive(true)
         // La pestaña en pantalla es la última que Android debe cerrar si falta memoria (como en Firefox).

@@ -10,6 +10,7 @@ import app.kaze.browser.ui.sheets.SummarySheet
 import app.kaze.browser.ui.sheets.LockScreen
 import app.kaze.browser.ui.sheets.GlanceSheet
 import app.kaze.browser.ui.sheets.PdfViewer
+import app.kaze.browser.engine.PdfDoc
 import app.kaze.browser.engine.GlanceRequest
 import app.kaze.browser.engine.AppLock
 import app.kaze.browser.ui.arista.AperturaArista
@@ -594,9 +595,9 @@ class MainActivity : ComponentActivity() {
         }
 
         // Mostrar la pestaña seleccionada en el GeckoView (o pausar todo en la vista de pestañas).
-        LaunchedEffect(store.selectedTabId, store.selectionNonce, showTabs, tab?.isStart) {
+        LaunchedEffect(store.selectedTabId, store.selectionNonce, showTabs, tab?.isStart, tab?.isPdf) {
             val t = store.selectedTab
-            if (!showTabs && t != null && !t.isStart) {
+            if (!showTabs && t != null && !t.isStart && !t.isPdf) {
                 val s: GeckoSession = app.pool.show(t)
                 if (geckoView.session !== s) {
                     if (geckoView.session != null) geckoView.releaseSession()
@@ -656,7 +657,7 @@ class MainActivity : ComponentActivity() {
 
         val actions = tab?.let { t ->
             ChromeActions(
-                onAddress = { search = SearchTarget.Navigate(t, if (t.isStart || t.url.startsWith("about:")) "" else t.url) },
+                onAddress = { search = SearchTarget.Navigate(t, if (t.isStart || t.isPdf || t.url.startsWith("about:")) "" else t.url) },
                 onReload = { app.pool.sessionOf(t.id)?.reload() },
                 onStop = { app.pool.sessionOf(t.id)?.stop() },
                 onAa = { aaMenu = true },
@@ -871,7 +872,7 @@ class MainActivity : ComponentActivity() {
                         t.pintada = true
                     }
                     androidx.compose.animation.AnimatedVisibility(
-                        !t.pintada && imagen != null && !t.isStart && !showTabs,
+                        !t.pintada && imagen != null && !t.isStart && !t.isPdf && !showTabs,
                         enter = androidx.compose.animation.EnterTransition.None,
                         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(240)),
                     ) {
@@ -898,6 +899,14 @@ class MainActivity : ComponentActivity() {
                         onFavoriteMenu = { tabMenu = it },
                         onPrivacyReport = { privacy = true },
                     )
+                }
+
+                // Pestaña de PDF: el visor de Fyx ocupa el lugar de la página.
+                if (tab != null && tab.isPdf && !showTabs) {
+                    val doc = remember(tab.url) { PdfDoc.from(tab.url, tab.isPrivate) }
+                    if (doc != null) Box(Modifier.fillMaxSize().then(areaPagina)) {
+                        PdfViewer(doc, onChange = { store.onUrl(tab, it.toUrl()) }, onDismiss = null, bottomInset = if (barCompact) 96.dp else 0.dp)
+                    }
                 }
 
                 if (showBar && tab != null && actions != null) {
@@ -1215,8 +1224,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Visor de PDF propio: encima de todo, a pantalla completa.
-            ui.pdf?.let { d -> PdfViewer(d, onChange = { ui.pdf = it }, onDismiss = { ui.pdf = null }) }
+            // Un PDF nuevo se abre en su propia pestaña, junto a la página de la que vino.
+            LaunchedEffect(ui.pdf) {
+                val d = ui.pdf ?: return@LaunchedEffect
+                ui.pdf = null
+                val from = store.selectedTab
+                val t = store.newTab(d.toUrl(), private = d.private || from?.isPrivate == true, after = from)
+                store.onTitle(t, d.name.removeSuffix(".pdf").removeSuffix(".PDF"))
+                open(t)
+            }
 
             // ── Diálogos de la página ──
             ui.prompt?.let { p -> PromptHost(p, onDone = { ui.prompt = null }, onFile = filePicker::open) }
