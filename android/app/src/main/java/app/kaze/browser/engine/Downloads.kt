@@ -113,7 +113,41 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
         val name = DownloadNames.guess(response.uri, header(response, "Content-Disposition"), mime, ::extensionOf)
         val total = header(response, "Content-Length")?.toLongOrNull() ?: -1
         val url = response.uri.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
+        // Un PDF que abre la página se ve al momento, sin guardarse; el visor tiene el botón "Descargar".
+        if (!requested && (mime.equals("application/pdf", true) || name.endsWith(".pdf", true))) {
+            preview(body, name, url, private, referrer)
+            return
+        }
         start(body, name, mime, total, url, private, referrer)
+    }
+
+    /** Copia temporal de un PDF (en la caché de Fyx) para verlo sin descargarlo. Se guardan solo las 6 últimas. */
+    private fun preview(body: InputStream, name: String, url: String?, private: Boolean, referrer: String?) {
+        io.execute {
+            val doc = runCatching {
+                val dir = File(context.cacheDir, "pdf").apply { mkdirs() }
+                dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(5)?.forEach { it.delete() }
+                val file = File(dir, "${System.currentTimeMillis()}.pdf")
+                body.use { src -> file.outputStream().use { src.copyTo(it) } }
+                val uri = FileProvider.getUriForFile(context, context.packageName + ".archivos", file)
+                PdfDoc(uri.toString(), name, saved = false, url = url, private = private, referrer = referrer)
+            }.getOrNull()
+            main.post { if (doc != null) ui.pdf = doc else ui.show("No se pudo abrir el PDF") }
+        }
+    }
+
+    /** "Descargar" desde el visor: copia el PDF que se está viendo a Descargas. */
+    fun keep(doc: PdfDoc, onDone: (PdfDoc) -> Unit) {
+        io.execute {
+            val item = runCatching {
+                val input = context.contentResolver.openInputStream(Uri.parse(doc.uri)) ?: error("sin archivo")
+                write(input, doc.name, "application/pdf", -1, doc.url, doc.private, doc.referrer)
+            }.getOrNull()
+            main.post {
+                if (item != null) { onDone(doc.copy(saved = true)); ui.show("Guardado en Descargas") }
+                else ui.show("No se pudo guardar el PDF")
+            }
+        }
     }
 
     /** Descarga [url] por petición del usuario (menú de un enlace o imagen, o reintento). */

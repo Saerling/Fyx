@@ -3,4 +3,6 @@
 <paths>
     <external-files-path name="descargas" path="Download/" />
     <files-path name="descargas_internas" path="descargas/" />
+    <!-- PDF que se están viendo sin descargar (copias temporales). -->
+    <cache-path name="vistas" path="pdf/" />
 </paths>

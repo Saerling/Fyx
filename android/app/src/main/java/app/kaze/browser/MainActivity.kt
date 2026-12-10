@@ -556,7 +556,9 @@ class MainActivity : ComponentActivity() {
             app.pool.close(t)
             app.thumbnails.delete(t.id)
             store.close(t)
-            if (next != null) open(next) else if (store.selectedTab == null) showTabs = true
+            // Cerrar no te lleva a otra pestaña: te quedas en la vista de pestañas (o vas a ella si cerraste la que veías).
+            if (wasSelected) { next?.let(store::select); showTabs = true }
+            else if (store.selectedTab == null) showTabs = true
             // Píldora para deshacer el cierre.
             ui.show(if (zenId != null) "Pestaña cerrada (también se quitará de Zen)" else "Pestaña cerrada", "Deshacer", onAction = {
                 store.recentlyClosed.removeAll { it.first == url }
@@ -1214,7 +1216,7 @@ class MainActivity : ComponentActivity() {
             }
 
             // Visor de PDF propio: encima de todo, a pantalla completa.
-            ui.pdf?.let { d -> PdfViewer(d, onDismiss = { ui.pdf = null }) }
+            ui.pdf?.let { d -> PdfViewer(d, onChange = { ui.pdf = it }, onDismiss = { ui.pdf = null }) }
 
             // ── Diálogos de la página ──
             ui.prompt?.let { p -> PromptHost(p, onDone = { ui.prompt = null }, onFile = filePicker::open) }

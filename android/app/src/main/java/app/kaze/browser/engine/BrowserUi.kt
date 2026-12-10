@@ -51,7 +51,15 @@ class ContextMenuRequest(val tab: Tab, val element: ContextElement)
 class GlanceRequest(val from: Tab, val url: String)
 
 /** Un PDF ya guardado en Descargas, para el visor propio de Fyx. */
-data class PdfDoc(val uri: String, val name: String)
+data class PdfDoc(
+    val uri: String,
+    val name: String,
+    /** Ya está en Descargas; si no, solo se está viendo (copia temporal) y el visor ofrece "Descargar". */
+    val saved: Boolean = true,
+    val url: String? = null,
+    val private: Boolean = false,
+    val referrer: String? = null,
+)
 
 /**
  * Estado de la UI que nace en Gecko: diálogos, menú contextual, pantalla completa, avisos.
