@@ -4,6 +4,7 @@
 
 package app.kaze.browser.ui.screens
 
+import app.kaze.browser.ui.sheets.ClipboardBridge
 import app.kaze.browser.ui.theme.SystemRed
 import app.kaze.browser.ui.theme.SystemRedDark
 import androidx.compose.ui.draw.shadow
@@ -1176,7 +1177,7 @@ private fun FolderMenu(
         },
         onRename = onRename,
         onCopyLinks = if (links.isEmpty()) null else ({
-            app.kaze.browser.ui.sheets.ClipboardBridge.copy?.invoke(links.joinToString("\n") { it.url })
+            ClipboardBridge.copy?.invoke(links.joinToString("\n") { it.url })
             app.ui.show("${links.size} enlaces copiados")
         }),
         onShare = if (links.isEmpty()) null else ({
