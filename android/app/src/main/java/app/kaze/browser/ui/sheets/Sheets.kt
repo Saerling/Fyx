@@ -939,7 +939,7 @@ fun ContextMenuSheet(
         )
         IosGroup {
             if (link != null) {
-                if (onGlance != null && link.startsWith("http")) IosRow("Vista rápida", Icons.Outlined.Visibility) { onDismiss(); onGlance(link) }
+                if (onGlance != null && link.startsWith("http")) IosRow("Vista previa", Icons.Outlined.Visibility) { onDismiss(); onGlance(link) }
                 IosRow("Abrir en pestaña nueva", Icons.AutoMirrored.Outlined.OpenInNew) { onOpenNew(link, true); onDismiss() }
                 IosRow("Abrir en segundo plano", Icons.Outlined.Add) { onOpenNew(link, false); onDismiss() }
                 IosRow("Abrir en pestaña privada", Icons.Outlined.VisibilityOff) { onOpenNew("private:$link", true); onDismiss() }

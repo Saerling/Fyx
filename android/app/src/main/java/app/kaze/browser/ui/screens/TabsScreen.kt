@@ -4,6 +4,16 @@
 
 package app.kaze.browser.ui.screens
 
+import app.kaze.browser.ui.theme.SystemRed
+import app.kaze.browser.ui.theme.SystemRedDark
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusRequester
+import app.kaze.browser.ui.arista.AccionRedonda
+import androidx.compose.material.icons.outlined.FolderOff
+import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import app.kaze.browser.fx.*
 import androidx.compose.ui.platform.testTag
 import app.kaze.browser.data.Topics
@@ -468,6 +478,7 @@ fun TabsScreen(
                         FolderCard(
                             name, store.folderTabs(sp.id, name), list = mode == "list", highlight = hoverKey == key && mergeReady,
                             modifier = Modifier.onGloballyPositioned { folderCenters[name] = it.boundsInRoot().center },
+                            spaceId = sp.id, onOpenTab = onOpen, onCloseTab = onClose,
                             onPin = { pinGroup(store, app, sp.id, name) },
                             onUngroup = { store.ungroup(sp.id, name) },
                         ) { openFolder = name }
@@ -607,6 +618,8 @@ fun TabsScreen(
                 onUngroup = { store.ungroup(space.id, shown); openFolder = null },
                 onPin = { openFolder = null; pinGroup(store, app, space.id, shown) },
                 onDismiss = { openFolder = null },
+                spaceId = space.id,
+                onTabMenu = onTabMenu,
                 panel = Modifier.graphicsLayer {
                     val q = p.coerceIn(0f, 1.2f)
                     val s = 0.3f + 0.7f * q
@@ -637,21 +650,43 @@ private fun unpinGroup(store: app.kaze.browser.data.Store, app: app.kaze.browser
 internal fun GroupMenu(
     expanded: Boolean, pinned: Boolean, onDismiss: () -> Unit, onPinToggle: () -> Unit, onUngroup: () -> Unit,
     foldLabel: String? = null, onFold: () -> Unit = {},
+    title: String? = null,
+    onNewTab: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
+    onCopyLinks: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    onBookmarkAll: (() -> Unit)? = null,
+    onCloseAll: (() -> Unit)? = null,
 ) {
     val k = LocalKaze.current
-    androidx.compose.material3.DropdownMenu(expanded, onDismiss) {
-        if (foldLabel != null) androidx.compose.material3.DropdownMenuItem(
-            text = { Text(foldLabel) }, onClick = { onDismiss(); onFold() },
-            leadingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, null, tint = k.ink70) },
-        )
+    @Composable
+    fun item(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector, color: Color = k.ink, accion: () -> Unit) =
         androidx.compose.material3.DropdownMenuItem(
-            text = { Text(if (pinned) "Desfijar grupo" else "Fijar grupo") }, onClick = { onDismiss(); onPinToggle() },
-            leadingIcon = { Icon(Icons.Outlined.PushPin, null, tint = k.ink70) },
+            text = { Text(texto, color = color) }, onClick = { onDismiss(); accion() },
+            leadingIcon = { Icon(icono, null, tint = if (color == k.ink) k.ink70 else color) },
         )
-        androidx.compose.material3.DropdownMenuItem(
-            text = { Text("Desagrupar") }, onClick = { onDismiss(); onUngroup() },
-            leadingIcon = { Icon(Icons.Outlined.Folder, null, tint = k.ink70) },
+    androidx.compose.material3.DropdownMenu(
+        expanded, onDismiss,
+        shape = RoundedCornerShape(18.dp), containerColor = k.paper,
+    ) {
+        if (title != null) Text(
+            title, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 240.dp),
         )
+        if (foldLabel != null) item(foldLabel, Icons.Outlined.KeyboardArrowDown, accion = onFold)
+        onNewTab?.let { item("Nueva pestaña en el grupo", Icons.Outlined.Add, accion = it) }
+        onRename?.let { item("Renombrar", Icons.Outlined.DriveFileRenameOutline, accion = it) }
+        if (onCopyLinks != null || onShare != null || onBookmarkAll != null) androidx.compose.material3.HorizontalDivider(color = k.separator)
+        onCopyLinks?.let { item("Copiar enlaces", Icons.Outlined.ContentCopy, accion = it) }
+        onShare?.let { item("Compartir grupo", Icons.Outlined.Share, accion = it) }
+        onBookmarkAll?.let { item("Guardar todas en marcadores", Icons.Outlined.BookmarkAdd, accion = it) }
+        androidx.compose.material3.HorizontalDivider(color = k.separator)
+        item(if (pinned) "Desfijar grupo" else "Fijar grupo", Icons.Outlined.PushPin, accion = onPinToggle)
+        item("Desagrupar", Icons.Outlined.FolderOff, accion = onUngroup)
+        onCloseAll?.let {
+            androidx.compose.material3.HorizontalDivider(color = k.separator)
+            item("Cerrar todas las pestañas", Icons.Outlined.Close, if (k.isDark) SystemRedDark else SystemRed, it)
+        }
     }
 }
 
@@ -1116,17 +1151,69 @@ private fun TabRow(tab: Tab, selected: Boolean, onOpen: () -> Unit, onMenu: () -
     }
 }
 
-/** Carpeta en la vista de pestañas: mosaico con las miniaturas de hasta 4 pestañas. */
+/**
+ * Menú completo de una carpeta: nueva pestaña dentro, renombrar, copiar o compartir sus enlaces, guardarlas en
+ * marcadores, fijar el grupo, desagrupar y cerrar todas. Lo usan la tarjeta de la carpeta y la carpeta abierta.
+ */
+@Composable
+private fun FolderMenu(
+    expanded: Boolean, onDismiss: () -> Unit, spaceId: String, name: String, tabs: List<Tab>,
+    onOpenTab: (Tab) -> Unit, onCloseTab: (Tab) -> Unit, onPin: () -> Unit, onUngroup: () -> Unit,
+    onRename: (() -> Unit)? = null,
+) {
+    val app = LocalApp.current
+    val store = app.store
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val links = tabs.filter { !it.isStart && it.url.startsWith("http") }
+    fun texto() = links.joinToString("\n") { "${it.displayTitle}\n${it.url}" }
+    GroupMenu(
+        expanded, pinned = false, onDismiss = onDismiss, onPinToggle = onPin, onUngroup = onUngroup,
+        title = "$name · ${tabs.size} ${if (tabs.size == 1) "pestaña" else "pestañas"}",
+        onNewTab = {
+            val t = store.newTab(Urls.START, spaceId = spaceId, after = tabs.lastOrNull())
+            store.setFolder(listOf(t), name)
+            onOpenTab(t)
+        },
+        onRename = onRename,
+        onCopyLinks = if (links.isEmpty()) null else ({
+            app.kaze.browser.ui.sheets.ClipboardBridge.copy?.invoke(links.joinToString("\n") { it.url })
+            app.ui.show("${links.size} enlaces copiados")
+        }),
+        onShare = if (links.isEmpty()) null else ({
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_SUBJECT, name).putExtra(android.content.Intent.EXTRA_TEXT, texto())
+            runCatching { context.startActivity(android.content.Intent.createChooser(send, "Compartir «$name»")) }
+        }),
+        onBookmarkAll = if (links.isEmpty()) null else ({
+            links.forEach { app.db.addBookmark(it.url, it.displayTitle) }
+            app.ui.show("${links.size} pestañas guardadas en marcadores")
+        }),
+        onCloseAll = {
+            val n = tabs.size
+            tabs.toList().forEach(onCloseTab)
+            app.ui.show("Grupo «$name» cerrado ($n)")
+        },
+    )
+}
+
+/**
+ * Carpeta en la vista de pestañas: sus pestañas apiladas como tarjetas (la de delante con su miniatura y las de
+ * atrás asomando arriba), sobre un fondo suave del color del grupo, y debajo el nombre como el de una pestaña.
+ */
 @Composable
 private fun FolderCard(
     name: String, tabs: List<Tab>, list: Boolean, highlight: Boolean, modifier: Modifier = Modifier,
+    spaceId: String = "", onOpenTab: (Tab) -> Unit = {}, onCloseTab: (Tab) -> Unit = {},
     onPin: () -> Unit = {}, onUngroup: () -> Unit = {}, onOpen: () -> Unit,
 ) {
     val app = LocalApp.current
     val k = LocalKaze.current
     val color = folderColor(name)
-    // Mantener la carpeta abre su menú (Fijar grupo, Desagrupar).
+    // Mantener la carpeta abre su menú.
     var menu by remember { mutableStateOf(false) }
+    val menuView: @Composable () -> Unit = {
+        FolderMenu(menu, { menu = false }, spaceId, name, tabs, onOpenTab, onCloseTab, onPin, onUngroup)
+    }
     if (list) {
         Row(
             modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).card(RoundedCornerShape(14.dp))
@@ -1135,51 +1222,71 @@ private fun FolderCard(
                 .semantics { contentDescription = "Grupo $name, ${tabs.size} pestañas (mantén para ver opciones)" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Folder, null, tint = color, modifier = Modifier.size(22.dp))
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Folder, null, tint = color, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Text(name, style = KazeType.body.copy(fontWeight = FontWeight.SemiBold), color = k.ink, modifier = Modifier.weight(1f), maxLines = 1)
-            Text("${tabs.size}", style = KazeType.footnote, color = k.ink55)
-            GroupMenu(menu, pinned = false, onDismiss = { menu = false }, onPinToggle = onPin, onUngroup = onUngroup)
+            Column(Modifier.weight(1f)) {
+                Text(name, style = KazeType.body.copy(fontWeight = FontWeight.SemiBold), color = k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(tabs.take(3).joinToString(" · ") { Urls.displayHost(it.url).ifBlank { it.displayTitle } }, style = KazeType.footnote, color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.clip(RoundedCornerShape(50)).background(k.ink12).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                Text("${tabs.size}", style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink70)
+            }
+            menuView()
         }
         return
     }
+    val shown = tabs.take(3)
+    val capa = 9.dp
     Column(modifier) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(0.74f).clip(k.cardShape)
-                .background(color.copy(alpha = if (k.isDark) 0.20f else 0.16f))
-                .border(if (highlight) 3.dp else 1.dp, if (highlight) k.accent else color.copy(alpha = 0.35f), k.cardShape)
-                .tap(onOpen, { menu = true }).padding(8.dp)
+            Modifier.fillMaxWidth().aspectRatio(if (app.ui.tablet) 1.3f else 0.74f).clip(k.cardShape)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(color.copy(alpha = if (k.isDark) 0.30f else 0.22f), color.copy(alpha = if (k.isDark) 0.12f else 0.08f))))
+                .border(if (highlight) 3.dp else 0.5.dp, if (highlight) k.accent else color.copy(alpha = 0.30f), k.cardShape)
+                .tap(onOpen, { menu = true })
+                .padding(start = 9.dp, end = 9.dp, bottom = 9.dp, top = 8.dp + capa * (shown.size - 1).coerceAtLeast(0))
                 .semantics { contentDescription = "Grupo $name, ${tabs.size} pestañas (mantén para ver opciones)" },
         ) {
-            GroupMenu(menu, pinned = false, onDismiss = { menu = false }, onPinToggle = onPin, onUngroup = onUngroup)
-            // Cuadrícula 2×2 de miniaturas (o íconos si la pestaña está dormida).
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                tabs.take(4).chunked(2).forEach { row ->
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEach { t ->
-                            val thumb = remember(t.id, app.thumbnails.version.intValue) { app.thumbnails.cached(t.id) }
-                            Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(k.card), contentAlignment = Alignment.Center) {
-                                if (thumb != null && !t.isStart) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
-                                else Favicon(t.url, 22.dp)
-                            }
+            menuView()
+            // De atrás hacia delante: cada capa de atrás es un poco más chica, sube y se oscurece apenas.
+            shown.indices.reversed().forEach { d ->
+                val t = shown[d]
+                val thumb = remember(t.id, app.thumbnails.version.intValue) { app.thumbnails.cached(t.id) }
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            val s = 1f - 0.07f * d
+                            scaleX = s; scaleY = s
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                            translationY = -capa.toPx() * d
                         }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
+                        .shadow(if (d == 0) 6.dp else 2.dp, RoundedCornerShape(14.dp), clip = false)
+                        .clip(RoundedCornerShape(14.dp)).background(k.card)
+                        .border(0.5.dp, k.rim, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (thumb != null && !t.isStart) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                    else if (t.isStart) Icon(Icons.Outlined.Home, null, tint = k.ink35, modifier = Modifier.size(26.dp))
+                    else FaviconTile(t.url, 44.dp, 26.dp)
+                    if (d > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.05f * d)))
                 }
             }
+            // Cuántas más hay detrás de las que se ven.
+            if (tabs.size > shown.size) Box(
+                Modifier.align(Alignment.BottomEnd).padding(7.dp).clip(RoundedCornerShape(50)).background(k.paper.copy(alpha = 0.9f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) { Text("+${tabs.size - shown.size}", style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink70) }
         }
         Spacer(Modifier.height(6.dp))
-        // Etiqueta de color, igual que en la fila de pestañas: se distingue de una pestaña de un vistazo.
-        Row(
-            Modifier.clip(RoundedCornerShape(50)).background(color).padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.Folder, null, tint = Color.White, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(5.dp))
-            Text(name, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("  ${tabs.size}", style = KazeType.footnote, color = Color.White.copy(alpha = 0.8f))
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(color), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Folder, null, tint = Color.White, modifier = Modifier.size(11.dp))
+            }
+            Spacer(Modifier.width(6.dp))
+            Text(name, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text("  ${tabs.size}", style = KazeType.footnote, color = k.ink55)
         }
     }
 }
@@ -1190,56 +1297,84 @@ internal fun folderColor(name: String): Color {
     return Color(palette[(name.hashCode() and 0x7fffffff) % palette.size])
 }
 
-/** Carpeta abierta: nombre editable, sus pestañas y "Desagrupar". */
+/** Carpeta abierta: cabecera con nombre editable y opciones, acciones rápidas y sus pestañas. */
 @Composable
 private fun FolderView(
     name: String, tabs: List<Tab>, selectedId: String?, onOpen: (Tab) -> Unit, onClose: (Tab) -> Unit,
     onRename: (String) -> Unit, onUngroup: () -> Unit, onDismiss: () -> Unit, onPin: () -> Unit = {}, panel: Modifier = Modifier,
+    spaceId: String = "", onTabMenu: (Tab) -> Unit = {},
 ) {
     val k = LocalKaze.current
+    val color = folderColor(name)
     var text by remember(name) { mutableStateOf(name) }
     var menu by remember { mutableStateOf(false) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    fun salir() { if (text != name) onRename(text); onDismiss() }
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-            if (text != name) onRename(text); onDismiss()
-        },
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { salir() },
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(18.dp).fillMaxWidth().heightIn(max = 620.dp)
+            Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 680.dp)
                 .then(panel)
                 .clip(RoundedCornerShape(30.dp)).background(k.paper)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Folder, null, tint = folderColor(name), modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(8.dp))
-                BasicTextField(
-                    value = text, onValueChange = { text = it }, singleLine = true,
-                    textStyle = KazeType.title2.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
-                    keyboardActions = KeyboardActions(onDone = { onRename(text) }),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.weight(1f),
-                )
-                // ⋯: menú del grupo (Fijar grupo, Desagrupar).
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.Folder, null, tint = color, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    BasicTextField(
+                        value = text, onValueChange = { text = it.take(40) }, singleLine = true,
+                        textStyle = KazeType.title2.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
+                        keyboardActions = KeyboardActions(onDone = { onRename(text) }),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    )
+                    Text("${tabs.size} ${if (tabs.size == 1) "pestaña" else "pestañas"} · toca el nombre para cambiarlo", style = KazeType.footnote, color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(6.dp))
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable { menu = true }.semantics { contentDescription = "Opciones del grupo" },
+                    Modifier.size(38.dp).clip(CircleShape).background(k.ink12).clickable { menu = true }.semantics { contentDescription = "Opciones del grupo" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.MoreHoriz, null, tint = k.accent, modifier = Modifier.size(22.dp))
-                    GroupMenu(menu, pinned = false, onDismiss = { menu = false }, onPinToggle = onPin, onUngroup = onUngroup)
+                    Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(20.dp))
+                    FolderMenu(menu, { menu = false }, spaceId, name, tabs, onOpen, onClose, onPin, onUngroup, onRename = { focus.requestFocus() })
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.size(38.dp).clip(CircleShape).background(k.ink12).clickable { salir() }.semantics { contentDescription = "Cerrar carpeta" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Close, null, tint = k.ink, modifier = Modifier.size(20.dp)) }
+            }
+            Spacer(Modifier.height(14.dp))
+            // Acciones rápidas del grupo.
+            val app = LocalApp.current
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AccionRedonda(Icons.Outlined.Add, "Nueva", Modifier.weight(1f)) {
+                    val t = app.store.newTab(Urls.START, spaceId = spaceId, after = tabs.lastOrNull())
+                    app.store.setFolder(listOf(t), name)
+                    onOpen(t)
+                }
+                AccionRedonda(Icons.Outlined.PushPin, "Fijar", Modifier.weight(1f)) { onPin() }
+                AccionRedonda(Icons.Outlined.FolderOff, "Desagrupar", Modifier.weight(1f)) { onUngroup() }
+                AccionRedonda(Icons.Outlined.Close, "Cerrar todas", Modifier.weight(1f), peligro = true) {
+                    tabs.toList().forEach(onClose); onDismiss()
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
             ) {
                 itemsIndexed(tabs, key = { _, t -> t.id }) { i, t ->
                     Box(Modifier.animateItem(fadeInSpec = tween(200), placementSpec = spring(0.85f, 380f, IntOffset.VisibilityThreshold), fadeOutSpec = tween(150)).staggerIn(i, true)) {
-                        TabCard(tab = t, selected = t.id == selectedId, onOpen = { onOpen(t) }, onMenu = {}, onClose = { onClose(t) })
+                        TabCard(tab = t, selected = t.id == selectedId, onOpen = { onOpen(t) }, onMenu = { onTabMenu(t) }, onClose = { onClose(t) })
                     }
                 }
             }

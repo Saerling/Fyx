@@ -113,7 +113,7 @@ class Settings(context: Context) {
     /** Sitios (dominios) con JavaScript apagado, separados por coma. */
     var jsOff by pref("js_off", "")
     /** Mantener presionado un enlace abre la vista rápida (Glance) en vez del menú. */
-    var glanceOnLongPress by pref("glance_long_press", false)
+    var glanceOnLongPress by pref("glance_long_press", true)
     /** Enlaces que tienen app (YouTube, Maps…): "always" la abre directo, "ask" ofrece abrirla, "never" se queda. */
     var openLinksInApps by pref("open_links_in_apps", "always")
     /** La parte de arriba (hora y batería) y el vidrio de la barra toman el color de la página, como Safari. */

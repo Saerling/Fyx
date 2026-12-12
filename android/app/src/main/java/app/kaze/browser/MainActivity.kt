@@ -344,6 +344,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Si Fyx se abrió desde un enlace de otra app, su tarea podía heredar «no mostrar en recientes» de la
+        // actividad puente y desaparecer de las apps abiertas al salir. La tarea de Fyx siempre se muestra.
+        runCatching {
+            (getSystemService(android.app.ActivityManager::class.java))?.appTasks?.forEach { t ->
+                if (t.taskInfo?.baseActivity?.className != CustomTabActivity::class.java.name) t.setExcludeFromRecents(false)
+            }
+        }
         if (::app.isInitialized && !showTabs) app.pool.resumeVisible()
         // Al volver al primer plano se traen los cambios del escritorio (la primera vez la lanza el arranque).
         if (::app.isInitialized && startedOnce) app.tabSync.onForeground()
@@ -1212,16 +1219,24 @@ class MainActivity : ComponentActivity() {
                         req.element.type == org.mozilla.geckoview.GeckoSession.ContentDelegate.ContextElement.TYPE_VIDEO ||
                             req.element.type == org.mozilla.geckoview.GeckoSession.ContentDelegate.ContextElement.TYPE_AUDIO
                     },
-                    onGlance = { ui.glance = GlanceRequest(req.tab, it) },
+                    onGlance = { ui.glance = GlanceRequest(req.tab, it, title = req.element.title ?: req.element.linkText, expanded = true) },
                 )
             }
             ui.summary?.let { t ->
                 SummarySheet(t, onDismiss = { ui.summary = null }) { url -> open(store.newTab(url, after = t)) }
             }
             ui.glance?.let { g ->
-                GlanceSheet(g, onDismiss = { ui.glance = null }) { url: String ->
-                    open(store.newTab(url, spaceId = g.from.spaceId, private = g.from.isPrivate, after = g.from))
-                }
+                GlanceSheet(
+                    g,
+                    onDismiss = { ui.glance = null },
+                    onOpen = { url, foreground ->
+                        val t = store.newTab(url, spaceId = g.from.spaceId, private = g.from.isPrivate, select = foreground, after = g.from)
+                        if (foreground) open(t) else ui.show("Abierta en segundo plano")
+                    },
+                    onOpenPrivate = { url -> open(store.newTab(url, spaceId = g.from.spaceId, private = true, after = g.from)) },
+                    onShare = { share(it) },
+                    onDownload = { url -> app.downloads.fetch(url, private = g.from.isPrivate, referrer = g.from.url.takeIf { it.startsWith("http") }) },
+                )
             }
 
             // Un PDF nuevo se abre en su propia pestaña, junto a la página de la que vino.

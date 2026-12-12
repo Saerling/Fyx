@@ -48,7 +48,7 @@ sealed interface PermissionAsk {
 class ContextMenuRequest(val tab: Tab, val element: ContextElement)
 
 /** Vista rápida (Glance de Fir): la página de un enlace, en vivo en una hoja, sin abrir pestaña. */
-class GlanceRequest(val from: Tab, val url: String)
+class GlanceRequest(val from: Tab, val url: String, val title: String? = null, val expanded: Boolean = false)
 
 /** Un PDF ya guardado en Descargas, para el visor propio de Fyx. */
 data class PdfDoc(

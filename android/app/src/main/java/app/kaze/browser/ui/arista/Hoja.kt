@@ -80,6 +80,9 @@ fun HojaArista(
     forma: Shape,
     barrasClaras: Boolean,
     titulo: String = "Hoja",
+    /** Solo el asa (y lo que vaya en ella) arrastra la hoja: para hojas con una página web dentro, que necesita
+     *  el desplazamiento vertical para sí. */
+    soloAsa: Boolean = false,
     asa: @Composable () -> Unit,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
@@ -202,15 +205,19 @@ fun HojaArista(
                     .background(fondo)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)
-                    .draggable(
+                    .then(if (soloAsa) Modifier else Modifier.draggable(
                         orientation = Orientation.Vertical,
                         state = rememberDraggableState { delta -> arrastrar(delta) },
                         onDragStopped = { velocidad -> soltar(velocidad) },
-                    )
+                    ))
                     .imePadding(),
             ) {
                 Box(
-                    Modifier.fillMaxWidth().semantics {
+                    Modifier.fillMaxWidth().then(if (soloAsa) Modifier.draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { delta -> arrastrar(delta) },
+                        onDragStopped = { velocidad -> soltar(velocidad) },
+                    ) else Modifier).semantics {
                         contentDescription = "Cerrar hoja"
                         onClick { cerrar(); true }
                     },
