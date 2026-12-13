@@ -41,6 +41,12 @@ import app.kaze.browser.data.UiStyle
 import app.kaze.browser.ui.arista.CurvaSalida
 import app.kaze.browser.ui.arista.FormaContinua
 import app.kaze.browser.ui.arista.pulsar
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import androidx.compose.ui.draw.drawWithContent
 
 /*
  * Arista: el lenguaje visual de Fyx.
@@ -271,24 +277,61 @@ fun Modifier.card(shape: Shape = CardShape): Modifier {
  */
 fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Color? = null, opacidadMin: Float = 0f): Modifier {
     val k = LocalKaze.current
+    val haze = LocalGlassHaze.current
+    // Vidrio de verdad: lo de atrás (la web incluida, ver MainActivity) se desenfoca y el relleno puede ser más claro.
+    val real = k.glassOn && haze != null && vidrioRealDisponible()
     val sombra = if (k.isDark) 0.45f else 0.16f
-    val base = k.glassFill()
+    val base = k.glassFill().let { if (real) it.copy(alpha = (it.alpha * 0.72f).coerceIn(0.32f, 0.86f)) else it }
     // Con el color de la página (barra del navegador) el vidrio toma un poco de él, como en Safari.
     val mezcla = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
-    val relleno = if (mezcla.alpha < opacidadMin) mezcla.copy(alpha = opacidadMin) else mezcla
-    val m = this
+    // Sin desenfoque, el texto de la web se leería a través: ahí sí se respeta la opacidad mínima.
+    val relleno = if (!real && mezcla.alpha < opacidadMin) mezcla.copy(alpha = opacidadMin) else mezcla
+    val estilo = remember(k.isDark) {
+        HazeBlurStyle {
+            blurRadius(if (k.isDark) 26.dp else 22.dp)
+            noiseFactor(0.04f)
+        }
+    }
+    var m = this
         .shadow((elevation * 0.9f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.6f), spotColor = Color.Black.copy(alpha = sombra))
         .clip(shape)
-        .background(relleno, shape)
+    if (real) m = m.hazeBlur(HazeInput.Backdrop(haze), estilo)
+    m = m.background(relleno, shape)
     if (!k.glassOn) return m
-    // Borde de luz (Liquid Glass): más claro arriba, donde "pega" la luz, y casi nada abajo.
-    return m.border(
-        0.7.dp,
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = if (k.isDark) 0.20f else 0.75f), Color.White.copy(alpha = if (k.isDark) 0.03f else 0.12f)),
-        ),
-        shape,
-    )
+    // Liquid glass: borde de luz más claro arriba (donde "pega" la luz) y un reflejo suave en el tercio superior.
+    return m
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (k.isDark) 0.07f else 0.22f),
+                    0.45f to Color.Transparent,
+                ),
+            )
+        }
+        .border(
+            0.8.dp,
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (k.isDark) 0.24f else 0.85f), Color.White.copy(alpha = if (k.isDark) 0.04f else 0.18f)),
+            ),
+            shape,
+        )
+}
+
+/**
+ * Estado de Haze de la ventana principal: lo que se marca con hazeSource (la página, el inicio, la rejilla de
+ * pestañas) es lo que el vidrio desenfoca. En Android 16+ el vidrio toma directamente lo que tiene detrás.
+ */
+val LocalGlassHaze = staticCompositionLocalOf<HazeState?> { null }
+
+/** El desenfoque de Haze necesita Android 12 (RenderEffect); antes queda el relleno translúcido de siempre. */
+fun vidrioRealDisponible(): Boolean = android.os.Build.VERSION.SDK_INT >= 31
+
+/** Marca algo como fondo del vidrio (si el vidrio de verdad está activo). */
+@Composable
+fun Modifier.fondoDelVidrio(): Modifier {
+    val haze = LocalGlassHaze.current ?: return this
+    return if (LocalKaze.current.glassOn && vidrioRealDisponible()) this.hazeSource(haze) else this
 }
 
 /** Al pulsar se encoge un poco y vuelve al soltar (sin atenuar: el cambio de tamaño basta). */

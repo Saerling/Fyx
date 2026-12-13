@@ -101,6 +101,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.kaze.browser.ui.theme.fondoDelVidrio
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -253,6 +254,9 @@ class MainActivity : ComponentActivity() {
         app = Kaze.get(this)
         geckoView = GeckoTirar(this).apply {
             visibility = View.INVISIBLE
+            // Liquid glass: con TextureView la página se pinta dentro de la ventana y el vidrio la puede desenfocar
+            // (con SurfaceView es un hueco aparte que nadie puede leer). Sin vidrio se queda la superficie, que gasta menos.
+            if (app.settings.glassOn && app.kaze.browser.ui.theme.vidrioRealDisponible()) setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW)
             // El primer toque en la página quita la imagen que la cubría mientras despertaba.
             alTocar = { Kaze.get(this@MainActivity).store.selectedTab?.pintada = true }
         }
@@ -311,7 +315,9 @@ class MainActivity : ComponentActivity() {
                 dark, s.uiStyle, s.accent, s.glassTransparency,
                 cornerRadius = s.cornerRadius, smoothCorners = s.smoothCorners, glassOn = s.glassOn,
             ) {
-                CompositionLocalProvider(LocalApp provides app) {
+                // Liquid glass: un solo estado de desenfoque para toda la ventana (ver Modifier.glass / fondoDelVidrio).
+                val haze = dev.chrisbanes.haze.rememberHazeState()
+                CompositionLocalProvider(LocalApp provides app, app.kaze.browser.ui.theme.LocalGlassHaze provides haze) {
                     androidx.compose.foundation.layout.Box {
                         Root(); FxCapasFyx(dark)
                         // Apertura de Arista: solo al abrir Fyx desde su icono (nunca al llegar con un enlace, ni al girar).
@@ -857,7 +863,8 @@ class MainActivity : ComponentActivity() {
                     .then(if (showBar || ui.fullscreen) Modifier else Modifier.navigationBarsPadding())
                 AndroidView(
                     factory = { geckoView },
-                    modifier = Modifier.fillMaxSize()
+                    // La página es el fondo del vidrio: las barras y avisos la desenfocan al pasar por encima.
+                    modifier = Modifier.fillMaxSize().fondoDelVidrio()
                         // Tirar hacia abajo para recargar (solo con la página arriba del todo).
                         .tirarParaRecargar(
                             estadoTirar,
@@ -897,7 +904,7 @@ class MainActivity : ComponentActivity() {
 
                 if (tab != null && tab.isStart && !showTabs) Box(
                     // Con la barra arriba (tableta), la página de inicio empieza debajo de ella: nada queda tapado.
-                    Modifier.padding(top = with(density) { if (barTop) barExpandedPx.toDp() else 0.dp }),
+                    Modifier.fondoDelVidrio().padding(top = with(density) { if (barTop) barExpandedPx.toDp() else 0.dp }),
                 ) {
                     StartPage(
                         private = tab.isPrivate,

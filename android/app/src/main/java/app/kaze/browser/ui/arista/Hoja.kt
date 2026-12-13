@@ -8,6 +8,7 @@ import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -88,6 +89,15 @@ fun HojaArista(
 ) {
     val scope = rememberCoroutineScope()
     val alCerrar by rememberUpdatedState(onDismiss)
+    val kaze = app.kaze.browser.ui.theme.LocalKaze.current
+    val vidrio = kaze.glassOn
+    val oscuro = kaze.isDark
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    // Translúcida solo si el sistema de verdad desenfoca detrás; si no, la hoja sigue sólida y legible.
+    val vidrioActivo = remember(vidrio) {
+        vidrio && android.os.Build.VERSION.SDK_INT >= 31 &&
+            (contexto.getSystemService(android.view.WindowManager::class.java)?.isCrossWindowBlurEnabled == true)
+    }
     // 0 = escondida, 1 = abierta. No depende del alto: si la ventana cambia de tamaño mientras sube
     // (llegan las barras del sistema), la hoja sigue subiendo en vez de quedarse escondida.
     val apertura = remember { Animatable(0f) }
@@ -176,6 +186,12 @@ fun HojaArista(
             val window = (view.parent as? DialogWindowProvider)?.window ?: (view.context as? Activity)?.window
             if (window != null) {
                 window.setDimAmount(0f)
+                // Liquid glass: Android desenfoca lo que queda detrás de la hoja (la página incluida), y la hoja
+                // translúcida deja ver ese desenfoque. Solo donde el sistema lo permite (Android 12+, sin ahorro).
+                if (vidrio && android.os.Build.VERSION.SDK_INT >= 31 && window.windowManager.isCrossWindowBlurEnabled) {
+                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = 48 }
+                }
                 @Suppress("DEPRECATION")
                 window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                 WindowCompat.getInsetsController(window, view).apply {
@@ -202,7 +218,8 @@ fun HojaArista(
                     .onSizeChanged { alto = it.height.toFloat() }
                     .graphicsLayer { translationY = (1f - apertura.value) * size.height + arrastre.value }
                     .clip(forma)
-                    .background(fondo)
+                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.74f else 0.80f) else fondo)
+                    .then(if (vidrioActivo) Modifier.border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.22f else 0.8f), Color.Transparent)), forma) else Modifier)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)
                     .then(if (soloAsa) Modifier else Modifier.draggable(

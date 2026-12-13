@@ -93,6 +93,9 @@ android {
 
 dependencies {
     implementation(libs.geckoview)
+    // Liquid glass: desenfoque real de lo que pasa por detrás de barras, avisos y botones (Android 12+).
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation("androidx.security:security-crypto:1.1.0")
     implementation("androidx.browser:browser:1.8.0")
     // Lector de códigos QR (ZXing, código abierto, no necesita servicios de Google).

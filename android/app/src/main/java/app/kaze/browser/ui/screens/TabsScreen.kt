@@ -142,6 +142,9 @@ import app.kaze.browser.ui.arista.FichaBoton
 import app.kaze.browser.ui.arista.FichasFila
 import app.kaze.browser.ui.theme.card
 import app.kaze.browser.ui.theme.glass
+import app.kaze.browser.ui.theme.fondoDelVidrio
+import app.kaze.browser.ui.theme.LocalGlassHaze
+import app.kaze.browser.ui.theme.vidrioRealDisponible
 import app.kaze.browser.ui.theme.liftCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -344,7 +347,8 @@ fun TabsScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(cols),
             state = grid,
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            // Las tarjetas son el fondo del vidrio: pasan desenfocadas por detrás de la barra de abajo.
+            modifier = Modifier.fillMaxSize().fondoDelVidrio().statusBarsPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 170.dp),
             horizontalArrangement = Arrangement.spacedBy(if (mode == "compact") 10.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (mode == "list") 8.dp else 18.dp),
@@ -539,7 +543,8 @@ fun TabsScreen(
         // Velo de abajo: las tarjetas se funden antes de llegar a la barra en vez de chocar con ella.
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp)
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, k.paper.copy(alpha = 0.94f)))),
+                // Con vidrio de verdad el velo es leve: las tarjetas deben verse pasar por detrás de la barra.
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, k.paper.copy(alpha = if (k.glassOn && LocalGlassHaze.current != null && vidrioRealDisponible()) 0.4f else 0.94f)))),
         )
 
         // Selector de espacios (emojis) encima de la barra, como el de Zen. Con muchos espacios se desliza a los
@@ -1321,7 +1326,7 @@ private fun FolderView(
         Column(
             Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 680.dp)
                 .then(panel)
-                .clip(RoundedCornerShape(30.dp)).background(k.paper)
+                .glass(RoundedCornerShape(30.dp), 24f, opacidadMin = 0.9f) // vidrio: la rejilla se ve desenfocada detrás
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         ) {

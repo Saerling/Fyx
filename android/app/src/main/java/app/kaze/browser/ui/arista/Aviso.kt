@@ -46,8 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.shadow
+import app.kaze.browser.ui.theme.glass
 import kotlinx.coroutines.delay
 
 /** Un aviso: texto, acción opcional (como "Deshacer") y cuánto dura en pantalla. */
@@ -91,11 +90,8 @@ fun BoxScope.AvisoHost(aviso: Aviso?, onDismiss: (Long) -> Unit, acento: Color, 
                 .padding(horizontal = 16.dp)
                 .widthIn(max = 460.dp)
                 .heightIn(min = 48.dp)
-                // Sólida y en contraste: el vidrio no puede desenfocar la página (Gecko pinta en otra superficie)
-                // y sobre una web blanca el aviso quedaba como texto suelto encima del contenido.
-                .shadow(10.dp, RoundedCornerShape(50), clip = false)
-                .clip(RoundedCornerShape(50))
-                .background(k.ink.copy(alpha = 0.94f))
+                // Vidrio: con desenfoque real se lee sobre cualquier web; sin él, casi opaco para no mezclarse con el texto.
+                .glass(RoundedCornerShape(50), 14f, opacidadMin = 0.94f)
                 .pointerInput(a.id) {
                     var total = 0f
                     detectVerticalDragGestures(
@@ -108,7 +104,7 @@ fun BoxScope.AvisoHost(aviso: Aviso?, onDismiss: (Long) -> Unit, acento: Color, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                a.texto, style = KazeType.subhead.copy(fontWeight = FontWeight.Medium), color = k.paper,
+                a.texto, style = KazeType.subhead.copy(fontWeight = FontWeight.Medium), color = k.ink,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false).padding(vertical = 12.dp),
             )
