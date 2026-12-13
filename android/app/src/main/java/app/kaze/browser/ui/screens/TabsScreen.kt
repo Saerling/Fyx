@@ -748,7 +748,11 @@ private fun TopicChips(
     val k = LocalKaze.current
     // Fichas de Arista: la elegida se rellena con la tinta.
     val fichas = listOf(Ficha<String?>(null, "Todas", total)) +
-        filters.map { f -> Ficha<String?>(f.key, "${f.emoji} ${f.label}", f.tabIds.size, descripcion = "Tema ${f.label}") }
+        filters.map { f ->
+            // Las carpetas llevan su cuadrito de color (como en su tarjeta); los temas, su emoji.
+            if (f.key.startsWith("g:")) Ficha<String?>(f.key, f.label, f.tabIds.size, descripcion = "Grupo ${f.label}", carpeta = folderColor(f.label))
+            else Ficha<String?>(f.key, "${f.emoji} ${f.label}", f.tabIds.size, descripcion = "Tema ${f.label}")
+        }
     FichasFila(
         fichas = fichas,
         actual = selected,
@@ -1094,9 +1098,8 @@ internal fun TabCard(
                 )
                 else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     if (tab.isStart) {
+                        // Solo el ícono: el título "Página de inicio" ya va debajo de la tarjeta.
                         Icon(Icons.Outlined.Home, null, tint = k.accent, modifier = Modifier.size(34.dp))
-                        Spacer(Modifier.height(6.dp))
-                        Text("Página de inicio", style = KazeType.footnote, color = k.ink55)
                     } else {
                         FaviconTile(tab.url, 56.dp, 32.dp)
                         Spacer(Modifier.height(8.dp))
@@ -1335,7 +1338,7 @@ private fun FolderView(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     )
-                    Text("${tabs.size} ${if (tabs.size == 1) "pestaña" else "pestañas"} · toca el nombre para cambiarlo", style = KazeType.footnote, color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${tabs.size} ${if (tabs.size == 1) "pestaña" else "pestañas"}", style = KazeType.footnote, color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(6.dp))
                 Box(
@@ -1354,7 +1357,8 @@ private fun FolderView(
             Spacer(Modifier.height(14.dp))
             // Acciones rápidas del grupo.
             val app = LocalApp.current
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Alto intrínseco: AccionRedonda llena el alto de su fila; sin esto se comía la carpeta y la rejilla quedaba vacía.
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AccionRedonda(Icons.Outlined.Add, "Nueva", Modifier.weight(1f)) {
                     val t = app.store.newTab(Urls.START, spaceId = spaceId, after = tabs.lastOrNull())
                     app.store.setFolder(listOf(t), name)

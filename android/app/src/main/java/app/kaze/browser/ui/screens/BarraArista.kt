@@ -183,7 +183,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 24f)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 24f, opacidadMin = 0.94f)
             .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp)
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
@@ -369,7 +369,7 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f)
+            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f, opacidadMin = 0.94f)
                 .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,

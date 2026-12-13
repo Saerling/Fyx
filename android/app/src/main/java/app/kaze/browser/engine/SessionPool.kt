@@ -553,7 +553,10 @@ class SessionPool(
             hasUserGesture: Boolean,
         ) {
             // La página de error propia nunca reemplaza la dirección real de la pestaña.
-            if (url != null && !url.startsWith(ErrorPages.PREFIX)) {
+            // Gecko avisa "about:blank" al restaurar o crear la sesión antes de la página real: si la pestaña ya
+            // tiene una dirección de verdad (y no es una ventana nueva esperando la suya), no se pisa con eso.
+            val blancoFantasma = url == Urls.BLANK && tab.url.isNotBlank() && tab.url != Urls.BLANK && tab.id !in popups
+            if (url != null && !url.startsWith(ErrorPages.PREFIX) && !blancoFantasma) {
                 if (url != Urls.BLANK) popups.remove(tab.id) // ya mostró una página de verdad
                 // Otro sitio: el color del anterior ya no sirve (el nuevo llega cuando la página lo diga).
                 if (AppLinks.siteOf(Urls.host(url)) != AppLinks.siteOf(Urls.host(tab.url))) tab.pageColor = null

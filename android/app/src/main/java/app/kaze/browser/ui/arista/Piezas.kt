@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -60,7 +61,11 @@ import app.kaze.browser.ui.theme.LocalKaze
 // ── Fichas (filtros en una fila) ─────────────────────────────────────
 
 /** Una ficha de una fila de filtros. */
-data class Ficha<E>(val valor: E, val texto: String, val cuenta: Int? = null, val descripcion: String = texto)
+data class Ficha<E>(
+    val valor: E, val texto: String, val cuenta: Int? = null, val descripcion: String = texto,
+    /** Color de carpeta: un cuadrito con el ícono de carpeta, igual que en su tarjeta (en vez del emoji). */
+    val carpeta: androidx.compose.ui.graphics.Color? = null,
+)
 
 /**
  * Fila deslizable de fichas: la elegida se rellena con la tinta (alto contraste, sin color de acento
@@ -91,6 +96,7 @@ fun <E> FichasFila(
                 texto = if (f.cuenta != null) "${f.texto}  ${f.cuenta}" else f.texto,
                 elegida = f.valor == actual,
                 descripcion = f.descripcion,
+                carpeta = f.carpeta,
             ) { alElegir(f.valor) }
         }
         extra?.invoke(this)
@@ -99,7 +105,7 @@ fun <E> FichasFila(
 
 /** Una ficha suelta (también sirve como botón dentro de la fila). */
 @Composable
-fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol: Role = Role.Tab, onClick: () -> Unit) {
+fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol: Role = Role.Tab, carpeta: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
     val k = LocalKaze.current
     val fondo by animateColorAsState(if (elegida) k.ink else k.lift, tween(180), label = "fichaFondo")
     val tinta by animateColorAsState(if (elegida) k.paper else k.ink, tween(180), label = "fichaTinta")
@@ -111,7 +117,15 @@ fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(texto, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = tinta, maxLines = 1)
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+            if (carpeta != null) {
+                Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(carpeta), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Folder, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(11.dp))
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.width(7.dp))
+            }
+            Text(texto, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = tinta, maxLines = 1)
+        }
     }
 }
 

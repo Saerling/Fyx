@@ -265,12 +265,17 @@ fun Modifier.card(shape: Shape = CardShape): Modifier {
  * Sin contorno ni brillo: la profundidad sale de la sombra.
  */
 @Composable
-fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Color? = null): Modifier {
+/**
+ * [opacidadMin]: sobre la página web no hay desenfoque real (Gecko pinta en su propia superficie), así que en las
+ * barras del navegador el texto de la web se leía a través del vidrio y se mezclaba con la dirección.
+ */
+fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Color? = null, opacidadMin: Float = 0f): Modifier {
     val k = LocalKaze.current
     val sombra = if (k.isDark) 0.45f else 0.16f
     val base = k.glassFill()
     // Con el color de la página (barra del navegador) el vidrio toma un poco de él, como en Safari.
-    val relleno = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
+    val mezcla = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
+    val relleno = if (mezcla.alpha < opacidadMin) mezcla.copy(alpha = opacidadMin) else mezcla
     val m = this
         .shadow((elevation * 0.9f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.6f), spotColor = Color.Black.copy(alpha = sombra))
         .clip(shape)

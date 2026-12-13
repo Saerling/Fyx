@@ -91,6 +91,8 @@ fun GlanceSheet(
     var canBack by remember(req) { mutableStateOf(false) }
     var canForward by remember(req) { mutableStateOf(false) }
     var expandida by remember(req) { mutableStateOf(req.expanded) }
+    // Hasta el primer pintado la superficie de Gecko es un hueco transparente: se veía la página de atrás.
+    var pintada by remember(req) { mutableStateOf(false) }
     val session = remember(req) {
         val b = GeckoSessionSettings.Builder()
             .usePrivateMode(req.from.isPrivate)
@@ -102,12 +104,13 @@ fun GlanceSheet(
                 override fun onLocationChange(
                     session: GeckoSession, u: String?,
                     perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean,
-                ) { if (u != null) url = u }
+                ) { if (u != null && u != Urls.BLANK) url = u } // la sesión nueva pasa por about:blank: no mostrarlo
                 override fun onCanGoBack(session: GeckoSession, v: Boolean) { canBack = v }
                 override fun onCanGoForward(session: GeckoSession, v: Boolean) { canForward = v }
             }
             contentDelegate = object : GeckoSession.ContentDelegate {
-                override fun onTitleChange(session: GeckoSession, t: String?) { if (!t.isNullOrBlank()) title = t }
+                override fun onTitleChange(session: GeckoSession, t: String?) { if (!t.isNullOrBlank() && t != Urls.BLANK) title = t }
+                override fun onFirstContentfulPaint(session: GeckoSession) { pintada = true }
             }
             progressDelegate = object : GeckoSession.ProgressDelegate {
                 override fun onProgressChange(session: GeckoSession, p: Int) { progress = p }
@@ -162,6 +165,11 @@ fun GlanceSheet(
                     onRelease = { it.releaseSession() },
                     modifier = Modifier.fillMaxWidth().height(alto),
                 )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !pintada, enter = androidx.compose.animation.fadeIn(tween(0)), exit = androidx.compose.animation.fadeOut(tween(180)),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(alto).background(k.card), contentAlignment = Alignment.Center) { Favicon(url, 36.dp) }
+                }
                 if (progress in 1..99) LinearProgressIndicator(
                     progress = { progress / 100f }, color = k.accent, trackColor = k.ink12,
                     modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
@@ -183,7 +191,8 @@ fun GlanceSheet(
                     GlassCircle(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir en pestaña", size = 42.dp) { hecho { onOpen(url, true) } }
                 }
             } else {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Alto intrínseco: sin él las acciones llenaban toda la hoja y escondían privada, lectura y descargar.
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccionRedonda(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir", Modifier.weight(1f)) { hecho { onOpen(url, true) } }
                     AccionRedonda(Icons.Outlined.Add, "Por detrás", Modifier.weight(1f)) { hecho { onOpen(url, false) } }
                     AccionRedonda(Icons.Outlined.ContentCopy, "Copiar", Modifier.weight(1f)) { hecho { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") } }
