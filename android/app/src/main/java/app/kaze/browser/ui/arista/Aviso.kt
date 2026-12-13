@@ -77,12 +77,12 @@ fun BoxScope.AvisoHost(aviso: Aviso?, onDismiss: (Long) -> Unit, acento: Color, 
     }
     AnimatedVisibility(
         visible = aviso != null,
-        modifier = modifier.align(Alignment.BottomCenter),
+        modifier = modifier.align(Alignment.TopCenter), // arriba, como una cápsula de iOS: nunca choca con la barra
         enter = fadeIn(tween(200, easing = CurvaSalida)) +
-            slideInVertically(tween(260, easing = CurvaSalida)) { it / 2 } +
-            scaleIn(tween(260, easing = CurvaSalida), initialScale = 0.95f, transformOrigin = TransformOrigin(0.5f, 1f)),
-        exit = fadeOut(tween(140)) + slideOutVertically(tween(180, easing = CurvaSalida)) { it / 2 } +
-            scaleOut(tween(180), targetScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 1f)),
+            slideInVertically(tween(260, easing = CurvaSalida)) { -it } +
+            scaleIn(tween(260, easing = CurvaSalida), initialScale = 0.95f, transformOrigin = TransformOrigin(0.5f, 0f)),
+        exit = fadeOut(tween(140)) + slideOutVertically(tween(180, easing = CurvaSalida)) { -it } +
+            scaleOut(tween(180), targetScale = 0.96f, transformOrigin = TransformOrigin(0.5f, 0f)),
     ) {
         val a = ultimo ?: return@AnimatedVisibility
         Row(
@@ -96,7 +96,7 @@ fun BoxScope.AvisoHost(aviso: Aviso?, onDismiss: (Long) -> Unit, acento: Color, 
                     var total = 0f
                     detectVerticalDragGestures(
                         onDragStart = { total = 0f },
-                        onDragEnd = { if (total > 24f) quitar(a.id) },
+                        onDragEnd = { if (total < -24f) quitar(a.id) }, // se despide deslizando hacia arriba
                     ) { c, dy -> c.consume(); total += dy }
                 }
                 .semantics { liveRegion = LiveRegionMode.Polite }

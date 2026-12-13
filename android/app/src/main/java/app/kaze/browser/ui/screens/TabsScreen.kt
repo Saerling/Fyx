@@ -135,6 +135,9 @@ import app.kaze.browser.ui.components.SpaceBackground
 import app.kaze.browser.ui.components.ToolbarIcon
 import app.kaze.browser.ui.components.tap
 import app.kaze.browser.ui.theme.KazeType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
 import app.kaze.browser.ui.theme.LocalKaze
 import app.kaze.browser.ui.arista.CurvaSalida
 import app.kaze.browser.ui.arista.Ficha
@@ -338,81 +341,22 @@ fun TabsScreen(
             }
         }
         val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        var altoCabecera by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             // Mostrar la pestaña actual sin tener que buscarla (solo si está más abajo de lo visible).
             val i = normal.indexOfFirst { it.id == store.selectedTabId }
-            val header = 1 + (if (topicFilters.isNotEmpty()) 1 else 0) + (if (essentials.isNotEmpty()) 1 else 0) + (if (pinned.isNotEmpty()) 1 else 0)
+            val header = (if (essentials.isNotEmpty()) 1 else 0) + (if (pinned.isNotEmpty()) 1 else 0)
             if (i >= 4) grid.scrollToItem(header + i)
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(cols),
             state = grid,
             // Las tarjetas son el fondo del vidrio: pasan desenfocadas por detrás de la barra de abajo.
-            modifier = Modifier.fillMaxSize().fondoDelVidrio().statusBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 170.dp),
+            modifier = Modifier.fillMaxSize().fondoDelVidrio(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = with(LocalDensity.current) { altoCabecera.toDp() } + 12.dp, bottom = 170.dp),
             horizontalArrangement = Arrangement.spacedBy(if (mode == "compact") 10.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(if (mode == "list") 8.dp else 18.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
-                Row(
-                    Modifier.fillMaxWidth().height(38.dp).liftCard(RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    BasicTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        textStyle = KazeType.body.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
-                        modifier = Modifier.weight(1f),
-                        decorationBox = { inner -> if (query.isEmpty()) Text("Buscar pestañas", style = KazeType.body, color = k.ink55); inner() },
-                    )
-                    // Organizar pestañas (como Safari en iPadOS 27): agrupa en carpetas las del mismo sitio.
-                    // ✦ abre un menú: por sitio (lo de antes) o por tema (Compras, Video, Noticias…).
-                    var organizeMenu by remember { mutableStateOf(false) }
-                    Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { organizeMenu = true }
-                            .semantics { contentDescription = "Organizar pestañas" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Outlined.AutoAwesome, null, tint = k.accent, modifier = Modifier.size(19.dp))
-                        androidx.compose.material3.DropdownMenu(organizeMenu, { organizeMenu = false }) {
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text("Crear grupos por tema") },
-                                onClick = { organizeMenu = false; groupByTopic() },
-                            )
-                            if (sp.id != Space.PRIVATE_ID) androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(if (agrupandoIa) "Agrupando con IA…" else "Agrupar con IA (Gemini)") },
-                                enabled = !agrupandoIa,
-                                onClick = { organizeMenu = false; groupWithAi() },
-                            )
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text("Agrupar por sitio") },
-                                onClick = {
-                                    organizeMenu = false
-                                    if (store.organize(sp.id) > 0) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                },
-                            )
-                        }
-                    }
-                    // Cambiar la vista: tarjetas → compacta → lista.
-                    val (next, icon, label) = when (mode) {
-                        "grid" -> Triple("compact", Icons.Outlined.Apps, "Vista compacta")
-                        "compact" -> Triple("list", Icons.AutoMirrored.Outlined.ViewList, "Vista de lista")
-                        "list" -> Triple("deck", Icons.Outlined.ViewCarousel, "Vista de mazo")
-                        else -> Triple("grid", Icons.Outlined.GridView, "Vista de tarjetas")
-                    }
-                    Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { app.settings.tabsView = next }
-                            .semantics { contentDescription = label },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(icon, null, tint = k.accent, modifier = Modifier.size(19.dp)) }
-                }
-            }
-            if (topicFilters.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "topics") {
-                    TopicChips(topicFilters, topicKey, allNormal.count { !it.isStart }, onPick = { topicKeys[sp.id] = it }, onGroup = ::groupByTopic)
-                }
-            }
             if (essentials.isNotEmpty() && query.isBlank() && topic == null) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "essentials") {
                     Column { PinnedStrip(essentials, store.selectedTabId, onOpen, onTabMenu, essential = true) }
@@ -541,6 +485,77 @@ fun TabsScreen(
         ) { sid -> SpaceGrid(store.spaceById(sid) ?: space) }
 
         // Velo de abajo: las tarjetas se funden antes de llegar a la barra en vez de chocar con ella.
+        // Cabecera de vidrio fija (como el diseño): título, buscador y temas; las tarjetas pasan desenfocadas por detrás.
+        Column(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .onSizeChanged { altoCabecera = it.height }
+                .glass(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp), 16f)
+                .statusBarsPadding().padding(top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text("Pestañas", style = KazeType.title2.copy(fontWeight = FontWeight.Bold), color = k.ink, modifier = Modifier.weight(1f))
+                val n = allNormal.count { !it.isStart }
+                Text(if (n == 1) "1 abierta" else "$n abiertas", style = KazeType.footnote, color = k.ink55)
+            }
+                Row(
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    BasicTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        textStyle = KazeType.body.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner -> if (query.isEmpty()) Text("Buscar pestañas", style = KazeType.body, color = k.ink55); inner() },
+                    )
+                    // Organizar pestañas (como Safari en iPadOS 27): agrupa en carpetas las del mismo sitio.
+                    // ✦ abre un menú: por sitio (lo de antes) o por tema (Compras, Video, Noticias…).
+                    var organizeMenu by remember { mutableStateOf(false) }
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { organizeMenu = true }
+                            .semantics { contentDescription = "Organizar pestañas" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.AutoAwesome, null, tint = k.accent, modifier = Modifier.size(19.dp))
+                        androidx.compose.material3.DropdownMenu(organizeMenu, { organizeMenu = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("Crear grupos por tema") },
+                                onClick = { organizeMenu = false; groupByTopic() },
+                            )
+                            if (sp.id != Space.PRIVATE_ID) androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(if (agrupandoIa) "Agrupando con IA…" else "Agrupar con IA (Gemini)") },
+                                enabled = !agrupandoIa,
+                                onClick = { organizeMenu = false; groupWithAi() },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("Agrupar por sitio") },
+                                onClick = {
+                                    organizeMenu = false
+                                    if (store.organize(sp.id) > 0) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                },
+                            )
+                        }
+                    }
+                    // Cambiar la vista: tarjetas → compacta → lista.
+                    val (next, icon, label) = when (mode) {
+                        "grid" -> Triple("compact", Icons.Outlined.Apps, "Vista compacta")
+                        "compact" -> Triple("list", Icons.AutoMirrored.Outlined.ViewList, "Vista de lista")
+                        "list" -> Triple("deck", Icons.Outlined.ViewCarousel, "Vista de mazo")
+                        else -> Triple("grid", Icons.Outlined.GridView, "Vista de tarjetas")
+                    }
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { app.settings.tabsView = next }
+                            .semantics { contentDescription = label },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(icon, null, tint = k.accent, modifier = Modifier.size(19.dp)) }
+                }
+            if (topicFilters.isNotEmpty()) {
+                TopicChips(topicFilters, topicKey, allNormal.count { !it.isStart }, onPick = { topicKeys[sp.id] = it }, onGroup = ::groupByTopic)
+            }
+        }
+
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp)
                 // Con vidrio de verdad el velo es leve: las tarjetas deben verse pasar por detrás de la barra.
@@ -1112,23 +1127,26 @@ internal fun TabCard(
                     }
                 }
             }
+            // Título en una etiqueta de vidrio sobre la miniatura (como el diseño).
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth()
+                    .glass(RoundedCornerShape(14.dp), 6f).padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!tab.isStart) {
+                    Favicon(tab.url, 14.dp)
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    tab.displayTitle, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
             Box(
-                Modifier.align(Alignment.TopEnd).padding(7.dp).size(26.dp).clip(CircleShape)
-                    .background(k.paper.copy(alpha = 0.85f)).clickable(onClick = close)
+                Modifier.align(Alignment.TopEnd).padding(7.dp).size(26.dp).glass(CircleShape, 4f).clickable(onClick = close)
                     .semantics { contentDescription = "Cerrar pestaña" },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Close, null, tint = k.ink70, modifier = Modifier.size(15.dp)) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!tab.isStart) {
-                Favicon(tab.url, 14.dp)
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(
-                tab.displayTitle, style = KazeType.footnote.copy(fontWeight = FontWeight.Medium), color = k.ink,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

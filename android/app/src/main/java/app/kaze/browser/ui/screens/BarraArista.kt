@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.CropSquare
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
@@ -104,7 +105,7 @@ import kotlin.math.roundToInt
  * con el sitio; tocarla o subir la abre de nuevo.
  */
 
-private val AltoBarra = 54.dp
+private val AltoBarra = 52.dp
 private val AltoPildora = 34.dp
 private val Toque = 44.dp
 
@@ -138,7 +139,9 @@ internal fun BarraArista(
     // claras, clara sobre oscuras) y casi opaca. Sin color conocido (inicio, ajuste apagado) sigue el tema.
     val k0 = LocalKaze.current
     val tinte = TintePagina.color
-    val kBarra = if (tinte == null) k0 else {
+    // Con vidrio de verdad (desenfoque) la barra sigue el tema: el desenfoque ya la separa de la página.
+    val vidrioReal = k0.glassOn && app.kaze.browser.ui.theme.LocalGlassHaze.current != null && app.kaze.browser.ui.theme.vidrioRealDisponible()
+    val kBarra = if (tinte == null || vidrioReal) k0 else {
         val oscura = tinte.luminance() > 0.5f
         app.kaze.browser.ui.theme.kazeColors(oscura).copy(accent = k0.accent, glassOn = k0.glassOn, glassClear = 0.02f, cornerOverride = k0.cornerOverride)
     }
@@ -174,54 +177,72 @@ internal fun BarraArista(
     if (menu) CompactMenu(tab, tabCount, a) { menu = false }
 }
 
-/** La barra abierta. */
+/**
+ * La barra abierta, como el diseño de liquid glass: tres piezas de vidrio sueltas. A la izquierda una gota
+ * con Atrás (o el cubo de espacios si no hay a dónde volver), en el centro la píldora con aA, la dirección,
+ * recargar y más; a la derecha una gota con las pestañas.
+ */
 @Composable
 private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
     // En pantallas angostas aA sale de la barra (sigue en el menú corto) para que el sitio se lea.
-    val angosta = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
+    val angosta = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
     val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
     val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
+    val gota = Modifier.size(AltoBarra).glass(CircleShape, 20f)
     Row(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().height(AltoBarra).glass(formaBarra(AltoBarra), 24f, opacidadMin = 0.94f)
-            .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp)
+        Modifier.widthIn(max = 640.dp).fillMaxWidth()
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
             .pointerInput(Unit) {
                 var total = 0f
                 detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -50) a.onTabs() }) { c, dy -> c.consume(); total += dy }
             },
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BotonCubo(tab, space, progress, a)
-        AnimatedVisibility(tab.canGoBack, enter = aparece, exit = sale) {
-            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = Toque) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink, modifier = Modifier.size(18.dp))
+        // Gota izquierda: Atrás cuando sirve; si no, el cubo (espacios, y mantener = inicio).
+        Box(gota, contentAlignment = Alignment.Center) {
+            androidx.compose.animation.Crossfade(tab.canGoBack, label = "gotaIzq") { atras ->
+                if (atras) BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = AltoBarra) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink, modifier = Modifier.size(19.dp).offset(x = 3.dp))
+                } else BotonCubo(tab, space, progress, a)
             }
         }
         AnimatedVisibility(tab.canGoForward, enter = aparece, exit = sale) {
-            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = Toque) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink, modifier = Modifier.size(18.dp))
-            }
-        }
-        // aA: opciones de la página. En la página de inicio no hay nada que ajustar: se aparta.
-        AnimatedVisibility(!tab.isStart && !angosta, enter = aparece, exit = sale) {
-            BotonBarra("Opciones de la página", onClick = a.onAa, ancho = Toque) {
-                if (tab.translated) Icon(Icons.Outlined.Translate, null, tint = k.accent, modifier = Modifier.size(19.dp))
-                else Text("aA", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, color = if (tab.readerMode) k.accent else k.ink)
-                if (tab.readerable && !tab.readerMode) {
-                    // Puntito: hay un artículo para leer en modo Lector.
-                    Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 6.dp).size(6.dp).clip(CircleShape).background(k.accent))
+            Box(gota, contentAlignment = Alignment.Center) {
+                BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = AltoBarra) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink, modifier = Modifier.size(19.dp))
                 }
             }
         }
-        Direccion(tab, a, Modifier.weight(1f))
-        BotonBarra("Más opciones (mantén para el menú corto)", onLong = onMenuCorto, onClick = a.onShare, ancho = Toque) {
-            Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(22.dp))
+        // La píldora: aA · dirección · recargar · más.
+        Row(
+            Modifier.weight(1f).height(AltoBarra).glass(formaBarra(AltoBarra), 24f, opacidadMin = 0.94f)
+                .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AnimatedVisibility(!tab.isStart && !angosta, enter = aparece, exit = sale) {
+                BotonBarra("Opciones de la página", onClick = a.onAa, ancho = Toque) {
+                    if (tab.translated) Icon(Icons.Outlined.Translate, null, tint = k.accent, modifier = Modifier.size(19.dp))
+                    else Text("aA", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, color = if (tab.readerMode) k.accent else k.ink55)
+                    if (tab.readerable && !tab.readerMode) {
+                        // Puntito: hay un artículo para leer en modo Lector.
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 6.dp).size(6.dp).clip(CircleShape).background(k.accent))
+                    }
+                }
+            }
+            if (tab.isStart) Spacer(Modifier.width(14.dp))
+            Direccion(tab, a, Modifier.weight(1f))
+            BotonBarra("Más opciones (mantén para el menú corto)", onLong = onMenuCorto, onClick = a.onShare, ancho = 40.dp) {
+                Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(21.dp))
+            }
         }
-        BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = Toque) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(k.ink), contentAlignment = Alignment.Center) {
+        // Gota derecha: las pestañas (el número dentro, como en el diseño).
+        Box(gota, contentAlignment = Alignment.Center) {
+            BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = AltoBarra) {
+                Icon(Icons.Outlined.CropSquare, null, tint = k.ink, modifier = Modifier.size(26.dp))
                 val texto = if (tabCount > 99) "∞" else tabCount.toString()
-                Text(texto, fontSize = if (texto.length > 1) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold, color = k.card)
+                Text(texto, fontSize = if (texto.length > 1) 10.sp else 12.sp, fontWeight = FontWeight.Bold, color = k.ink)
             }
         }
     }

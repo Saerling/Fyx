@@ -218,7 +218,7 @@ fun HojaArista(
                     .onSizeChanged { alto = it.height.toFloat() }
                     .graphicsLayer { translationY = (1f - apertura.value) * size.height + arrastre.value }
                     .clip(forma)
-                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.74f else 0.80f) else fondo)
+                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.62f else 0.66f) else fondo)
                     .then(if (vidrioActivo) Modifier.border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.22f else 0.8f), Color.Transparent)), forma) else Modifier)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)

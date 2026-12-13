@@ -1269,10 +1269,9 @@ class MainActivity : ComponentActivity() {
                     Aviso(ui.toastId, msg, toastAction?.first, toastAction?.second, if (toastAction != null) 4500L else 2200L)
                 }
             }
-            // Encima de la barra (con su fila de pestañas, si está abierta): nunca tapa sus botones.
-            val sobreBarra = showBar && !barTop && pageBottomPx > 0
-            val abajo = with(LocalDensity.current) { if (sobreBarra) pageBottomPx.toDp() + 12.dp else if (showBar) 24.dp else 96.dp }
-            Box(Modifier.fillMaxSize().then(if (sobreBarra) Modifier else Modifier.navigationBarsPadding()).padding(bottom = abajo)) {
+            // El aviso va arriba (diseño liquid glass); con la barra arriba (tableta), debajo de ella.
+            val arriba = with(LocalDensity.current) { if (showBar && barTop) barExpandedPx.toDp() + 8.dp else 10.dp }
+            Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = arriba)) {
                 AvisoHost(current, onDismiss = { id -> if (id == ui.toastId && ui.toast != null) ui.dismissToast() }, acento = LocalKaze.current.accent)
             }
         }

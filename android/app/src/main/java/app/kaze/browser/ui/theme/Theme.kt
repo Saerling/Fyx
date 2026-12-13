@@ -281,14 +281,14 @@ fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Colo
     // Vidrio de verdad: lo de atrás (la web incluida, ver MainActivity) se desenfoca y el relleno puede ser más claro.
     val real = k.glassOn && haze != null && vidrioRealDisponible()
     val sombra = if (k.isDark) 0.45f else 0.16f
-    val base = k.glassFill().let { if (real) it.copy(alpha = (it.alpha * 0.72f).coerceIn(0.32f, 0.86f)) else it }
+    val base = k.glassFill().let { if (real) it.copy(alpha = (it.alpha * 0.55f).coerceIn(0.22f, 0.7f)) else it }
     // Con el color de la página (barra del navegador) el vidrio toma un poco de él, como en Safari.
     val mezcla = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
     // Sin desenfoque, el texto de la web se leería a través: ahí sí se respeta la opacidad mínima.
     val relleno = if (!real && mezcla.alpha < opacidadMin) mezcla.copy(alpha = opacidadMin) else mezcla
     val estilo = remember(k.isDark) {
         HazeBlurStyle {
-            blurRadius(if (k.isDark) 26.dp else 22.dp)
+            blurRadius(if (k.isDark) 32.dp else 28.dp)
             noiseFactor(0.04f)
         }
     }
@@ -304,7 +304,7 @@ fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Colo
             drawContent()
             drawRect(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (k.isDark) 0.07f else 0.22f),
+                    0f to Color.White.copy(alpha = if (k.isDark) 0.10f else 0.30f),
                     0.45f to Color.Transparent,
                 ),
             )
