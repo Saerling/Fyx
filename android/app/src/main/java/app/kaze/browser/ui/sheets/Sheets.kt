@@ -143,13 +143,18 @@ fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable
         onDismiss = onDismiss,
         fondo = k.paper,
         tinta = k.ink,
-        forma = k.cornerOr(30).let { r -> RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        // Con vidrio, la hoja flota (separada de los bordes) y es redonda en las cuatro esquinas, como en el diseño.
+        forma = k.cornerOr(30).let { r -> if (k.glassOn) RoundedCornerShape((r + 6).dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
         barrasClaras = !k.isDark,
         asa = {
             Box(Modifier.padding(top = 8.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.18f)))
         },
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), content = content)
+        // Dentro de la hoja de vidrio, las tarjetas y grupos también son translúcidos (escarcha sobre escarcha).
+        val kHoja = if (k.glassOn) k.copy(card = k.card.copy(alpha = if (k.isDark) 0.45f else 0.55f)) else k
+        androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kHoja) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), content = content)
+        }
     }
 }
 

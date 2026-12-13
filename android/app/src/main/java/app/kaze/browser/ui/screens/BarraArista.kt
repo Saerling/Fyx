@@ -19,6 +19,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -178,18 +179,14 @@ internal fun BarraArista(
 }
 
 /**
- * La barra abierta, como el diseño de liquid glass: tres piezas de vidrio sueltas. A la izquierda una gota
- * con Atrás (o el cubo de espacios si no hay a dónde volver), en el centro la píldora con aA, la dirección,
- * recargar y más; a la derecha una gota con las pestañas.
+ * La barra abierta (propuesta A del diseño): dos cápsulas fijas a los lados y la píldora en el centro.
+ * Izquierda: atrás y adelante, siempre en su sitio (atenuados si no se puede). Derecha: menú ⋯ y pestañas.
+ * La píldora solo dice dónde estás, con una línea de carga; aA, recargar y lo demás van en el menú ⋯.
  */
 @Composable
 private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
-    // En pantallas angostas aA sale de la barra (sigue en el menú corto) para que el sitio se lea.
-    val angosta = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
-    val aparece = fadeIn(tween(160)) + expandHorizontally(tween(240, easing = CurvaSalida))
-    val sale = fadeOut(tween(110)) + shrinkHorizontally(tween(200, easing = CurvaSalida))
-    val gota = Modifier.size(AltoBarra).glass(CircleShape, 20f)
+    val capsula = Modifier.height(AltoBarra).glass(RoundedCornerShape(50), 18f).padding(horizontal = 4.dp)
     Row(
         Modifier.widthIn(max = 640.dp).fillMaxWidth()
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
@@ -198,51 +195,38 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
                 detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -50) a.onTabs() }) { c, dy -> c.consume(); total += dy }
             },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        // Gota izquierda: Atrás cuando sirve; si no, el cubo (espacios, y mantener = inicio).
-        Box(gota, contentAlignment = Alignment.Center) {
-            androidx.compose.animation.Crossfade(tab.canGoBack, label = "gotaIzq") { atras ->
-                if (atras) BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = AltoBarra) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink, modifier = Modifier.size(19.dp).offset(x = 3.dp))
-                } else BotonCubo(tab, space, progress, a)
+        Row(capsula, verticalAlignment = Alignment.CenterVertically) {
+            val atras by animateFloatAsState(if (tab.canGoBack) 1f else 0.3f, tween(200), label = "atras")
+            val adelante by animateFloatAsState(if (tab.canGoForward) 1f else 0.3f, tween(200), label = "adelante")
+            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = 42.dp, habilitado = tab.canGoBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink.copy(alpha = atras), modifier = Modifier.size(19.dp).offset(x = 3.dp))
+            }
+            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = 42.dp, habilitado = tab.canGoForward) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink.copy(alpha = adelante), modifier = Modifier.size(19.dp))
             }
         }
-        AnimatedVisibility(tab.canGoForward, enter = aparece, exit = sale) {
-            Box(gota, contentAlignment = Alignment.Center) {
-                BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = AltoBarra) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink, modifier = Modifier.size(19.dp))
-                }
-            }
-        }
-        // La píldora: aA · dirección · recargar · más.
-        Row(
-            Modifier.weight(1f).height(AltoBarra).glass(formaBarra(AltoBarra), 24f, opacidadMin = 0.94f)
-                .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            Modifier.weight(1f).height(AltoBarra).glass(formaBarra(AltoBarra), 22f, opacidadMin = 0.94f).padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            AnimatedVisibility(!tab.isStart && !angosta, enter = aparece, exit = sale) {
-                BotonBarra("Opciones de la página", onClick = a.onAa, ancho = Toque) {
-                    if (tab.translated) Icon(Icons.Outlined.Translate, null, tint = k.accent, modifier = Modifier.size(19.dp))
-                    else Text("aA", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp, color = if (tab.readerMode) k.accent else k.ink55)
-                    if (tab.readerable && !tab.readerMode) {
-                        // Puntito: hay un artículo para leer en modo Lector.
-                        Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 6.dp).size(6.dp).clip(CircleShape).background(k.accent))
-                    }
-                }
-            }
-            if (tab.isStart) Spacer(Modifier.width(14.dp))
-            Direccion(tab, a, Modifier.weight(1f))
-            BotonBarra("Más opciones (mantén para el menú corto)", onLong = onMenuCorto, onClick = a.onShare, ancho = 40.dp) {
-                Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(21.dp))
-            }
+            Direccion(tab, a, Modifier.fillMaxWidth())
+            // Línea de carga dentro de la píldora (en vez del brillo de antes).
+            if (tab.loading) Box(
+                Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp)
+                    .fillMaxWidth(0.92f * progress()).height(2.dp).clip(RoundedCornerShape(50)).background(k.accent.copy(alpha = 0.85f)),
+            )
         }
-        // Gota derecha: las pestañas (el número dentro, como en el diseño).
-        Box(gota, contentAlignment = Alignment.Center) {
-            BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = AltoBarra) {
-                Icon(Icons.Outlined.CropSquare, null, tint = k.ink, modifier = Modifier.size(26.dp))
-                val texto = if (tabCount > 99) "∞" else tabCount.toString()
-                Text(texto, fontSize = if (texto.length > 1) 10.sp else 12.sp, fontWeight = FontWeight.Bold, color = k.ink)
+        Row(capsula, verticalAlignment = Alignment.CenterVertically) {
+            BotonBarra("Menú (mantén para más opciones)", onLong = a.onShare, onClick = onMenuCorto, ancho = 42.dp) {
+                Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(22.dp))
+            }
+            BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = 42.dp) {
+                Box(Modifier.size(25.dp).border(2.dp, k.ink, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+                    val texto = if (tabCount > 99) "∞" else tabCount.toString()
+                    Text(texto, fontSize = if (texto.length > 1) 10.sp else 12.sp, fontWeight = FontWeight.Bold, color = k.ink)
+                }
             }
         }
     }
@@ -363,11 +347,6 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
                     }
                     Text(label, style = KazeType.body.copy(fontWeight = FontWeight.Medium), color = k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            }
-        }
-        AnimatedVisibility(!tab.isStart, enter = fadeIn(tween(160)), exit = fadeOut(tween(110))) {
-            BotonBarra(if (tab.loading) "Detener" else "Recargar", onClick = { if (tab.loading) a.onStop() else a.onReload() }, ancho = Toque) {
-                Icon(if (tab.loading) Icons.Outlined.Close else Icons.Outlined.Refresh, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
         }
     }

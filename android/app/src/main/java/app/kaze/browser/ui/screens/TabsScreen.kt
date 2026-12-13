@@ -574,15 +574,17 @@ fun TabsScreen(
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp).widthIn(max = 560.dp).fillMaxWidth()
-                .height(62.dp).glass(RoundedCornerShape(50), 22f).padding(6.dp),
+                .height(54.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            // Diseño liquid glass: tres piezas sueltas (como la barra del navegador).
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BotonCapsula(Icons.Outlined.Add, "Nueva pestaña", onNewTab)
-            BotonCapsula(Icons.Outlined.History, "Historial", onHistory)
+            Row(Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                BotonCapsula(Icons.Outlined.Add, "Nueva pestaña", onNewTab)
+                BotonCapsula(Icons.Outlined.History, "Historial", onHistory)
+            }
             Row(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50))
-                    .background(k.ink.copy(alpha = if (k.isDark) 0.14f else 0.07f)).clickable(onClick = onGroups)
+                Modifier.weight(1f).fillMaxHeight().glass(RoundedCornerShape(50), 18f).clickable(onClick = onGroups)
                     .semantics { contentDescription = "Grupos de pestañas" }.padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -610,7 +612,11 @@ fun TabsScreen(
                 }
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
-            BotonCapsula(Icons.Outlined.Check, "Listo", onDone, relleno = true)
+            Box(
+                Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).clickable(onClick = onDone)
+                    .semantics { contentDescription = "Listo" }.padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Listo", style = KazeType.headline, color = k.ink) }
         }
 
         // Carpeta abierta: el velo se funde y la carpeta crece desde su tarjeta (y vuelve a ella al cerrarse).
@@ -1463,7 +1469,7 @@ private fun BotonCapsula(icono: androidx.compose.ui.graphics.vector.ImageVector,
     val k = LocalKaze.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(50.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
+        Modifier.size(46.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,

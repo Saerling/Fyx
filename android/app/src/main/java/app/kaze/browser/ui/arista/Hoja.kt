@@ -8,6 +8,8 @@ import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -212,13 +214,14 @@ fun HojaArista(
             Column(
                 Modifier
                     .align(Alignment.BottomCenter)
+                    .then(if (vidrioActivo) Modifier.navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxHeight - arriba - 8.dp)
                     .onSizeChanged { alto = it.height.toFloat() }
                     .graphicsLayer { translationY = (1f - apertura.value) * size.height + arrastre.value }
                     .clip(forma)
-                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.62f else 0.66f) else fondo)
+                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.72f else 0.74f) else fondo)
                     .then(if (vidrioActivo) Modifier.border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.22f else 0.8f), Color.Transparent)), forma) else Modifier)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)

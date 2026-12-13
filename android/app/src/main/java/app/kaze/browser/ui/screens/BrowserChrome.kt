@@ -699,7 +699,10 @@ fun SafariTopAddress(tab: Tab, space: Space?, collapsed: Boolean, a: ChromeActio
     }
 }
 
-/** Menú corto de la barra (mantener "⋯"): las acciones que no caben en la píldora. */
+/**
+ * Menú ⋯ de la barra (diseño liquid glass): un panel de vidrio que crece desde el botón con un resorte.
+ * Arriba aA y recargar, luego cuatro acciones redondas y la lista. "Más opciones" abre el menú completo.
+ */
 @Composable
 internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: () -> Unit) {
     val k = LocalKaze.current
@@ -707,37 +710,78 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
     LaunchedEffect(Unit) { shown = true }
     // «Atrás» cierra el menú (y nada más).
     androidx.activity.compose.BackHandler(onBack = onDismiss)
+    val velo by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "veloMenu")
     Box(
-        Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = (if (k.isDark) 0.36f else 0.14f) * velo))
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.BottomEnd,
     ) {
         androidx.compose.animation.AnimatedVisibility(
             shown,
-            enter = fadeIn(tween(140)) + scaleIn(spring(0.85f, 600f), initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)),
+            enter = fadeIn(tween(160)) + scaleIn(spring(0.74f, 380f), initialScale = 0.55f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.85f, 1f)) +
+                androidx.compose.animation.slideInVertically(spring(0.8f, 380f)) { it / 6 },
         ) {
+            val suave = k.ink.copy(alpha = if (k.isDark) 0.12f else 0.07f)
             Column(
-                Modifier.navigationBarsPadding().padding(end = 16.dp, bottom = 70.dp).width(250.dp)
-                    .glass(RoundedCornerShape(22.dp), 20f).padding(vertical = 6.dp),
+                Modifier.navigationBarsPadding().padding(end = 12.dp, bottom = 76.dp).width(300.dp)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
+                    .glass(RoundedCornerShape(30.dp), 22f).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                @Composable
-                fun item(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, action: () -> Unit) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        Modifier.fillMaxWidth().clickable(enabled = enabled) { onDismiss(); action() }.padding(horizontal = 16.dp, vertical = 11.dp),
+                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(50)).background(suave)
+                            .clickable(enabled = !tab.isStart) { onDismiss(); a.onAa() }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(label, style = KazeType.body, color = if (enabled) k.ink else k.ink35, modifier = Modifier.weight(1f))
-                        Icon(icon, null, tint = if (enabled) k.ink else k.ink35, modifier = Modifier.size(20.dp))
+                        Text("aA", style = KazeType.body.copy(fontWeight = FontWeight.SemiBold), color = if (tab.isStart) k.ink35 else k.ink)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Página", style = KazeType.subhead, color = if (tab.isStart) k.ink35 else k.ink55, maxLines = 1)
+                    }
+                    Row(
+                        Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(suave)
+                            .clickable(enabled = !tab.isStart) { onDismiss(); if (tab.loading) a.onStop() else a.onReload() }.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(if (tab.loading) Icons.Outlined.Close else Icons.Outlined.Refresh, null, tint = if (tab.isStart) k.ink35 else k.ink, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (tab.loading) "Detener" else "Recargar", style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = if (tab.isStart) k.ink35 else k.ink)
                     }
                 }
-                item(Icons.Outlined.Translate, "Opciones de la página (AA)", enabled = !tab.isStart, action = a.onAa)
-                item(Icons.AutoMirrored.Outlined.ArrowForwardIos, "Adelante", enabled = tab.canGoForward, action = a.onForward)
-                item(Icons.Outlined.Refresh, "Recargar", enabled = !tab.isStart, action = a.onReload)
-                item(Icons.Outlined.Home, "Página de inicio", action = a.onHome)
-                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(0.5.dp).background(k.separator))
-                item(Icons.Outlined.Add, "Nueva pestaña", action = a.onNewTab)
-                item(Icons.Outlined.GridView, "Pestañas ($tabCount)", action = a.onTabs)
-                item(Icons.AutoMirrored.Outlined.MenuBook, "Favoritos e historial", action = a.onLibrary)
-                item(Icons.Outlined.MoreHoriz, "Más opciones", action = a.onShare)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    @Composable
+                    fun redonda(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, action: () -> Unit) {
+                        Column(
+                            Modifier.width(64.dp).clip(RoundedCornerShape(16.dp)).clickable { onDismiss(); action() }.padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(Modifier.size(52.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
+                                Icon(icon, null, tint = k.ink, modifier = Modifier.size(21.dp))
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(label, style = KazeType.caption.copy(fontWeight = FontWeight.SemiBold), color = k.ink, maxLines = 1)
+                        }
+                    }
+                    redonda(Icons.Outlined.Add, "Nueva", a.onNewTab)
+                    redonda(Icons.Outlined.Home, "Inicio", a.onHome)
+                    redonda(Icons.AutoMirrored.Outlined.MenuBook, "Favoritos", a.onLibrary)
+                    redonda(Icons.Outlined.GridView, "Espacios", a.onSpaces)
+                }
+                Column {
+                    @Composable
+                    fun fila(label: String, valor: String = "", action: () -> Unit) {
+                        Box(Modifier.fillMaxWidth().height(0.5.dp).background(k.separator))
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onDismiss(); action() }.padding(horizontal = 6.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(label, style = KazeType.body, color = k.ink, modifier = Modifier.weight(1f))
+                            if (valor.isNotEmpty()) Text(valor, style = KazeType.subhead, color = k.ink55)
+                        }
+                    }
+                    fila("Pestañas", "$tabCount", a.onTabs)
+                    fila("Más opciones", action = a.onShare)
+                }
             }
         }
     }

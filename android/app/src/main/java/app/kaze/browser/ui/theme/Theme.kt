@@ -46,7 +46,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
-import androidx.compose.ui.draw.drawWithContent
 
 /*
  * Arista: el lenguaje visual de Fyx.
@@ -280,42 +279,36 @@ fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Colo
     val haze = LocalGlassHaze.current
     // Vidrio de verdad: lo de atrás (la web incluida, ver MainActivity) se desenfoca y el relleno puede ser más claro.
     val real = k.glassOn && haze != null && vidrioRealDisponible()
-    val sombra = if (k.isDark) 0.45f else 0.16f
-    val base = k.glassFill().let { if (real) it.copy(alpha = (it.alpha * 0.55f).coerceIn(0.22f, 0.7f)) else it }
+    // Escarcha mate (como visionOS / paneles de macOS): mucho desenfoque, relleno lechoso, sin brillos ni reflejos.
+    // Sin desenfoque real queda el relleno casi opaco de siempre para que se lea.
+    val lechoso = if (k.isDark) Color(0xFF1E1E24) else Color(0xFFF6F7FA)
+    val base = when {
+        !k.glassOn -> k.glassFill()
+        real -> lechoso.copy(alpha = if (k.isDark) 0.70f else 0.72f)
+        else -> lechoso.copy(alpha = 0.94f)
+    }
     // Con el color de la página (barra del navegador) el vidrio toma un poco de él, como en Safari.
-    val mezcla = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.22f else 0.16f) else base
-    // Sin desenfoque, el texto de la web se leería a través: ahí sí se respeta la opacidad mínima.
+    val mezcla = if (tinte != null && k.glassOn) lerp(base, tinte.copy(alpha = base.alpha), if (k.isDark) 0.14f else 0.10f) else base
     val relleno = if (!real && mezcla.alpha < opacidadMin) mezcla.copy(alpha = opacidadMin) else mezcla
     val estilo = remember(k.isDark) {
         HazeBlurStyle {
-            blurRadius(if (k.isDark) 32.dp else 28.dp)
-            noiseFactor(0.04f)
+            blurRadius(36.dp)
+            noiseFactor(0.06f)
         }
     }
+    val sombra = if (k.isDark) 0.40f else 0.10f
     var m = this
-        .shadow((elevation * 0.9f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.6f), spotColor = Color.Black.copy(alpha = sombra))
+        .shadow((elevation * 0.7f).dp, shape, ambientColor = Color.Black.copy(alpha = sombra * 0.5f), spotColor = Color.Black.copy(alpha = sombra))
         .clip(shape)
     if (real) m = m.hazeBlur(HazeInput.Backdrop(haze), estilo)
     m = m.background(relleno, shape)
     if (!k.glassOn) return m
-    // Liquid glass: borde de luz más claro arriba (donde "pega" la luz) y un reflejo suave en el tercio superior.
-    return m
-        .drawWithContent {
-            drawContent()
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (k.isDark) 0.10f else 0.30f),
-                    0.45f to Color.Transparent,
-                ),
-            )
-        }
-        .border(
-            0.8.dp,
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = if (k.isDark) 0.24f else 0.85f), Color.White.copy(alpha = if (k.isDark) 0.04f else 0.18f)),
-            ),
-            shape,
-        )
+    // Solo un filo fino de luz arriba (0,5 dp): da el canto del vidrio sin parecer plástico.
+    return m.border(
+        0.5.dp,
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = if (k.isDark) 0.10f else 0.60f), Color.White.copy(alpha = if (k.isDark) 0.04f else 0.25f))),
+        shape,
+    )
 }
 
 /**
