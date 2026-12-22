@@ -30,6 +30,7 @@ import app.kaze.browser.ui.theme.glass
 import androidx.compose.ui.unit.sp
 import app.kaze.browser.engine.Engine
 import app.kaze.browser.data.AccentColor
+import app.kaze.browser.ui.theme.Paleta
 import app.kaze.browser.data.UiStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -298,7 +299,7 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
                 Choice("Tema", ThemeMode.entries, s.theme, { it.label }) { s.theme = it; needsRestart = true }
                 Choice("Color", listOf(false, true), s.paletaNord, { if (it) "Nord" else "Blanco y negro" }) {
                     s.paletaNord = it
-                    app.kaze.browser.ui.theme.Paleta.nord = it
+                    Paleta.nord = it
                 }
                 Choice("Tamaño del texto de las páginas", listOf(85, 100, 115, 130, 150, 175), s.textSize, { "$it %" }) {
                     s.textSize = it; Engine.applyTextSize(app.runtime, it)
