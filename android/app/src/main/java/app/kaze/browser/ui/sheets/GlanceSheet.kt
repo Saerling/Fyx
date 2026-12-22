@@ -4,6 +4,10 @@
 
 package app.kaze.browser.ui.sheets
 
+import app.kaze.browser.engine.GlanceRequest
+import app.kaze.browser.engine.TraspasoScroll
+import app.kaze.browser.ui.arista.AccionRedonda
+import app.kaze.browser.ui.arista.HojaArista
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -51,9 +55,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kaze.browser.data.Urls
-import app.kaze.browser.engine.GlanceRequest
-import app.kaze.browser.ui.arista.AccionRedonda
-import app.kaze.browser.ui.arista.HojaArista
+import GlanceRequest
+import AccionRedonda
+import HojaArista
 import app.kaze.browser.ui.components.Favicon
 import app.kaze.browser.ui.components.GlassCircle
 import app.kaze.browser.ui.components.IosGroup
@@ -114,12 +118,12 @@ fun GlanceSheet(
             }
             // Lo que vas bajando se anota: al abrir el enlace, la pestaña sigue en el mismo punto.
             scrollDelegate = object : GeckoSession.ScrollDelegate {
-                override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) { app.kaze.browser.engine.TraspasoScroll.desdeVista = scrollY }
+                override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) { TraspasoScroll.desdeVista = scrollY }
             }
             progressDelegate = object : GeckoSession.ProgressDelegate {
                 override fun onProgressChange(session: GeckoSession, p: Int) { progress = p }
             }
-            app.kaze.browser.engine.TraspasoScroll.desdeVista = 0
+            TraspasoScroll.desdeVista = 0
             open(app.runtime)
             loadUri(req.url)
         }

@@ -1,5 +1,8 @@
 package app.kaze.browser.ui.screens
 
+import app.kaze.browser.ui.arista.Marca
+import app.kaze.browser.ui.arista.Resortes
+import app.kaze.browser.ui.arista.ValorArrastre
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -53,9 +56,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.Color
-import app.kaze.browser.ui.arista.Marca
-import app.kaze.browser.ui.arista.Resortes
-import app.kaze.browser.ui.arista.ValorArrastre
+import Marca
+import Resortes
+import ValorArrastre
 import app.kaze.browser.ui.arista.paso
 import app.kaze.browser.ui.arista.resorte
 

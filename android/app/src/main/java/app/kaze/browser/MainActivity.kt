@@ -4,16 +4,38 @@
 
 package app.kaze.browser
 
+import app.kaze.browser.engine.AndroidPermissions
+import app.kaze.browser.engine.AppLinks
+import app.kaze.browser.engine.AppLock
+import app.kaze.browser.engine.Engine
+import app.kaze.browser.engine.FilePicker
+import app.kaze.browser.engine.GeckoTirar
+import app.kaze.browser.engine.GlanceRequest
+import app.kaze.browser.engine.PdfDoc
+import app.kaze.browser.engine.PendingPrompt
+import app.kaze.browser.engine.TraspasoScroll
+import app.kaze.browser.engine.WebNotifications
+import app.kaze.browser.ui.arista.AperturaArista
+import app.kaze.browser.ui.arista.Aviso
+import app.kaze.browser.ui.arista.AvisoHost
+import app.kaze.browser.ui.arista.BordePagina
+import app.kaze.browser.ui.arista.CurvaSalida
+import app.kaze.browser.ui.arista.EstadoTirar
+import app.kaze.browser.ui.arista.IndicadorTirar
+import app.kaze.browser.ui.arista.IslaDescargas
+import app.kaze.browser.ui.arista.Movimiento
+import app.kaze.browser.ui.arista.MuestreoBorde
+import app.kaze.browser.ui.arista.TintePagina
 import app.kaze.browser.ui.screens.CardZoomOverlay
 import app.kaze.browser.ui.screens.CardZoom
 import app.kaze.browser.ui.sheets.SummarySheet
 import app.kaze.browser.ui.sheets.LockScreen
 import app.kaze.browser.ui.sheets.GlanceSheet
 import app.kaze.browser.ui.sheets.PdfViewer
-import app.kaze.browser.engine.PdfDoc
-import app.kaze.browser.engine.GlanceRequest
-import app.kaze.browser.engine.AppLock
-import app.kaze.browser.ui.arista.AperturaArista
+import PdfDoc
+import GlanceRequest
+import AppLock
+import AperturaArista
 import app.kaze.browser.ui.FxCapasFyx
 import app.kaze.browser.fx.Fx
 import androidx.compose.foundation.layout.heightIn
@@ -41,13 +63,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
-import app.kaze.browser.ui.arista.TintePagina
-import app.kaze.browser.ui.arista.IslaDescargas
-import app.kaze.browser.ui.arista.IndicadorTirar
-import app.kaze.browser.ui.arista.EstadoTirar
-import app.kaze.browser.engine.GeckoTirar
+import TintePagina
+import IslaDescargas
+import IndicadorTirar
+import EstadoTirar
+import GeckoTirar
 import app.kaze.browser.ui.arista.tirarParaRecargar
-import app.kaze.browser.ui.arista.CurvaSalida as CurvaSalidaArista
+import CurvaSalida as CurvaSalidaArista
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.luminance
@@ -113,12 +135,12 @@ import app.kaze.browser.data.Space
 import app.kaze.browser.data.Tab
 import app.kaze.browser.data.TabKind
 import app.kaze.browser.data.Urls
-import app.kaze.browser.engine.WebNotifications
-import app.kaze.browser.engine.Engine
-import app.kaze.browser.engine.AndroidPermissions
-import app.kaze.browser.engine.AppLinks
-import app.kaze.browser.engine.FilePicker
-import app.kaze.browser.engine.PendingPrompt
+import WebNotifications
+import Engine
+import AndroidPermissions
+import AppLinks
+import FilePicker
+import PendingPrompt
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.screens.ChromeActions
 import app.kaze.browser.ui.screens.FindBar
@@ -148,9 +170,9 @@ import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import app.kaze.browser.ui.arista.Aviso
-import app.kaze.browser.ui.arista.AvisoHost
-import app.kaze.browser.ui.arista.Movimiento
+import Aviso
+import AvisoHost
+import Movimiento
 import app.kaze.browser.ui.arista.entrarCapa
 import app.kaze.browser.ui.arista.salirCapa
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
@@ -173,7 +195,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var app: Kaze
     private lateinit var geckoView: GeckoView
     /** Lee los colores de la página encima de la barra (ver BordePagina). */
-    private lateinit var borde: app.kaze.browser.ui.arista.MuestreoBorde
+    private lateinit var borde: MuestreoBorde
 
     /** Estado de navegación de la UI (sobrevive mientras viva la actividad). */
     private var showTabs by mutableStateOf(false)
@@ -265,8 +287,8 @@ class MainActivity : ComponentActivity() {
             alTocar = { Kaze.get(this@MainActivity).store.selectedTab?.pintada = true }
         }
 
-        borde = app.kaze.browser.ui.arista.MuestreoBorde(geckoView)
-        app.kaze.browser.ui.arista.BordePagina.solicitar = { borde.pedir() }
+        borde = MuestreoBorde(geckoView)
+        BordePagina.solicitar = { borde.pedir() }
         app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
         app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
         // Enlaces con app propia (YouTube, Instagram, Maps…): directo a la app como en Chrome, o un aviso para abrirla.
@@ -399,7 +421,7 @@ class MainActivity : ComponentActivity() {
         // así la actividad destruida no queda retenida por el motor.
         if (current === this) {
             current = null
-            app.kaze.browser.ui.arista.BordePagina.solicitar = null
+            BordePagina.solicitar = null
             app.pool.beforeClose = null
             app.pool.externalOpener = null
             app.pool.webAppOpener = null
@@ -658,10 +680,10 @@ class MainActivity : ComponentActivity() {
         // La barra toma los colores reales de la franja de página que tiene encima (como Tara/Safari):
         // se leen al cambiar de pestaña, al cargar y al desplazar (SessionPool), nunca en bucle.
         val brilloOn = tab != null && app.settings.pageTint && !tab.isStart && !showTabs && search == null && !ui.fullscreen && !tab.readerMode
-        LaunchedEffect(Unit) { app.kaze.browser.ui.arista.BordePagina.suavizar() }
+        LaunchedEffect(Unit) { BordePagina.suavizar() }
         LaunchedEffect(brilloOn, tab?.id, tab?.loading, tab?.pintada) {
             borde.encendido = brilloOn
-            if (brilloOn) { kotlinx.coroutines.delay(140); borde.pedir() } else app.kaze.browser.ui.arista.BordePagina.apagar()
+            if (brilloOn) { kotlinx.coroutines.delay(140); borde.pedir() } else BordePagina.apagar()
         }
         val iconosOscuros = tintePagina?.let { it.luminance() > 0.5f } ?: !k.isDark
         LaunchedEffect(iconosOscuros) {
@@ -1254,7 +1276,7 @@ class MainActivity : ComponentActivity() {
                     onDismiss = { ui.glance = null },
                     onOpen = { url, foreground ->
                         val t = store.newTab(url, spaceId = g.from.spaceId, private = g.from.isPrivate, select = foreground, after = g.from)
-                        app.kaze.browser.engine.TraspasoScroll.pasarA(t.id)
+                        TraspasoScroll.pasarA(t.id)
                         if (foreground) open(t) else ui.show("Abierta en segundo plano")
                     },
                     onOpenPrivate = { url -> open(store.newTab(url, spaceId = g.from.spaceId, private = true, after = g.from)) },

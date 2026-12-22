@@ -4,6 +4,7 @@
 
 package app.kaze.browser.ui.components
 
+import app.kaze.browser.ui.arista.Movimiento
 import app.kaze.browser.fx.*
 import app.kaze.browser.ui.arista.realceMorfo
 import androidx.compose.animation.animateColorAsState
@@ -102,7 +103,7 @@ fun SpaceBackground(
 ) {
     val k = LocalKaze.current
     // Las nubes van y vuelven en 26 s; con las animaciones apagadas se quedan quietas (no gastan fotogramas).
-    val deriva: androidx.compose.runtime.State<Float>? = if (app.kaze.browser.ui.arista.Movimiento.reduced) null else
+    val deriva: androidx.compose.runtime.State<Float>? = if (Movimiento.reduced) null else
         androidx.compose.animation.core.rememberInfiniteTransition(label = "niebla").animateFloat(
             initialValue = 0f, targetValue = 1f,
             animationSpec = androidx.compose.animation.core.infiniteRepeatable(

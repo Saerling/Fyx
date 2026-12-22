@@ -4,12 +4,22 @@
 
 package app.kaze.browser.ui.screens
 
+import app.kaze.browser.engine.Summarizer
+import app.kaze.browser.ui.arista.AccionRedonda
+import app.kaze.browser.ui.arista.CurvaSalida
+import app.kaze.browser.ui.arista.Ficha
+import app.kaze.browser.ui.arista.FichaBoton
+import app.kaze.browser.ui.arista.FichasFila
+import app.kaze.browser.ui.arista.Marca
+import app.kaze.browser.ui.arista.Movimiento
+import app.kaze.browser.ui.arista.Resortes
+import app.kaze.browser.ui.arista.ValorArrastre
 import app.kaze.browser.ui.sheets.ClipboardBridge
 import app.kaze.browser.ui.theme.SystemRed
 import app.kaze.browser.ui.theme.SystemRedDark
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusRequester
-import app.kaze.browser.ui.arista.AccionRedonda
+import AccionRedonda
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -132,7 +142,7 @@ import androidx.compose.ui.unit.sp
 import app.kaze.browser.data.Space
 import app.kaze.browser.data.Tab
 import app.kaze.browser.data.Urls
-import app.kaze.browser.engine.Summarizer
+import Summarizer
 import app.kaze.browser.ui.components.Favicon
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.components.SpaceBackground
@@ -144,10 +154,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
 import app.kaze.browser.ui.theme.LocalKaze
-import app.kaze.browser.ui.arista.CurvaSalida
-import app.kaze.browser.ui.arista.Ficha
-import app.kaze.browser.ui.arista.FichaBoton
-import app.kaze.browser.ui.arista.FichasFila
+import CurvaSalida
+import Ficha
+import FichaBoton
+import FichasFila
 import app.kaze.browser.ui.theme.card
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.fondoDelVidrio
@@ -527,12 +537,12 @@ fun TabsScreen(
     // dedo (con resistencia) y al soltar vuelve con un resorte: se nota que se puede deslizar, también en el borde.
     var drag by remember { mutableFloatStateOf(0f) }
     var arrastrando by remember { mutableStateOf(false) }
-    val marcaEspacio = remember { app.kaze.browser.ui.arista.Marca() }
+    val marcaEspacio = remember { Marca() }
     // Pellizcar cambia de vista, como en el selector del iPhone: juntar los dedos muestra más pestañas
     // (mazo → tarjetas → compacta) y separarlos las agranda. Las tarjetas siguen a los dedos y vibra al
     // pasar la marca; solo al soltar cambia la vista.
-    val pellizco = remember { app.kaze.browser.ui.arista.ValorArrastre(1f) }
-    val marcaPellizco = remember { app.kaze.browser.ui.arista.Marca() }
+    val pellizco = remember { ValorArrastre(1f) }
+    val marcaPellizco = remember { Marca() }
     fun destinoPellizco(zoom: Float): String? = when {
         zoom < 0.84f -> when (mode) { "deck" -> "grid"; "list" -> null; "compact" -> null; else -> "compact" }
         zoom > 1.2f -> when (mode) { "compact" -> "grid"; "deck" -> null; "list" -> null; else -> "deck" }
@@ -562,7 +572,7 @@ fun TabsScreen(
                     } while (ev.changes.any { it.pressed })
                     if (dosDedos) {
                         destinoPellizco(zoom)?.let { app.settings.tabsView = it }
-                        scope.launch { pellizco.animarA(1f, app.kaze.browser.ui.arista.Resortes.asentar()) }
+                        scope.launch { pellizco.animarA(1f, Resortes.asentar()) }
                     }
                     marcaPellizco.reiniciar()
                 }
@@ -1490,11 +1500,11 @@ private fun Modifier.staggerIn(index: Int, active: Boolean): Modifier {
     val p = remember { androidx.compose.animation.core.Animatable(if (active) 0f else 1f) }
     LaunchedEffect(Unit) {
         // Sin animaciones (Fyx o Android) no se espera la ráfaga: aparecen al instante.
-        if (app.kaze.browser.ui.arista.Movimiento.reduced) { p.snapTo(1f); return@LaunchedEffect }
+        if (Movimiento.reduced) { p.snapTo(1f); return@LaunchedEffect }
         if (p.value < 1f) {
             // Arista: escalonado corto (35 ms entre tarjetas), sube 12 dp con la curva de salida.
             kotlinx.coroutines.delay(35L * index.coerceIn(0, 8))
-            p.animateTo(1f, tween(300, easing = app.kaze.browser.ui.arista.CurvaSalida))
+            p.animateTo(1f, tween(300, easing = CurvaSalida))
         }
     }
     return graphicsLayer {

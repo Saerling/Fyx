@@ -4,6 +4,7 @@
 
 package app.kaze.browser.engine
 
+import app.kaze.browser.ui.arista.BordePagina
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -443,7 +444,7 @@ class SessionPool(
                 lastY = scrollY
                 if (tab.id != visibleTabId) return
                 // La barra vuelve a leer los colores de la página que ahora tiene encima.
-                app.kaze.browser.ui.arista.BordePagina.solicitar?.invoke()
+                BordePagina.solicitar?.invoke()
                 if (scrollY <= 0) { acc = 0; ui.scrollDirection = -1; return }
                 // Solo cambia tras un desplazamiento claro en la misma dirección: la barra no parpadea.
                 acc = if ((acc >= 0) == (dy >= 0)) acc + dy else dy
