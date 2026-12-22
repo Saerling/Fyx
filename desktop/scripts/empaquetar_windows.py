@@ -150,7 +150,7 @@ def prefs_pyx(build: int, version: str, windows: bool = True) -> str:
     return "\n".join(lineas) + "\n"
 
 
-def copiar_kaze(app: Path, build: int, version: str) -> None:
+def copiar_kaze(app: Path, build: int, version: str, windows: bool = True) -> None:
     destino = app / "kaze"
     if destino.exists():
         shutil.rmtree(destino)
@@ -158,7 +158,7 @@ def copiar_kaze(app: Path, build: int, version: str) -> None:
     shutil.copy2(KAZE / "kaze.manifest", destino / "kaze.manifest")
     shutil.copy2(KAZE / "content" / "actualizador.js", destino / "content" / "actualizador.js")
 
-    prefs = prefs_pyx(build, version)
+    prefs = prefs_pyx(build, version, windows)
     cfg = (KAZE / "cargador-zen.cfg").read_text(encoding="utf-8")
     cfg += '\nif (Services.appinfo.name == "Fyx") {\n' + prefs + "}\n"
     for nombre in ("memoria.js", "pyx.css", "pestanas.js", "tinte.js", "ventana.js", "funciones.js",

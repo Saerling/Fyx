@@ -5,7 +5,7 @@
 <h1 align="center">Fyx</h1>
 
 <p align="center">
-  <b>El navegador basado en Firefox, rápido y ligero, para Android y Windows.</b><br>
+  <b>El navegador basado en Firefox, rápido y ligero, para Android, Windows y Linux.</b><br>
   Las funciones de <a href="https://github.com/zen-browser/desktop">Zen Browser</a> (espacios, Essentials, modo compacto)
   con la estética de Safari, poca RAM y sincronización con tu cuenta de Firefox.
 </p>
@@ -72,6 +72,7 @@
 - **Orion Store (Android):** busca *Fyx* en [Orion Store](https://github.com/RookieEnough/Orion-Store) y toca Instalar. Orion avisa de cada versión nueva.
 
 - **Android:** descarga el APK de [Releases](https://github.com/Saerling/Fyx/releases) (`arm64-v8a`). Desde ahí la app se actualiza sola. Más en [`android/README.md`](android/README.md).
+- **Linux (Fedora y otras):** `curl -fsSL https://raw.githubusercontent.com/Saerling/Fyx/main/desktop/linux/instalar.sh | bash`. Más en [`desktop/README.md`](desktop/README.md).
 - **Windows:** descarga `Fyx-0.4.N-setup.exe` de [Releases](https://github.com/Saerling/Fyx/releases) y ábrelo. Se instala sin permisos de administrador y desde ahí Fyx se actualiza solo. Más en [`desktop/README.md`](desktop/README.md).
 
 ## Licencia

@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Fyx para Windows (sobre Zen): solo añade el aviso de versión nueva desde GitHub Releases,
- * la descarga y la instalación encima. Todo lo demás es Zen tal cual.
+ * Fyx para Windows y Linux (sobre Zen): solo añade el aviso de versión nueva desde GitHub
+ * Releases, la descarga y la instalación encima. Todo lo demás es Zen tal cual.
  */
 
 "use strict";
@@ -16,17 +16,21 @@
   const PREF_UPDATE_REPO = "kaze.update.repo";
   const PREF_UPDATE_LAST = "kaze.update.lastCheck";
   const PREF_UPDATE_SKIP = "kaze.update.skip";
+  // Qué archivo de la versión le toca a este sistema.
+  const PAQUETE = { win: /setup\.exe$/i, linux: /linux-x86_64\.tar\.xz$/i }[AppConstants.platform];
 
   const FyxUpdater = {
-    // ── Actualizaciones (versión de Windows, desde GitHub Releases) ───
+    // ── Actualizaciones de escritorio (desde GitHub Releases) ───
 
     /**
-     * Las versiones de Windows se publican como "windows-<número>" con un instalador
-     * "Fyx-…-setup.exe". El número de esta copia está en kaze.build (0 en desarrollo).
+     * Las versiones de escritorio se publican como "windows-<número>" con el instalador
+     * "Fyx-…-setup.exe" y el paquete "Fyx-…-linux-x86_64.tar.xz" (el nombre de la etiqueta se
+     * queda así para que las copias ya instaladas la sigan encontrando). El número de esta copia
+     * está en kaze.build (0 en desarrollo).
      */
     async checkForUpdate({ manual = false } = {}) {
       const build = Services.prefs.getIntPref(PREF_BUILD, 0);
-      if (!build || AppConstants.platform != "win") return null;
+      if (!build || !PAQUETE) return null;
       // Una sola ventana pregunta, y como mucho cada 6 horas.
       const now = Math.floor(Date.now() / 1000);
       if (!manual) {
@@ -37,7 +41,7 @@
       Services.prefs.setIntPref(PREF_UPDATE_LAST, now);
       try {
         const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/Fyx");
-        const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`, {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
           headers: { Accept: "application/vnd.github+json" },
         });
         if (!res.ok) throw new Error("GitHub respondió " + res.status);
@@ -52,14 +56,14 @@
       }
     },
 
-    /** De la lista de Releases de GitHub, la versión de Windows más nueva que esta (o null). */
+    /** De la lista de Releases de GitHub, la versión más nueva para este sistema (o null). */
     pickUpdate(releases, build) {
       const latest = (Array.isArray(releases) ? releases : [])
         .filter(r => !r.draft && !r.prerelease && /^windows-\d+$/.test(r.tag_name))
         .map(r => ({
           number: Number(r.tag_name.slice(8)),
           name: r.name || r.tag_name,
-          asset: (r.assets || []).find(x => /setup\.exe$/i.test(x.name)),
+          asset: (r.assets || []).find(x => PAQUETE.test(x.name)),
         }))
         .filter(r => r.asset)
         .sort((a, b) => b.number - a.number)[0];
@@ -116,11 +120,21 @@
             accessKey: "R",
             callback: () => {
               const exe = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-              exe.initWithPath(target);
               const proc = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
+              let args;
+              if (AppConstants.platform == "linux") {
+                // instalar.sh espera a que Fyx se cierre, cambia la carpeta y lo vuelve a abrir.
+                const script = Services.dirsvc.get("GreD", Ci.nsIFile);
+                script.append("instalar.sh");
+                exe.initWithPath("/usr/bin/env");
+                args = ["bash", script.path, "--actualizar", target, String(Services.appinfo.processID)];
+              } else {
+                // /S = sin preguntas; el instalador espera a que Kaze se cierre y lo vuelve a abrir.
+                exe.initWithPath(target);
+                args = ["/S", "/actualizar"];
+              }
               proc.init(exe);
-              // /S = sin preguntas; el instalador espera a que Kaze se cierre y lo vuelve a abrir.
-              proc.runwAsync(["/S", "/actualizar"], 2);
+              proc.runwAsync(args, args.length);
               Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
               return false;
             },

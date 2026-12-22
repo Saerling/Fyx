@@ -1,4 +1,4 @@
-# Fyx para Windows
+# Fyx para Windows y Linux
 
 Las funciones de Zen (espacios, Essentials, modo compacto, pestañas que se duermen) con la
 estética de Safari, sobre Firefox 158.
@@ -19,6 +19,25 @@ Cuando sale una versión nueva, Fyx lo avisa arriba de la ventana: **Actualizar*
 y **Reiniciar y actualizar** la instala encima y vuelve a abrir Fyx, sin perder nada.
 
 Fyx tiene su propia carpeta de datos (`%APPDATA%\Kaze`), separada de Firefox si lo tienes instalado.
+
+## Instalar en Linux (Fedora y otras, 64 bits)
+
+Pega esto en una terminal (no pide contraseña):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Saerling/Fyx/main/desktop/linux/instalar.sh | bash
+```
+
+Fyx queda en tus aplicaciones y se actualiza solo desde Releases, igual que en Windows.
+Se instala en `~/.local/share/fyx-app`; tus datos quedan aparte. Para quitarlo:
+
+```bash
+~/.local/share/fyx-app/instalar.sh --desinstalar
+```
+
+Se arma sobre el paquete oficial de Zen para Linux
+([`scripts/empaquetar_linux.py`](scripts/empaquetar_linux.py)) y antes de publicarse se instala y
+se abre dentro de Fedora en GitHub Actions ([`linux/probar.sh`](linux/probar.sh)).
 
 ## Qué tiene
 

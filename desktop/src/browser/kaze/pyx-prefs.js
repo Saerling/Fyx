@@ -16,6 +16,13 @@ pref("pyx.glass.opacity", "0.5");
 pref("zen.view.show-clear-tabs-button", true);
 pref("zen.updates.show-update-notification", false);
 pref("zen.welcome-screen.seen", true);
+// Sin las páginas de bienvenida ni de privacidad de Zen la primera vez: se abre la de Fyx.
+pref("startup.homepage_welcome_url", "");
+pref("startup.homepage_welcome_url.additional", "");
+pref("startup.homepage_override_url", "");
+pref("browser.startup.homepage_override.mstone", "ignore");
+pref("datareporting.policy.firstRunURL", "");
+pref("browser.aboutwelcome.enabled", false);
 // Página de inicio de Fyx (favoritos, frecuentes, privacidad, reanudar navegación, lista de lectura).
 pref("pyx.startpage.enabled", true);
 // Colores Nord en vez del blanco y negro de base (☰ → Colores Nord).

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Abre Fyx: el programa de Zen con la identidad de Fyx (su propia carpeta de datos).
+DIR="$(dirname "$(readlink -f "$0")")"
+# Al ponerlo como navegador predeterminado, Fyx anota este archivo (y no el "zen" de dentro).
+export MOZ_APP_LAUNCHER="$DIR/fyx"
+exec "$DIR/zen" -app "$DIR/browser/application.ini" --name fyx --class fyx "$@"
