@@ -658,6 +658,7 @@ class MainActivity : ComponentActivity() {
         // La barra toma los colores reales de la franja de página que tiene encima (como Tara/Safari):
         // se leen al cambiar de pestaña, al cargar y al desplazar (SessionPool), nunca en bucle.
         val brilloOn = tab != null && app.settings.pageTint && !tab.isStart && !showTabs && search == null && !ui.fullscreen && !tab.readerMode
+        LaunchedEffect(Unit) { app.kaze.browser.ui.arista.BordePagina.suavizar() }
         LaunchedEffect(brilloOn, tab?.id, tab?.loading, tab?.pintada) {
             borde.encendido = brilloOn
             if (brilloOn) { kotlinx.coroutines.delay(140); borde.pedir() } else app.kaze.browser.ui.arista.BordePagina.apagar()

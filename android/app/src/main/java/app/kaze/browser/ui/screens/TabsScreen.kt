@@ -554,7 +554,8 @@ fun TabsScreen(
                             dosDedos = true
                             zoom *= ev.calculateZoom()
                             // Sigue a los dedos con resistencia: se ve que algo va a pasar sin deformar la vista.
-                            pellizco.fijar(1f + (zoom.coerceIn(0.6f, 1.5f) - 1f) * 0.35f)
+                            // Dos dedos casi quietos no mueven nada (margen del 3 %).
+                            if (kotlin.math.abs(zoom - 1f) > 0.03f) pellizco.fijar(1f + (zoom.coerceIn(0.6f, 1.5f) - 1f) * 0.35f)
                             marcaPellizco.cruzo(destinoPellizco(zoom) != null, haptic)
                             ev.changes.forEach { it.consume() }
                         }

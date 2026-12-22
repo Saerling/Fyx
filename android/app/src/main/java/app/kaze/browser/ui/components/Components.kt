@@ -111,6 +111,9 @@ fun SpaceBackground(
             ),
             label = "nieblaDeriva",
         )
+    // La deriva se redibuja en 400 pasos por vuelta (~15 por segundo): las nubes van tan lentas que no
+    // se nota, y la pantalla no repinta a 60–120 Hz mientras el inicio o las pestañas están abiertos.
+    val fase by remember(deriva) { androidx.compose.runtime.derivedStateOf { ((deriva?.value ?: 0.5f) * 400f).toInt() } }
     val grano = remember { granoTile() }
     val granoBrush = remember(grano) {
         androidx.compose.ui.graphics.ShaderBrush(
@@ -129,13 +132,9 @@ fun SpaceBackground(
     Box(modifier.fillMaxSize().background(k.paper).clipToBounds()) {
         Box(
             Modifier.fillMaxSize()
-                .then(
-                    if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
-                    else Modifier,
-                )
                 .alpha(strength)
                 .drawBehind {
-                    val t = (deriva?.value ?: 0.5f) * 2f * Math.PI.toFloat()
+                    val t = fase / 400f * 2f * Math.PI.toFloat()
                     val maxDim = maxOf(size.width, size.height)
                     val sangrado = 120.dp.toPx()
                     // Tres nubes que se mueven despacio en círculos pequeños.
@@ -168,10 +167,17 @@ fun SpaceBackground(
  */
 @Composable
 fun FondoDeslizable(colors: List<Int>, vecinoIzq: List<Int>?, vecinoDer: List<Int>?, arrastre: () -> Float, arrastrando: Boolean, ancho: Int, strength: Float) {
-    val d = arrastre()
-    // Dedo a la izquierda (d < 0) = espacio siguiente.
-    val vecino = (if (d < 0f) vecinoDer else vecinoIzq)?.takeIf { it.isNotEmpty() }
-    val f = if (arrastrando && vecino != null && ancho > 0) (kotlin.math.abs(d) / (ancho * 0.45f)).coerceIn(0f, 1f) else 0f
+    // Solo se recompone en 30 pasos del deslizamiento (no en cada evento del dedo).
+    val paso by remember(ancho) {
+        androidx.compose.runtime.derivedStateOf {
+            val d = arrastre()
+            val f = if (ancho > 0) (kotlin.math.abs(d) / (ancho * 0.45f)).coerceIn(0f, 1f) else 0f
+            (if (d < 0f) 1 else -1) * (f * 30f).toInt()
+        }
+    }
+    // Dedo a la izquierda (paso > 0) = espacio siguiente.
+    val vecino = (if (paso > 0) vecinoDer else vecinoIzq)?.takeIf { it.isNotEmpty() }
+    val f = if (arrastrando && vecino != null) kotlin.math.abs(paso) / 30f else 0f
     val mezcla = if (f <= 0f || vecino == null) colors else {
         val n = maxOf(colors.size, vecino.size, 1)
         List(n) { i ->

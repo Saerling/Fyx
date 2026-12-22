@@ -532,7 +532,8 @@ class SessionPool(
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             tab.loading = false
             tab.progress = 100
-            if (success) TraspasoScroll.aplicar(tab.id, session)
+            // Gecko pasa antes por about:blank: solo cuenta la página de verdad.
+            if (success && tab.url.startsWith("http")) TraspasoScroll.aplicar(tab.id, session)
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {

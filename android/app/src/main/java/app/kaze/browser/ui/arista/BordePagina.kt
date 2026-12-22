@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.unit.dp
 import app.kaze.browser.ui.theme.LocalKaze
 
@@ -61,6 +62,53 @@ object BordePagina {
 
     /** Dónde está la barra en la ventana (px): la franja que se lee es la de encima. */
     var barraArriba by mutableFloatStateOf(-1f)
+
+    /** Dónde está la página leída en la ventana (px): las columnas se reparten sobre ella. */
+    var paginaIzq = 0f
+    var paginaAncho = 0f
+
+    /**
+     * Los colores que la barra dibuja: se acercan a cada lectura en ~120 ms en vez de saltar.
+     * Se leen solo al dibujar: el suavizado repinta la barra sin recomponerla.
+     */
+    val mostrados = Array(Columnas) { mutableStateOf(Color.Transparent) }
+    val fuerza = mutableFloatStateOf(0f)
+
+    private fun convergido(): Boolean {
+        val f = if (activo) 1f else 0f
+        if (kotlin.math.abs(fuerza.floatValue - f) > 0.004f) return false
+        if (!activo) return true
+        for (i in 0 until Columnas) {
+            val a = mostrados[i].value; val b = colores[i]
+            if (kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue) + kotlin.math.abs(a.alpha - b.alpha) > 0.006f) return false
+        }
+        return true
+    }
+
+    /** Corre mientras viva la ventana: solo pide fotogramas cuando hay una lectura nueva que alcanzar. */
+    suspend fun suavizar() {
+        while (true) {
+            androidx.compose.runtime.snapshotFlow { colores to activo }.first { !convergido() }
+            var antes = androidx.compose.runtime.withFrameMillis { it }
+            while (!convergido()) {
+                androidx.compose.runtime.withFrameMillis { t ->
+                    val k = 1f - kotlin.math.exp(-(t - antes).coerceAtLeast(1L) / 120f)
+                    antes = t
+                    val f = if (activo) 1f else 0f
+                    fuerza.floatValue += (f - fuerza.floatValue) * k
+                    // Apagada, los colores se quedan donde estaban mientras la fuerza baja.
+                    if (activo) for (i in 0 until Columnas) {
+                        val actual = mostrados[i].value
+                        mostrados[i].value = if (actual == Color.Transparent) colores[i] else lerp(actual, colores[i], k)
+                    }
+                    if (Movimiento.reduced) {
+                        fuerza.floatValue = f
+                        if (activo) for (i in 0 until Columnas) mostrados[i].value = colores[i]
+                    }
+                }
+            }
+        }
+    }
 
     /** Lo pone MainActivity: pide una lectura (puede ignorarse si llegó otra hace poco). */
     var solicitar: (() -> Unit)? = null
@@ -98,6 +146,8 @@ class MuestreoBorde(private val pagina: View) {
         }
         if (pagina.visibility != View.VISIBLE || pagina.width == 0 || pagina.height == 0) return
         val sup = superficie(pagina) ?: return
+        // Una superficie aún sin medir: nada que leer (y coerceIn fallaría con menos de 2 px).
+        if (sup.width < 2 || sup.height < 2) return
         val franja = franjaEn(sup) ?: return
         ultima = ahora
         val destino = bmp ?: Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888).also { bmp = it }
@@ -108,16 +158,20 @@ class MuestreoBorde(private val pagina: View) {
                 runCatching {
                     PixelCopy.request(sup, franja, destino, { r ->
                         ocupado = false
-                        if (r == PixelCopy.SUCCESS) promediar(destino)
+                        // La barra pudo apagarse mientras se copiaba (inicio, lector): esa lectura ya no sirve.
+                        if (r == PixelCopy.SUCCESS && encendido) promediar(destino)
                     }, principal)
                 }.onFailure { ocupado = false }
             }
             is TextureView -> {
                 // TextureView solo da la imagen entera: se pide pequeña y se toma la franja de abajo.
+                if (!sup.isAvailable) return
                 val todo = runCatching { sup.getBitmap(ancho, 64) }.getOrNull() ?: return
                 val y0 = (franja.top * 64f / sup.height).toInt().coerceIn(0, 63)
                 val y1 = (franja.bottom * 64f / sup.height).toInt().coerceIn(y0 + 1, 64)
-                promediar(Bitmap.createBitmap(todo, 0, y0, ancho, y1 - y0))
+                val trozo = Bitmap.createBitmap(todo, 0, y0, ancho, y1 - y0)
+                if (encendido) promediar(trozo)
+                if (trozo !== todo) trozo.recycle()
                 todo.recycle()
             }
         }
@@ -133,6 +187,8 @@ class MuestreoBorde(private val pagina: View) {
     private fun franjaEn(sup: View): Rect? {
         val pos = IntArray(2)
         sup.getLocationInWindow(pos)
+        BordePagina.paginaIzq = pos[0].toFloat()
+        BordePagina.paginaAncho = sup.width.toFloat()
         val d = sup.resources.displayMetrics.density
         val arriba = BordePagina.barraArriba
         // Sin barra medida (pantalla completa, teclado) se lee el borde de abajo de la página.
@@ -174,19 +230,13 @@ class MuestreoBorde(private val pagina: View) {
 
 /**
  * Tiñe una pieza de la barra con los colores de la página que tiene encima. Va después de
- * `glass(...)` (que ya recorta la forma): pinta sobre el relleno y bajo el contenido.
- * El color se suaviza hacia cada lectura en vez de saltar.
+ * `glass(...)` (que ya recorta la forma): pinta sobre el relleno y bajo el contenido. Todo se lee
+ * al dibujar, así una lectura nueva o su suavizado repintan la pieza sin recomponer la barra.
  */
 @Composable
 fun Modifier.brilloPagina(): Modifier {
     val k = LocalKaze.current
     val vista = LocalView.current
-    val activo = BordePagina.activo
-    val fuerza by animateFloatAsState(if (activo) 1f else 0f, tween(260, easing = CurvaSalida), label = "brilloFuerza")
-    val leidos = BordePagina.colores
-    val cols: List<State<Color>> = List(BordePagina.Columnas) { i ->
-        animateColorAsState(leidos[i], tween(200, easing = CurvaSalida), label = "brillo$i")
-    }
     val pos = remember { FloatArray(2) }
     val mezcla = if (k.isDark) 0.16f else 0.11f
     val canto = if (k.isDark) 0.55f else 0.65f
@@ -197,15 +247,16 @@ fun Modifier.brilloPagina(): Modifier {
             pos[1] = b.width
         }
         .drawBehind {
-            val f = fuerza
+            val f = BordePagina.fuerza.floatValue
             if (f < 0.01f) return@drawBehind
-            val total = vista.width.toFloat().takeIf { it > 0f } ?: return@drawBehind
+            val izq = BordePagina.paginaIzq
+            val total = BordePagina.paginaAncho.takeIf { it > 0f } ?: vista.width.toFloat().takeIf { it > 0f } ?: return@drawBehind
             // Cinco paradas del color que está justo encima de cada punto de esta pieza.
             val paradas = (0..4).map { j ->
-                val x = (pos[0] + pos[1] * j / 4f) / total * BordePagina.Columnas - 0.5f
+                val x = (pos[0] + pos[1] * j / 4f - izq) / total * BordePagina.Columnas - 0.5f
                 val i0 = x.toInt().coerceIn(0, BordePagina.Columnas - 1)
                 val i1 = (i0 + 1).coerceAtMost(BordePagina.Columnas - 1)
-                lerp(cols[i0].value, cols[i1].value, (x - i0).coerceIn(0f, 1f))
+                lerp(BordePagina.mostrados[i0].value, BordePagina.mostrados[i1].value, (x - i0).coerceIn(0f, 1f))
             }
             drawRect(Brush.horizontalGradient(paradas.map { it.copy(alpha = it.alpha * mezcla * f) }))
             drawRect(

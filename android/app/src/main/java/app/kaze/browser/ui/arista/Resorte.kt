@@ -32,8 +32,8 @@ object Resortes {
     fun <T> elegir(): SpringSpec<T> = resorte(0.30f, 0.86f)
     /** Hojas y tarjetas que vuelven a su sitio. */
     fun <T> asentar(): SpringSpec<T> = resorte(0.35f, 0.82f)
-    /** Algo que se va de la pantalla (una tarjeta lanzada). */
-    fun <T> lanzar(): SpringSpec<T> = resorte(0.28f, 1f)
+    /** Algo que se va de la pantalla (una tarjeta lanzada): para a 1 px, no espera a quedar quieto del todo. */
+    fun lanzar(): SpringSpec<Float> = resorte(0.24f, 1f, umbral = 1f)
 }
 
 /**
@@ -62,12 +62,16 @@ class ValorArrastre(inicial: Float = 0f) {
         estado.floatValue = v
     }
 
-    /** Lleva el valor a [destino] desde donde está, con la velocidad que traía el dedo. */
-    suspend fun animarA(destino: Float, spec: AnimationSpec<Float> = Resortes.asentar(), velocidad: Float = 0f) {
+    /**
+     * Lleva el valor a [destino] desde donde está, con la velocidad que traía el dedo. Devuelve false
+     * si el dedo lo tomó a mitad de camino: lo que iba después (cerrar la pestaña…) no debe pasar.
+     */
+    suspend fun animarA(destino: Float, spec: AnimationSpec<Float> = Resortes.asentar(), velocidad: Float = 0f): Boolean {
         val mio = ++turno
-        if (Movimiento.reduced) { estado.floatValue = destino; return }
+        if (Movimiento.reduced) { estado.floatValue = destino; return true }
         animate(estado.floatValue, destino, velocidad, spec) { v, _ ->
             if (mio == turno) estado.floatValue = v
         }
+        return mio == turno
     }
 }

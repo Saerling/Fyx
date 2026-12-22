@@ -193,7 +193,8 @@ private fun DeckCard(
                         when {
                             // Arriba con fuerza o pasada la marca: se va y se cierra (solo al soltar).
                             dy.valor < -closeAt || v < -2200f -> scope.launch {
-                                dy.animarA(-closeAt * 3f, Resortes.lanzar(), v); onClose(); dy.fijar(0f)
+                                // Si el dedo la vuelve a tomar en el aire, no se cierra.
+                                if (dy.animarA(-closeAt * 3f, Resortes.lanzar(), v)) { onClose(); dy.fijar(0f) }
                             }
                             // Abajo: abre la pestaña (como tirar de la tarjeta en Fir).
                             dy.valor > openAt || v > 2200f -> scope.launch { onOpen(); dy.animarA(0f, Resortes.asentar()) }
