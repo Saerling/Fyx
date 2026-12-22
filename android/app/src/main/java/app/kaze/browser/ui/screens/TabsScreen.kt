@@ -117,6 +117,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -132,6 +136,7 @@ import app.kaze.browser.engine.Summarizer
 import app.kaze.browser.ui.components.Favicon
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.components.SpaceBackground
+import app.kaze.browser.ui.components.FondoDeslizable
 import app.kaze.browser.ui.components.ToolbarIcon
 import app.kaze.browser.ui.components.tap
 import app.kaze.browser.ui.theme.KazeType
@@ -521,26 +526,78 @@ fun TabsScreen(
     // Deslizar a los lados cambia de espacio, como en Zen. Mientras se desliza, la cuadrícula sigue un poco al
     // dedo (con resistencia) y al soltar vuelve con un resorte: se nota que se puede deslizar, también en el borde.
     var drag by remember { mutableFloatStateOf(0f) }
+    var arrastrando by remember { mutableStateOf(false) }
+    val marcaEspacio = remember { app.kaze.browser.ui.arista.Marca() }
+    // Pellizcar cambia de vista, como en el selector del iPhone: juntar los dedos muestra más pestañas
+    // (mazo → tarjetas → compacta) y separarlos las agranda. Las tarjetas siguen a los dedos y vibra al
+    // pasar la marca; solo al soltar cambia la vista.
+    val pellizco = remember { app.kaze.browser.ui.arista.ValorArrastre(1f) }
+    val marcaPellizco = remember { app.kaze.browser.ui.arista.Marca() }
+    fun destinoPellizco(zoom: Float): String? = when {
+        zoom < 0.84f -> when (mode) { "deck" -> "grid"; "list" -> null; "compact" -> null; else -> "compact" }
+        zoom > 1.2f -> when (mode) { "compact" -> "grid"; "deck" -> null; "list" -> null; else -> "deck" }
+        else -> null
+    }
     val follow = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val maxFollow = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
     Box(
-        Modifier.fillMaxSize().onGloballyPositioned { rootSize = it.size }.pointerInput(spaces.size, space.id) {
+        Modifier.fillMaxSize().onGloballyPositioned { rootSize = it.size }
+            .pointerInput(mode) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var zoom = 1f
+                    var dosDedos = false
+                    do {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        if (ev.changes.count { it.pressed } >= 2) {
+                            dosDedos = true
+                            zoom *= ev.calculateZoom()
+                            // Sigue a los dedos con resistencia: se ve que algo va a pasar sin deformar la vista.
+                            pellizco.fijar(1f + (zoom.coerceIn(0.6f, 1.5f) - 1f) * 0.35f)
+                            marcaPellizco.cruzo(destinoPellizco(zoom) != null, haptic)
+                            ev.changes.forEach { it.consume() }
+                        }
+                    } while (ev.changes.any { it.pressed })
+                    if (dosDedos) {
+                        destinoPellizco(zoom)?.let { app.settings.tabsView = it }
+                        scope.launch { pellizco.animarA(1f, app.kaze.browser.ui.arista.Resortes.asentar()) }
+                    }
+                    marcaPellizco.reiniciar()
+                }
+            }
+            .pointerInput(spaces.size, space.id) {
             detectHorizontalDragGestures(
-                onDragStart = { drag = 0f },
+                onDragStart = { drag = 0f; arrastrando = true; marcaEspacio.reiniciar() },
                 onDragEnd = {
+                    arrastrando = false
                     if (drag < -140) step(1) else if (drag > 140) step(-1)
+                    drag = 0f
                     scope.launch { follow.animateTo(0f, spring(0.85f, 420f)) }
                 },
-                onDragCancel = { scope.launch { follow.animateTo(0f, spring(0.85f, 420f)) } },
+                onDragCancel = { arrastrando = false; drag = 0f; scope.launch { follow.animateTo(0f, spring(0.85f, 420f)) } },
                 onHorizontalDrag = { _, dx ->
                     drag += dx
                     scope.launch { follow.snapTo((drag * 0.25f).coerceIn(-maxFollow, maxFollow)) }
+                    // Vibra al pasar la marca: soltar ahí cambia de espacio (solo si hay espacio a ese lado).
+                    val i = spaces.indexOfFirst { it.id == space.id }
+                    val hay = spaces.getOrNull(if (drag < 0) i + 1 else i - 1) != null
+                    marcaEspacio.cruzo(hay && kotlin.math.abs(drag) > 140, haptic)
                 },
             )
         },
     ) {
-        SpaceBackground(if (space.id == Space.PRIVATE_ID) listOf(0xFF3A3A55.toInt()) else space.colors, strength = 0.35f)
+        // La niebla del espacio; al deslizar, pasa a los colores del espacio de al lado al ritmo del dedo.
+        fun coloresDe(sp: Space?) = when {
+            sp == null -> null
+            sp.id == Space.PRIVATE_ID -> listOf(0xFF3A3A55.toInt())
+            else -> sp.colors
+        }
+        val iEsp = spaces.indexOfFirst { it.id == space.id }
+        FondoDeslizable(
+            coloresDe(space).orEmpty(), coloresDe(spaces.getOrNull(iEsp - 1)), coloresDe(spaces.getOrNull(iEsp + 1)),
+            arrastre = { drag }, arrastrando = arrastrando, ancho = rootSize.width, strength = 0.35f,
+        )
         // Cambio de espacio: la cuadrícula nueva entra desde el lado hacia el que vas y la anterior sale por el otro
         // (un quinto del ancho, con fundido): se entiende la dirección sin cruzar la pantalla entera.
         androidx.compose.animation.AnimatedContent(
@@ -552,7 +609,11 @@ fun TabsScreen(
                 (androidx.compose.animation.slideInHorizontally(spring(0.9f, 380f, IntOffset.VisibilityThreshold)) { w -> dir * w / 5 } + fadeIn(tween(220, delayMillis = 40))) togetherWith
                     (androidx.compose.animation.slideOutHorizontally(spring(1f, 500f, IntOffset.VisibilityThreshold)) { w -> -dir * w / 5 } + fadeOut(tween(120)))
             },
-            modifier = Modifier.fillMaxSize().graphicsLayer { translationX = follow.value },
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                translationX = follow.value
+                scaleX = pellizco.valor
+                scaleY = pellizco.valor
+            },
             label = "espacio",
         ) { sid -> SpaceGrid(store.spaceById(sid) ?: space) }
 

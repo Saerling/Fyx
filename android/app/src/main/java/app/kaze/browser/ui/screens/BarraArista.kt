@@ -91,6 +91,13 @@ import app.kaze.browser.ui.theme.tinteVisible
 import app.kaze.browser.ui.arista.TintePagina
 import androidx.compose.ui.graphics.luminance
 import app.kaze.browser.ui.arista.brilloDeCarga
+import app.kaze.browser.ui.arista.BordePagina
+import app.kaze.browser.ui.arista.brilloPagina
+import app.kaze.browser.ui.arista.ValorArrastre
+import app.kaze.browser.ui.arista.Resortes
+import app.kaze.browser.ui.arista.Marca
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -148,7 +155,9 @@ internal fun BarraArista(
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kBarra) {
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+            // La franja de página que tiñe la barra es la que queda justo encima de ella.
+            .onGloballyPositioned { BordePagina.barraArriba = it.boundsInWindow().top },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AnimatedVisibility(showStrip && !collapsed, enter = StripEnter, exit = StripExit) {
@@ -186,7 +195,7 @@ internal fun BarraArista(
 @Composable
 private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
-    val capsula = Modifier.height(AltoBarra).glass(RoundedCornerShape(50), 18f).padding(horizontal = 4.dp)
+    val capsula = Modifier.height(AltoBarra).glass(RoundedCornerShape(50), 18f).brilloPagina().padding(horizontal = 4.dp)
     Row(
         Modifier.widthIn(max = 640.dp).fillMaxWidth()
             // Deslizar hacia arriba en cualquier parte de la barra abre la vista de pestañas.
@@ -198,8 +207,8 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Row(capsula, verticalAlignment = Alignment.CenterVertically) {
-            val atras by animateFloatAsState(if (tab.canGoBack) 1f else 0.3f, tween(200), label = "atras")
-            val adelante by animateFloatAsState(if (tab.canGoForward) 1f else 0.3f, tween(200), label = "adelante")
+            val atras by animateFloatAsState(if (tab.canGoBack) 1f else 0.3f, Resortes.toque(), label = "atras")
+            val adelante by animateFloatAsState(if (tab.canGoForward) 1f else 0.3f, Resortes.toque(), label = "adelante")
             BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = 42.dp, habilitado = tab.canGoBack) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink.copy(alpha = atras), modifier = Modifier.size(19.dp).offset(x = 3.dp))
             }
@@ -208,7 +217,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
             }
         }
         Box(
-            Modifier.weight(1f).height(AltoBarra).glass(formaBarra(AltoBarra), 22f, opacidadMin = 0.94f).padding(horizontal = 6.dp),
+            Modifier.weight(1f).height(AltoBarra).glass(formaBarra(AltoBarra), 22f, opacidadMin = 0.94f).brilloPagina().padding(horizontal = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Direccion(tab, a, Modifier.fillMaxWidth())
@@ -289,15 +298,17 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
     val k = LocalKaze.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val drag = remember { Animatable(0f) }
+    // El dedo escribe la posición en el mismo evento (sin corrutinas por medio): el sitio no tiembla.
+    val drag = remember { ValorArrastre(0f) }
+    val marca = remember { Marca() }
     var pendiente by remember { mutableIntStateOf(0) }
     val label = addressLabel(tab)
     // Llegó la pestaña nueva tras deslizar: su sitio entra desde el lado contrario al gesto.
     LaunchedEffect(tab.id) {
         if (pendiente != 0) {
-            drag.snapTo(pendiente * 70f)
+            drag.fijar(pendiente * 70f)
             pendiente = 0
-            drag.animateTo(0f, spring(0.82f, 460f))
+            drag.animarA(0f, Resortes.elegir())
         }
     }
     Row(
@@ -310,26 +321,28 @@ private fun Direccion(tab: Tab, a: ChromeActions, modifier: Modifier) {
                 .semantics { contentDescription = "Buscar o escribir dirección (desliza a los lados para cambiar de pestaña)" }
                 .pointerInput(tab.id) {
                     detectHorizontalDragGestures(
+                        onDragStart = { marca.reiniciar() },
                         onDragEnd = {
-                            val d = drag.value
+                            val d = drag.valor
                             if (abs(d) > 70f) {
                                 // Adelante (dedo a la izquierda) = siguiente pestaña; su sitio entra por la derecha.
                                 val dir = if (d < 0) 1 else -1
                                 pendiente = dir
-                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 a.onSwipeTab(dir)
                                 // Si no hay pestaña a ese lado, el sitio vuelve a su lugar.
-                                scope.launch { kotlinx.coroutines.delay(320); if (pendiente != 0) { pendiente = 0; drag.animateTo(0f, spring(0.8f, 500f)) } }
-                            } else scope.launch { drag.animateTo(0f, spring(0.8f, 500f)) }
+                                scope.launch { kotlinx.coroutines.delay(320); if (pendiente != 0) { pendiente = 0; drag.animarA(0f, Resortes.asentar()) } }
+                            } else scope.launch { drag.animarA(0f, Resortes.asentar()) }
                         },
-                        onDragCancel = { scope.launch { drag.animateTo(0f, spring(0.8f, 500f)) } },
+                        onDragCancel = { scope.launch { drag.animarA(0f, Resortes.asentar()) } },
                     ) { change, dx ->
                         change.consume()
-                        scope.launch { drag.snapTo((drag.value + dx * 0.6f).coerceIn(-140f, 140f)) }
+                        drag.fijar((drag.valor + dx * 0.6f).coerceIn(-140f, 140f))
+                        // Vibra justo al pasar la marca: soltar ahí cambia de pestaña.
+                        marca.cruzo(abs(drag.valor) > 70f, haptic)
                     }
                 }
-                .offset { IntOffset(drag.value.roundToInt(), 0) }
-                .graphicsLayer { alpha = 1f - (abs(drag.value) / 160f).coerceIn(0f, 0.7f) },
+                .offset { IntOffset(drag.valor.roundToInt(), 0) }
+                .graphicsLayer { alpha = 1f - (abs(drag.valor) / 160f).coerceIn(0f, 0.7f) },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -369,7 +382,7 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
-            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f, opacidadMin = 0.94f)
+            Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f, opacidadMin = 0.94f).brilloPagina()
                 .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,

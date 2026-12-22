@@ -172,6 +172,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var app: Kaze
     private lateinit var geckoView: GeckoView
+    /** Lee los colores de la página encima de la barra (ver BordePagina). */
+    private lateinit var borde: app.kaze.browser.ui.arista.MuestreoBorde
 
     /** Estado de navegación de la UI (sobrevive mientras viva la actividad). */
     private var showTabs by mutableStateOf(false)
@@ -263,6 +265,8 @@ class MainActivity : ComponentActivity() {
             alTocar = { Kaze.get(this@MainActivity).store.selectedTab?.pintada = true }
         }
 
+        borde = app.kaze.browser.ui.arista.MuestreoBorde(geckoView)
+        app.kaze.browser.ui.arista.BordePagina.solicitar = { borde.pedir() }
         app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
         app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
         // Enlaces con app propia (YouTube, Instagram, Maps…): directo a la app como en Chrome, o un aviso para abrirla.
@@ -390,10 +394,12 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (!::app.isInitialized) return super.onDestroy()
         if (geckoView.session != null) geckoView.releaseSession()
+        if (::borde.isInitialized) borde.soltar()
         // Solo si esta sigue siendo la actividad en uso (al recrearse, la nueva ya puso los suyos):
         // así la actividad destruida no queda retenida por el motor.
         if (current === this) {
             current = null
+            app.kaze.browser.ui.arista.BordePagina.solicitar = null
             app.pool.beforeClose = null
             app.pool.externalOpener = null
             app.pool.webAppOpener = null
@@ -649,6 +655,13 @@ class MainActivity : ComponentActivity() {
             tintePagina ?: k.paper, androidx.compose.animation.core.tween(380, easing = CurvaSalidaArista), label = "tintePagina",
         )
         androidx.compose.runtime.SideEffect { TintePagina.color = tintePagina }
+        // La barra toma los colores reales de la franja de página que tiene encima (como Tara/Safari):
+        // se leen al cambiar de pestaña, al cargar y al desplazar (SessionPool), nunca en bucle.
+        val brilloOn = tab != null && app.settings.pageTint && !tab.isStart && !showTabs && search == null && !ui.fullscreen && !tab.readerMode
+        LaunchedEffect(brilloOn, tab?.id, tab?.loading, tab?.pintada) {
+            borde.encendido = brilloOn
+            if (brilloOn) { kotlinx.coroutines.delay(140); borde.pedir() } else app.kaze.browser.ui.arista.BordePagina.apagar()
+        }
         val iconosOscuros = tintePagina?.let { it.luminance() > 0.5f } ?: !k.isDark
         LaunchedEffect(iconosOscuros) {
             WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = iconosOscuros
@@ -1240,6 +1253,7 @@ class MainActivity : ComponentActivity() {
                     onDismiss = { ui.glance = null },
                     onOpen = { url, foreground ->
                         val t = store.newTab(url, spaceId = g.from.spaceId, private = g.from.isPrivate, select = foreground, after = g.from)
+                        app.kaze.browser.engine.TraspasoScroll.pasarA(t.id)
                         if (foreground) open(t) else ui.show("Abierta en segundo plano")
                     },
                     onOpenPrivate = { url -> open(store.newTab(url, spaceId = g.from.spaceId, private = true, after = g.from)) },

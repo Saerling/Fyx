@@ -5,9 +5,11 @@
 package app.kaze.browser.ui.components
 
 import app.kaze.browser.fx.*
+import app.kaze.browser.ui.arista.realceMorfo
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,10 +48,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -79,34 +84,115 @@ val LocalApp = staticCompositionLocalOf<Kaze> { error("Fyx no inicializado") }
 
 // ── Fondo suave del grupo (página de inicio y vista de pestañas) ──────
 
+/**
+ * Fondo con atmósfera (la "niebla" de Tara, reescrita para Fyx): los colores del espacio como una
+ * niebla muy desenfocada que se mueve despacio, un núcleo de luz hacia el centro y un grano fino
+ * encima. La niebla se dibuja más allá de los bordes antes de desenfocarla, así el borde nunca se
+ * desvanece al color de base.
+ *
+ * Cada nube cambia de color con un fundido de 280 ms. Con [instantaneo] (mientras el dedo desliza
+ * entre espacios) el color sigue al dedo sin retraso; al soltar, se funde desde donde quedó.
+ */
 @Composable
-fun SpaceBackground(colors: List<Int>, modifier: Modifier = Modifier, strength: Float = 0.55f) {
+fun SpaceBackground(
+    colors: List<Int>,
+    modifier: Modifier = Modifier,
+    strength: Float = 0.55f,
+    instantaneo: Boolean = false,
+) {
     val k = LocalKaze.current
-    Box(modifier.fillMaxSize().background(k.paper)) {
-        Crossfade(targetState = colors, animationSpec = tween(300), label = "spaceBg") { cs ->
-            val dots = cs.map { spaceColor(it, k.isDark) }
-            Box(
-                Modifier.fillMaxSize().alpha(strength).drawBehind {
-                    if (dots.isEmpty()) return@drawBehind
+    // Las nubes van y vuelven en 26 s; con las animaciones apagadas se quedan quietas (no gastan fotogramas).
+    val deriva: androidx.compose.runtime.State<Float>? = if (app.kaze.browser.ui.arista.Movimiento.reduced) null else
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "niebla").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                tween(26_000, easing = androidx.compose.animation.core.LinearEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "nieblaDeriva",
+        )
+    val grano = remember { granoTile() }
+    val granoBrush = remember(grano) {
+        androidx.compose.ui.graphics.ShaderBrush(
+            androidx.compose.ui.graphics.ImageShader(grano, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated),
+        )
+    }
+    // La niebla lleva el color del espacio más lleno que un tinte plano: el desenfoque y [strength] lo suavizan.
+    fun niebla(argb: Int) = androidx.compose.ui.graphics.lerp(k.paper, Color(argb), if (k.isDark) 0.30f else 0.38f)
+    val base = colors.map(::niebla).ifEmpty { listOf(k.accent.copy(alpha = 0.45f)) }
+    val spec: androidx.compose.animation.core.AnimationSpec<Color> = if (instantaneo) androidx.compose.animation.core.snap() else tween(280)
+    val n0 by animateColorAsState(base[0], spec, label = "niebla0")
+    val n1 by animateColorAsState(base[1 % base.size], spec, label = "niebla1")
+    val n2 by animateColorAsState(base[2 % base.size], spec, label = "niebla2")
+    val luzObjetivo = if (k.isDark) base[0].copy(alpha = 0.22f) else Color.White.copy(alpha = 0.75f)
+    val luz by animateColorAsState(luzObjetivo, spec, label = "nieblaLuz")
+    Box(modifier.fillMaxSize().background(k.paper).clipToBounds()) {
+        Box(
+            Modifier.fillMaxSize()
+                .then(
+                    if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(40.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                    else Modifier,
+                )
+                .alpha(strength)
+                .drawBehind {
+                    val t = (deriva?.value ?: 0.5f) * 2f * Math.PI.toFloat()
                     val maxDim = maxOf(size.width, size.height)
-                    drawRect(
-                        Brush.radialGradient(
-                            0f to dots[0].copy(alpha = 0.9f), 1f to dots[0].copy(alpha = 0f),
-                            center = Offset(size.width * 0.1f, 0f), radius = maxDim * 0.75f,
-                        ),
+                    val sangrado = 120.dp.toPx()
+                    // Tres nubes que se mueven despacio en círculos pequeños.
+                    val nubes = listOf(
+                        Triple(Offset(size.width * (0.12f + 0.06f * kotlin.math.sin(t)), size.height * (0.02f + 0.05f * kotlin.math.cos(t))), 0.80f, n0),
+                        Triple(Offset(size.width * (0.98f - 0.07f * kotlin.math.cos(t)), size.height * (0.28f + 0.06f * kotlin.math.sin(t))), 0.70f, n1),
+                        Triple(Offset(size.width * (0.40f + 0.08f * kotlin.math.cos(t * 0.7f)), size.height * (1.02f - 0.04f * kotlin.math.sin(t))), 0.65f, n2.copy(alpha = n2.alpha * 0.6f)),
                     )
-                    dots.getOrNull(1)?.let { c ->
+                    nubes.forEach { (centro, r, col) ->
                         drawRect(
-                            Brush.radialGradient(
-                                0f to c.copy(alpha = 0.8f), 1f to c.copy(alpha = 0f),
-                                center = Offset(size.width, size.height * 0.25f), radius = maxDim * 0.7f,
-                            ),
+                            Brush.radialGradient(0f to col.copy(alpha = col.alpha * 0.9f), 1f to col.copy(alpha = 0f), center = centro, radius = maxDim * r),
+                            topLeft = Offset(-sangrado, -sangrado),
+                            size = androidx.compose.ui.geometry.Size(size.width + 2 * sangrado, size.height + 2 * sangrado),
                         )
                     }
+                    // El núcleo de luz, un poco por encima del centro.
+                    drawRect(
+                        Brush.radialGradient(0f to luz, 1f to luz.copy(alpha = 0f), center = Offset(size.width * 0.5f, size.height * 0.42f), radius = maxDim * 0.55f),
+                    )
                 },
-            )
+        )
+        // Grano fino, nítido encima de todo: en oscuro aclara en vez de oscurecer.
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(granoBrush, alpha = if (k.isDark) 0.035f else 0.05f) })
+    }
+}
+
+/**
+ * El fondo de la vista de pestañas: mientras deslizas hacia otro espacio, la niebla pasa a sus
+ * colores al ritmo del dedo. Lee el arrastre solo aquí, así deslizar no recompone toda la vista.
+ */
+@Composable
+fun FondoDeslizable(colors: List<Int>, vecinoIzq: List<Int>?, vecinoDer: List<Int>?, arrastre: () -> Float, arrastrando: Boolean, ancho: Int, strength: Float) {
+    val d = arrastre()
+    // Dedo a la izquierda (d < 0) = espacio siguiente.
+    val vecino = (if (d < 0f) vecinoDer else vecinoIzq)?.takeIf { it.isNotEmpty() }
+    val f = if (arrastrando && vecino != null && ancho > 0) (kotlin.math.abs(d) / (ancho * 0.45f)).coerceIn(0f, 1f) else 0f
+    val mezcla = if (f <= 0f || vecino == null) colors else {
+        val n = maxOf(colors.size, vecino.size, 1)
+        List(n) { i ->
+            val a = colors.getOrNull(i % maxOf(colors.size, 1)) ?: vecino[i % vecino.size]
+            val b = vecino.getOrNull(i % maxOf(vecino.size, 1)) ?: a
+            androidx.compose.ui.graphics.lerp(Color(a), Color(b), f).toArgb()
         }
     }
+    SpaceBackground(mezcla, strength = strength, instantaneo = arrastrando)
+}
+
+/** Una tesela de grano de 128 px, creada una vez (gris al azar con transparencia). */
+private fun granoTile(): androidx.compose.ui.graphics.ImageBitmap {
+    val lado = 128
+    val r = java.util.Random(20261222L)
+    val px = IntArray(lado * lado) {
+        val v = r.nextInt(256)
+        val a = 40 + r.nextInt(160)
+        (a shl 24) or (v shl 16) or (v shl 8) or v
+    }
+    return android.graphics.Bitmap.createBitmap(px, lado, lado, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 // ── Íconos de sitios ──────────────────────────────────────────────────
@@ -216,12 +302,15 @@ fun IosRow(
     onClick: (() -> Unit)? = null,
 ) {
     val k = LocalKaze.current
+    val fuente = remember { MutableInteractionSource() }
     Column(Modifier.fx("animatedlist") { aparecerDifuso() }) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (k.material) 58.dp else 46.dp)
-                .then(if (onClick != null && enabled) Modifier.fx("ripple") { ondaAlTocar(k.ink) }.clickable(onClick = onClick) else Modifier)
+                // Al tocar, una placa con esquinas que se redondean bajo el dedo (en vez de la onda).
+                .then(if (onClick != null && enabled) Modifier.realceMorfo(fuente, k.ink.copy(alpha = if (k.isDark) 0.10f else 0.07f)) else Modifier)
+                .then(if (onClick != null && enabled) Modifier.fx("ripple") { ondaAlTocar(k.ink) }.clickable(fuente, null, onClick = onClick) else Modifier)
                 .alpha(if (enabled) 1f else 0.4f)
                 .padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

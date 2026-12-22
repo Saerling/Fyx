@@ -51,11 +51,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.Color
+import app.kaze.browser.ui.arista.Marca
+import app.kaze.browser.ui.arista.Resortes
+import app.kaze.browser.ui.arista.ValorArrastre
+import app.kaze.browser.ui.arista.paso
+import app.kaze.browser.ui.arista.resorte
 
 /**
- * Mazo de pestañas (de Fir, como el selector de apps clásico de iOS): tarjetas superpuestas que se
- * deslizan bajo el dedo. Arriba cierra, abajo o un toque abre. Todo se puede cancelar: mientras el
- * dedo está puesto nada se cierra ni se abre; solo al soltar pasado el punto de no retorno.
+ * Mazo de pestañas, con la geometría del selector de apps del iPhone (de Fir y Tara, reescrito):
+ * la tarjeta al frente queda un poco a la derecha del centro; las de después van encima y se alejan
+ * rápido hacia la derecha; las de antes se esconden detrás, más pequeñas y en sombra. Toda la
+ * posición sale de un solo número ([pos]) que el dedo escribe directamente.
+ *
+ * Arriba cierra, abajo o un toque abre. Todo se puede cancelar: mientras el dedo está puesto nada se
+ * cierra ni se abre (vibra al pasar la marca); solo al soltar pasado el punto de no retorno. Al tocar
+ * una tarjeta, el mazo se aparta a los lados mientras la página crece desde ella.
  */
 @Composable
 internal fun TabDeck(
@@ -67,43 +79,58 @@ internal fun TabDeck(
     val haptic = LocalHapticFeedback.current
     val start = tabs.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: tabs.lastIndex
     // Índice (fraccionario) de la tarjeta al frente.
-    val pos = remember { Animatable(start.toFloat()) }
+    val pos = remember { ValorArrastre(start.toFloat()) }
+    // 0 → 1 al abrir una tarjeta: las demás se apartan.
+    val apartar = remember { ValorArrastre(0f) }
+    var abriendo by remember { mutableStateOf<String?>(null) }
+    val frenteEntero by remember { derivedStateOf { pos.valor.roundToInt() } }
     LaunchedEffect(tabs.size) {
-        if (pos.value > tabs.lastIndex) pos.animateTo(tabs.lastIndex.toFloat(), spring(0.86f, 380f))
+        if (pos.valor > tabs.lastIndex) pos.animarA(tabs.lastIndex.toFloat(), Resortes.elegir())
+    }
+    fun abrir(t: Tab) {
+        abriendo = t.id
+        scope.launch { apartar.animarA(1f, resorte(0.32f, 0.9f)) }
+        onOpen(t)
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-        val cardW = maxWidth * 0.74f
+        val cardW = maxWidth * 0.72f
         val cardH = height * 0.86f
         val stepPx = with(LocalDensity.current) { (cardW * 0.62f).toPx() }
+        val anchoPx = with(LocalDensity.current) { maxWidth.toPx() }
         Box(
             Modifier.fillMaxSize().pointerInput(tabs.size) {
                 val tracker = VelocityTracker()
+                var ultimo = pos.valor.roundToInt()
                 detectHorizontalDragGestures(
-                    onDragStart = { tracker.resetTracking() },
+                    onDragStart = { tracker.resetTracking(); ultimo = pos.valor.roundToInt() },
                     onDragEnd = {
                         val v = tracker.calculateVelocity().x / stepPx
-                        val target = (pos.value - v * 0.25f).roundToInt().coerceIn(0, tabs.lastIndex)
-                        scope.launch { pos.animateTo(target.toFloat(), spring(0.86f, 380f), -v) }
+                        val target = (pos.valor - v * 0.25f).roundToInt().coerceIn(0, tabs.lastIndex)
+                        scope.launch { pos.animarA(target.toFloat(), Resortes.elegir(), -v) }
                     },
-                    onDragCancel = { scope.launch { pos.animateTo(pos.value.roundToInt().toFloat().coerceIn(0f, tabs.lastIndex.toFloat())) } },
+                    onDragCancel = { scope.launch { pos.animarA(pos.valor.roundToInt().toFloat().coerceIn(0f, tabs.lastIndex.toFloat()), Resortes.elegir()) } },
                 ) { change, dx ->
                     tracker.addPosition(change.uptimeMillis, change.position)
                     // Resiste al pasar de la primera o la última tarjeta (como goma).
-                    val over = pos.value < 0f || pos.value > tabs.lastIndex
-                    val d = -dx / stepPx * (if (over) 0.35f else 1f)
-                    scope.launch { pos.snapTo(pos.value + d) }
+                    val over = pos.valor < 0f || pos.valor > tabs.lastIndex
+                    pos.fijar(pos.valor - dx / stepPx * (if (over) 0.35f else 1f))
+                    // Un toque suave cada vez que una tarjeta pasa al frente.
+                    val ahora = pos.valor.roundToInt().coerceIn(0, tabs.lastIndex)
+                    if (ahora != ultimo) { ultimo = ahora; haptic.paso() }
                 }
             },
             contentAlignment = Alignment.Center,
         ) {
             tabs.forEachIndexed { i, tab ->
-                val rel = i - pos.value
                 // Visible solo cerca del frente: las lejanas no se dibujan (ahorra trabajo con muchas pestañas).
-                if (rel < -4f || rel > 2.2f) return@forEachIndexed
+                // Se mira la tarjeta entera al frente (no la fracción): deslizar no recompone el mazo en cada fotograma.
+                val relAprox = i - frenteEntero
+                if (relAprox < -5 || relAprox > 3) return@forEachIndexed
                 DeckCard(
-                    tab = tab, rel = rel, stepPx = stepPx, width = cardW, height = cardH,
-                    onOpen = { onOpen(tab) }, onMenu = { onMenu(tab) },
-                    onClose = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onClose(tab) },
+                    tab = tab, rel = { i - pos.valor }, stepPx = stepPx, anchoPx = anchoPx, width = cardW, height = cardH,
+                    apartar = { if (abriendo == tab.id) 0f else apartar.valor * (if (i - pos.valor < 0f) -1f else 1f) },
+                    onOpen = { abrir(tab) }, onMenu = { onMenu(tab) },
+                    onClose = { onClose(tab) },
                     modifier = Modifier.zIndex(i.toFloat()),
                 )
             }
@@ -111,31 +138,47 @@ internal fun TabDeck(
     }
 }
 
+/** Dónde va una tarjeta según su distancia al frente ([rel]): x, escala y sombra. */
+private fun geometria(rel: Float, stepPx: Float): Triple<Float, Float, Float> {
+    // El frente, un poco a la derecha del centro (como el iPhone), para que asome la de detrás.
+    val frente = stepPx * 0.10f
+    return if (rel >= 0f) {
+        // Las de después: encima y se van rápido (cada paso un poco más largo que el anterior).
+        Triple(frente + rel * stepPx * (1f + 0.35f * rel), 1f, 0f)
+    } else {
+        // Las de antes: detrás, juntas, más pequeñas y en sombra (con un borde mínimo siempre a la vista).
+        val d = -rel
+        Triple(frente - stepPx * 0.30f * d / (1f + 0.25f * d), 1f - 0.05f * d.coerceAtMost(4f), (0.16f * d).coerceAtMost(0.42f))
+    }
+}
+
 @Composable
 private fun DeckCard(
-    tab: Tab, rel: Float, stepPx: Float, width: Dp, height: Dp,
+    tab: Tab, rel: () -> Float, stepPx: Float, anchoPx: Float, width: Dp, height: Dp, apartar: () -> Float,
     onOpen: () -> Unit, onMenu: () -> Unit, onClose: () -> Unit, modifier: Modifier,
 ) {
     val app = LocalApp.current
     val k = LocalKaze.current
     val scope = rememberCoroutineScope()
-    val dy = remember(tab.id) { Animatable(0f) }
+    val haptic = LocalHapticFeedback.current
+    val dy = remember(tab.id) { ValorArrastre(0f) }
+    val marca = remember(tab.id) { Marca() }
     var thumb by remember(tab.id) { mutableStateOf<Bitmap?>(app.thumbnails.cached(tab.id)) }
     val version = app.thumbnails.version.intValue
     LaunchedEffect(tab.id, version) { thumb = withContext(Dispatchers.IO) { app.thumbnails.load(tab.id) } }
     val density = LocalDensity.current
     val closeAt = with(density) { 160.dp.toPx() }
     val openAt = with(density) { 110.dp.toPx() }
-    // Las de atrás se esconden a la izquierda, juntas y un poco más pequeñas; las de después entran por la derecha.
-    val x = if (rel < 0f) rel * stepPx * 0.28f else rel * stepPx
-    val scale = if (rel < 0f) 1f + rel * 0.05f else 1f
-    val lift = (-dy.value / closeAt).coerceIn(0f, 1f)
 
     Column(
         modifier
             .graphicsLayer {
-                translationX = x
-                translationY = dy.value
+                val r = rel()
+                val (x, scale, _) = geometria(r, stepPx)
+                val lift = (-dy.valor / closeAt).coerceIn(0f, 1f)
+                // Al abrir otra tarjeta, esta se va hacia su lado.
+                translationX = x + apartar() * anchoPx * 0.9f
+                translationY = dy.valor
                 scaleX = scale * (1f - lift * 0.08f)
                 scaleY = scale * (1f - lift * 0.08f)
                 alpha = 1f - lift * 0.6f
@@ -144,33 +187,38 @@ private fun DeckCard(
             .pointerInput(tab.id) {
                 val tracker = VelocityTracker()
                 detectVerticalDragGestures(
-                    onDragStart = { tracker.resetTracking() },
+                    onDragStart = { tracker.resetTracking(); marca.reiniciar() },
                     onDragEnd = {
                         val v = tracker.calculateVelocity().y
                         when {
                             // Arriba con fuerza o pasada la marca: se va y se cierra (solo al soltar).
-                            dy.value < -closeAt || v < -2200f -> scope.launch {
-                                dy.animateTo(-closeAt * 3f, tween(180)); onClose(); dy.snapTo(0f)
+                            dy.valor < -closeAt || v < -2200f -> scope.launch {
+                                dy.animarA(-closeAt * 3f, Resortes.lanzar(), v); onClose(); dy.fijar(0f)
                             }
                             // Abajo: abre la pestaña (como tirar de la tarjeta en Fir).
-                            dy.value > openAt || v > 2200f -> scope.launch { onOpen(); dy.animateTo(0f, spring(0.86f, 420f)) }
+                            dy.valor > openAt || v > 2200f -> scope.launch { onOpen(); dy.animarA(0f, Resortes.asentar()) }
                             // Si no, vuelve exactamente a su sitio: el gesto quedó cancelado.
-                            else -> scope.launch { dy.animateTo(0f, spring(0.8f, 420f), v) }
+                            else -> scope.launch { dy.animarA(0f, Resortes.asentar(), v) }
                         }
                     },
-                    onDragCancel = { scope.launch { dy.animateTo(0f) } },
+                    onDragCancel = { scope.launch { dy.animarA(0f, Resortes.asentar()) } },
                 ) { change, d ->
                     tracker.addPosition(change.uptimeMillis, change.position)
                     // Hacia abajo resiste (abrir pide menos recorrido y no debe salirse del mazo).
-                    val step = if (dy.value + d > 0f) d * 0.45f else d
-                    scope.launch { dy.snapTo(dy.value + step) }
+                    val step = if (dy.valor + d > 0f) d * 0.45f else d
+                    dy.fijar(dy.valor + step)
+                    // Vibra al pasar la marca de cerrar o de abrir (y otra vez si el dedo vuelve).
+                    marca.cruzo(dy.valor < -closeAt || dy.valor > openAt, haptic)
                 }
             }
             .pointerInput(tab.id) { detectTapGestures(onTap = { onOpen() }, onLongPress = { onMenu() }) },
     ) {
         Text(
             tab.displayTitle, style = KazeType.footnote, color = k.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp).graphicsLayer { alpha = (1f - abs(rel).coerceAtMost(1f)) * (1f - lift * 2f).coerceAtLeast(0f) },
+            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp).graphicsLayer {
+                val lift = (-dy.valor / closeAt).coerceIn(0f, 1f)
+                alpha = (1f - abs(rel()).coerceAtMost(1f)) * (1f - lift * 2f).coerceAtLeast(0f)
+            },
         )
         Box(
             Modifier.fillMaxWidth().height(height - 28.dp).zoomSource(tab.id)
@@ -178,6 +226,8 @@ private fun DeckCard(
                 .clip(RoundedCornerShape(22.dp)).background(k.card),
         ) {
             thumb?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) }
+            // Sombra de profundidad: las de detrás se ven más lejos.
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = geometria(rel(), stepPx).third }.background(Color.Black))
         }
     }
 }

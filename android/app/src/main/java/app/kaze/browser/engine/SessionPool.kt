@@ -442,6 +442,8 @@ class SessionPool(
                 val dy = scrollY - lastY
                 lastY = scrollY
                 if (tab.id != visibleTabId) return
+                // La barra vuelve a leer los colores de la página que ahora tiene encima.
+                app.kaze.browser.ui.arista.BordePagina.solicitar?.invoke()
                 if (scrollY <= 0) { acc = 0; ui.scrollDirection = -1; return }
                 // Solo cambia tras un desplazamiento claro en la misma dirección: la barra no parpadea.
                 acc = if ((acc >= 0) == (dy >= 0)) acc + dy else dy
@@ -530,6 +532,7 @@ class SessionPool(
         override fun onPageStop(session: GeckoSession, success: Boolean) {
             tab.loading = false
             tab.progress = 100
+            if (success) TraspasoScroll.aplicar(tab.id, session)
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {

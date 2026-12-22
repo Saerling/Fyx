@@ -112,9 +112,14 @@ fun GlanceSheet(
                 override fun onTitleChange(session: GeckoSession, t: String?) { if (!t.isNullOrBlank() && t != Urls.BLANK) title = t }
                 override fun onFirstContentfulPaint(session: GeckoSession) { pintada = true }
             }
+            // Lo que vas bajando se anota: al abrir el enlace, la pestaña sigue en el mismo punto.
+            scrollDelegate = object : GeckoSession.ScrollDelegate {
+                override fun onScrollChanged(session: GeckoSession, scrollX: Int, scrollY: Int) { app.kaze.browser.engine.TraspasoScroll.desdeVista = scrollY }
+            }
             progressDelegate = object : GeckoSession.ProgressDelegate {
                 override fun onProgressChange(session: GeckoSession, p: Int) { progress = p }
             }
+            app.kaze.browser.engine.TraspasoScroll.desdeVista = 0
             open(app.runtime)
             loadUri(req.url)
         }

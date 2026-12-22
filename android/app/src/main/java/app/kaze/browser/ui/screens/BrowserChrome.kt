@@ -4,6 +4,7 @@
 
 package app.kaze.browser.ui.screens
 
+import app.kaze.browser.ui.arista.realceMorfo
 import app.kaze.browser.fx.hazBorde
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.combinedClickable
@@ -751,8 +752,10 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     @Composable
                     fun redonda(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, action: () -> Unit) {
+                        val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
-                            Modifier.width(64.dp).clip(RoundedCornerShape(16.dp)).clickable { onDismiss(); action() }.padding(vertical = 4.dp),
+                            Modifier.width(64.dp).realceMorfo(fuente, suave, margen = 0.dp, radioReposo = 12.dp, radioPulsado = 22.dp)
+                                .clickable(fuente, null) { onDismiss(); action() }.padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(Modifier.size(52.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
@@ -771,8 +774,11 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                     @Composable
                     fun fila(label: String, valor: String = "", action: () -> Unit) {
                         Box(Modifier.fillMaxWidth().height(0.5.dp).background(k.separator))
+                        val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onDismiss(); action() }.padding(horizontal = 6.dp, vertical = 12.dp),
+                            Modifier.fillMaxWidth()
+                                .realceMorfo(fuente, suave, margen = 0.dp)
+                                .clickable(fuente, null) { onDismiss(); action() }.padding(horizontal = 6.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(label, style = KazeType.body, color = k.ink, modifier = Modifier.weight(1f))
