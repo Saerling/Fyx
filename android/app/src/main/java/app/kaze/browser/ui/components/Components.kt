@@ -314,7 +314,7 @@ fun IosRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (k.material) 58.dp else 48.dp)
+                .heightIn(min = if (k.material) 58.dp else 46.dp)
                 // Al tocar, una placa con esquinas que se redondean bajo el dedo (en vez de la onda).
                 .then(if (onClick != null && enabled) Modifier.realceMorfo(fuente, k.ink.copy(alpha = if (k.isDark) 0.10f else 0.07f)) else Modifier)
                 .then(if (onClick != null && enabled) Modifier.fx("ripple") { ondaAlTocar(k.ink) }.clickable(fuente, null, onClick = onClick) else Modifier)
@@ -353,7 +353,7 @@ fun IosRow(
 
 /** Botón redondo de vidrio (como los de la barra flotante de Safari). */
 @Composable
-fun GlassCircle(icon: ImageVector, label: String, modifier: Modifier = Modifier, size: Dp = 48.dp, enabled: Boolean = true, onClick: () -> Unit) {
+fun GlassCircle(icon: ImageVector, label: String, modifier: Modifier = Modifier, size: Dp = 40.dp, enabled: Boolean = true, onClick: () -> Unit) {
     val k = LocalKaze.current
     Box(
         modifier.size(size).glass(CircleShape, 10f).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)

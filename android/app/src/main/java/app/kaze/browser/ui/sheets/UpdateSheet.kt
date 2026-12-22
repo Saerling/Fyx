@@ -147,7 +147,7 @@ fun UpdateSheet(onDismiss: () -> Unit) {
                     tween(250), label = "dl",
                 )
                 Box(
-                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(50))
+                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50))
                         .background(if (busy) k.accent.copy(alpha = 0.25f) else k.accent)
                         .clickable(enabled = !busy) { downloadAndInstall() },
                     contentAlignment = Alignment.Center,

@@ -138,7 +138,7 @@ fun GlanceSheet(
         fondo = k.paper,
         tinta = k.ink,
         // Si nace de un enlace es una tarjeta: redonda en las cuatro esquinas.
-        forma = k.cornerOr(32).let { r ->
+        forma = k.cornerOr(28).let { r ->
             if (req.origen != null) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp)
         },
         origen = req.origen,
@@ -160,10 +160,10 @@ fun GlanceSheet(
                     }
                     GlassCircle(
                         if (expandida) Icons.Outlined.CloseFullscreen else Icons.Outlined.OpenInFull,
-                        if (expandida) "Reducir" else "Ampliar", size = 48.dp,
+                        if (expandida) "Reducir" else "Ampliar", size = 40.dp,
                     ) { expandida = !expandida }
                     Spacer(Modifier.width(8.dp))
-                    GlassCircle(Icons.Outlined.Close, "Cerrar", size = 48.dp) { onDismiss() }
+                    GlassCircle(Icons.Outlined.Close, "Cerrar", size = 40.dp) { onDismiss() }
                 }
             }
         },
@@ -192,13 +192,13 @@ fun GlanceSheet(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowBack, "Atrás", size = 44.dp, enabled = canBack) { session.goBack() }
-                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowForward, "Adelante", size = 44.dp, enabled = canForward) { session.goForward() }
-                    GlassCircle(Icons.Outlined.Refresh, "Recargar", size = 44.dp) { session.reload() }
-                    GlassCircle(Icons.Outlined.ContentCopy, "Copiar enlace", size = 44.dp) { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") }
-                    GlassCircle(Icons.Outlined.Share, "Compartir", size = 44.dp) { onShare(url) }
-                    GlassCircle(Icons.Outlined.Add, "Abrir en segundo plano", size = 44.dp) { hecho { onOpen(url, false) } }
-                    GlassCircle(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir en pestaña", size = 44.dp) { hecho { onOpen(url, true) } }
+                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowBack, "Atrás", size = 40.dp, enabled = canBack) { session.goBack() }
+                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowForward, "Adelante", size = 40.dp, enabled = canForward) { session.goForward() }
+                    GlassCircle(Icons.Outlined.Refresh, "Recargar", size = 40.dp) { session.reload() }
+                    GlassCircle(Icons.Outlined.ContentCopy, "Copiar enlace", size = 40.dp) { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") }
+                    GlassCircle(Icons.Outlined.Share, "Compartir", size = 40.dp) { onShare(url) }
+                    GlassCircle(Icons.Outlined.Add, "Abrir en segundo plano", size = 40.dp) { hecho { onOpen(url, false) } }
+                    GlassCircle(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir en pestaña", size = 40.dp) { hecho { onOpen(url, true) } }
                 }
             } else {
                 // Alto intrínseco: sin él las acciones llenaban toda la hoja y escondían privada, lectura y descargar.

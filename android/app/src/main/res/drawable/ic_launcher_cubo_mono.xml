@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El cubo macizo de Fyx (tres caras) en el lienzo de 108 dp de los íconos adaptables, para iconos con tema. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54.00,29.50 L73.90,41.00 L54.00,52.50 L34.10,41.00 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="1" />
+    <path android:pathData="M32.80,43.25 L52.70,54.75 L52.70,77.75 L32.80,66.25 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.7" />
+    <path android:pathData="M75.20,43.25 L75.20,66.25 L55.30,77.75 L55.30,54.75 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.45" />
+</vector>

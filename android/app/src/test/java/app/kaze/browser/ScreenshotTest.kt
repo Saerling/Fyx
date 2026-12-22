@@ -46,7 +46,6 @@ import org.junit.Before
 import app.kaze.browser.data.SpacePalette
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import app.kaze.browser.ui.arista.AperturaArista
 import app.kaze.browser.ui.arista.Aviso
 import app.kaze.browser.ui.arista.AvisoHost
 import app.kaze.browser.ui.sheets.MenuActions
@@ -265,23 +264,6 @@ class ScreenshotTest {
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("../../docs/capturas/android-panel-zen.png")
     }
-
-    /** Apertura de Arista: el cubo a medio trazar y, en otra captura, volando hacia la barra. */
-    private fun apertura(f: Float, nombre: String) {
-        compose.setContent {
-            Themed(false) {
-                val k = LocalKaze.current
-                Box(Modifier.fillMaxSize().background(k.paper)) {
-                    AperturaArista(k.paper, k.ink, androidx.compose.ui.geometry.Offset(117f, 111f), fijo = f) {}
-                }
-            }
-        }
-        compose.waitForIdle()
-        compose.onRoot().captureRoboImage("../../docs/capturas/android-apertura-$nombre.png")
-    }
-
-    @Test fun apertura_trazo() = apertura(0.3f, "trazo")
-    @Test fun apertura_vuelo() = apertura(0.75f, "vuelo")
 
     @Test fun navegador() {
         val tab = app.store.normal(app.store.currentSpaceId).first { it.url.contains("wikipedia") }

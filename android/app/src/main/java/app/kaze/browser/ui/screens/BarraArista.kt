@@ -116,7 +116,7 @@ import kotlin.math.roundToInt
  * con el sitio; tocarla o subir la abre de nuevo.
  */
 
-private val AltoBarra = 64.dp
+private val AltoBarra = 52.dp
 private val AltoPildora = 32.dp
 private val Toque = 48.dp
 
@@ -158,7 +158,7 @@ internal fun BarraArista(
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kBarra) {
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             // La franja de página que tiñe la barra es la que queda justo encima de ella.
             .onGloballyPositioned { BordePagina.barraArriba = it.boundsInWindow().top },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -166,7 +166,7 @@ internal fun BarraArista(
         AnimatedVisibility(showStrip && !collapsed, enter = StripEnter, exit = StripExit) {
             TabStrip(
                 tab, tabs, onSelectTab, onCloseTab,
-                Modifier.widthIn(max = 640.dp).padding(bottom = 8.dp).glass(RoundedCornerShape(32.dp), 14f).padding(8.dp),
+                Modifier.widthIn(max = 640.dp).padding(bottom = 8.dp).glass(RoundedCornerShape(26.dp), 14f).padding(6.dp),
                 minTab = 110.dp, maxTab = 170.dp,
             )
         }
@@ -198,7 +198,7 @@ internal fun BarraArista(
 @Composable
 private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
-    val anchoBoton = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380) 42.dp else 48.dp
+    val anchoBoton = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 38.dp else 40.dp
     val capsula = Modifier.height(AltoBarra).glass(RoundedCornerShape(50), 18f).brilloPagina().padding(horizontal = 4.dp)
     Row(
         Modifier.widthIn(max = 640.dp).fillMaxWidth()
@@ -227,7 +227,7 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
             Direccion(tab, a, Modifier.fillMaxWidth())
             // Línea de carga dentro de la píldora (en vez del brillo de antes).
             if (tab.loading) Box(
-                Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp)
+                Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 4.dp)
                     .fillMaxWidth(0.92f * progress()).height(2.dp).clip(RoundedCornerShape(50)).background(k.accent.copy(alpha = 0.85f)),
             )
         }
@@ -266,7 +266,7 @@ private fun BotonCubo(tab: Tab, space: Space?, progress: () -> Float, a: ChromeA
     }
 }
 
-/** Botón redondo de la barra: 44 dp de alto, se encoge al pulsar y vibra al mantener. */
+/** Botón redondo de la barra: 48 dp de alto, se encoge al pulsar y vibra al mantener. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun BotonBarra(

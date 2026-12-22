@@ -171,7 +171,7 @@ fun LibrarySheet(onDismiss: () -> Unit, onOpenUrl: (String) -> Unit, onOpenTab: 
             }
             else -> {
                 Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(44.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))

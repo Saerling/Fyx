@@ -144,7 +144,7 @@ fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable
         fondo = k.paper,
         tinta = k.ink,
         // Con vidrio, la hoja flota (separada de los bordes) y es redonda en las cuatro esquinas, como en el diseño.
-        forma = k.cornerOr(32).let { r -> if (k.glassOn) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        forma = k.cornerOr(28).let { r -> if (k.glassOn) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
         barrasClaras = !k.isDark,
         asa = {
             Box(Modifier.padding(top = 8.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.18f)))
@@ -258,14 +258,14 @@ fun PageMenuSheet(
     KazeSheet(onDismiss) {
         // Tamaño del texto: A  100 %  A
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).card(RoundedCornerShape(50)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).height(52.dp).clickable { setSize(size - 10) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).height(48.dp).clickable { setSize(size - 10) }, contentAlignment = Alignment.Center) {
                 Text("A", fontSize = 14.sp, color = k.ink)
             }
             Text("$size %", style = KazeType.headline, color = k.ink, modifier = Modifier.clickable { setSize(100) }.padding(8.dp))
-            Box(Modifier.weight(1f).height(52.dp).clickable { setSize(size + 10) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).height(48.dp).clickable { setSize(size + 10) }, contentAlignment = Alignment.Center) {
                 Text("A", fontSize = 22.sp, color = k.ink)
             }
         }
@@ -338,7 +338,7 @@ fun PageMenuSheet(
                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf("serif" to "Georgia", "sans" to "Sistema").forEach { (id, label) ->
                         Box(
-                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50))
+                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(50))
                                 .background(if (readerFont == id) k.ink else k.lift)
                                 .clickable {
                                     readerFont = id
@@ -626,7 +626,7 @@ private fun GroupName(title: String, action: String, initial: String, onBack: ()
     }
     Spacer(Modifier.height(8.dp))
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint by animateColorAsState(folderColor(name.text.trim()), spring(stiffness = 300f), label = "color")
@@ -809,7 +809,7 @@ fun SpaceEditorSheet(space: Space?, onDismiss: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(8.dp))
             Row(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(emoji, fontSize = 22.sp)
@@ -999,7 +999,7 @@ private fun ProfileDialog(
                     BasicTextField(
                         value = name, onValueChange = { name = it.take(30) }, singleLine = true,
                         textStyle = KazeType.body.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
-                        modifier = Modifier.fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 11.dp),
                         decorationBox = { inner -> if (name.isEmpty()) Text("Nombre", style = KazeType.body, color = k.ink55); inner() },
                     )
                     Spacer(Modifier.height(10.dp))

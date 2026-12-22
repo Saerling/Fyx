@@ -179,7 +179,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
             modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 8.dp),
         )
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(start = 12.dp, end = 4.dp),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).liftCard(RoundedCornerShape(50)).padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(

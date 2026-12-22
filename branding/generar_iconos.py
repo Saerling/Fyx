@@ -56,6 +56,8 @@ def escritorio() -> None:
     render(384).save(DESKTOP / "content" / "about-logo@2x.png")
     (DESKTOP / "content" / "about-logo.svg").write_bytes(SVG)
     (DESKTOP / "MacOSInstaller.svg").write_bytes(SVG)
+    # Ícono de la página de inicio de Windows
+    (RAIZ / "desktop" / "src" / "browser" / "kaze" / "content" / "iconos" / "kaze.svg").write_bytes(SVG)
 
 
 def android() -> None:

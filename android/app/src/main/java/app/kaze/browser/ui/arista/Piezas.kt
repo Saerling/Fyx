@@ -166,15 +166,15 @@ fun AccionRedonda(
         when { !habilitada -> k.ink35; activa -> k.paper; peligro -> if (k.isDark) app.kaze.browser.ui.theme.SystemRedDark else app.kaze.browser.ui.theme.SystemRed; else -> k.ink }, tween(180), label = "accionTinta",
     )
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(24.dp))
+        modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp))
             .clickable(source, indication = null, enabled = habilitada, role = Role.Button, onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.pulsar(source, 0.94f).size(48.dp).clip(CircleShape).background(fondo),
+            Modifier.pulsar(source, 0.94f).size(40.dp).clip(CircleShape).background(fondo),
             contentAlignment = Alignment.Center,
-        ) { Icon(icono, null, tint = tinta, modifier = Modifier.size(24.dp)) }
+        ) { Icon(icono, null, tint = tinta, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.height(6.dp))
         Text(
             texto, style = KazeType.caption.copy(fontSize = KazeType.footnote.fontSize), color = if (habilitada) k.ink else k.ink35,
@@ -215,7 +215,7 @@ fun Segmentado(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, mo
     val n = opciones.size.coerceAtLeast(1)
     val pos by animateFloatAsState(elegida.toFloat(), tween(260, easing = CurvaDesplazar), label = "segmentado")
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(k.lift).padding(4.dp),
+        modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(50)).background(k.lift).padding(4.dp),
     ) {
         val ancho = maxWidth / n
         Box(

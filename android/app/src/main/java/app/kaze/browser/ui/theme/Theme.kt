@@ -106,8 +106,8 @@ data class KazeColors(
     /** Vidrio encendido; apagado, las barras son opacas. */
     val glassOn: Boolean = true,
 ) {
-    /** Radio de las tarjetas: 24 (medidas de Juan: píldora, tarjeta 24, hoja 32). */
-    val corner get() = if (cornerOverride >= 0) cornerOverride else 24
+    /** Radio de las tarjetas: 20 (píldoras finas que eligió Juan: tarjeta 20, hoja 28). */
+    val corner get() = if (cornerOverride >= 0) cornerOverride else 20
     /** Forma de las tarjetas con el radio y la curva elegidos. */
     val cardShape: Shape get() = shapeOf(corner)
     /** Una forma de [radius] dp con la curva elegida. */
@@ -226,10 +226,10 @@ fun KazeTheme(
         )
     }
     CompositionLocalProvider(LocalKaze provides colors) {
-        // Menús desplegables a 16 y diálogos a 24, como las filas y las tarjetas flotantes.
+        // Menús desplegables a 16 y diálogos a 20, como las filas y las tarjetas flotantes.
         MaterialTheme(
             colorScheme = scheme,
-            shapes = Shapes(extraSmall = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(24.dp)),
+            shapes = Shapes(extraSmall = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(20.dp)),
             content = content,
         )
     }
@@ -279,7 +279,7 @@ object KazeType {
     val sheetTitle = title2
 }
 
-val CardShape = RoundedCornerShape(24.dp)
+val CardShape = RoundedCornerShape(20.dp)
 val PillShape = RoundedCornerShape(50)
 
 /** Relleno de campos y botones secundarios. */

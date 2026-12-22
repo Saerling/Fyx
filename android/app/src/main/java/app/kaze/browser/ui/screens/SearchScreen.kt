@@ -248,7 +248,7 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    Modifier.weight(1f).height(48.dp).liftCard(RoundedCornerShape(50)).then(if (fxOn("searchinput")) Modifier.hazBorde(24.dp, k.accent) else Modifier).padding(start = 12.dp, end = 4.dp),
+                    Modifier.weight(1f).height(40.dp).liftCard(RoundedCornerShape(50)).then(if (fxOn("searchinput")) Modifier.hazBorde(24.dp, k.accent) else Modifier).padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))

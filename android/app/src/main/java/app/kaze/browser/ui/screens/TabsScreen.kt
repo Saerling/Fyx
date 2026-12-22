@@ -468,7 +468,7 @@ fun TabsScreen(
                     Text(if (n == 1) "1 abierta" else "$n abiertas", style = KazeType.footnote, color = k.ink55)
                 }
                     Row(
-                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(start = 16.dp, end = 4.dp),
+                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).clip(RoundedCornerShape(50)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
@@ -632,15 +632,15 @@ fun TabsScreen(
         // Selector de espacios (emojis) encima de la barra, como el de Zen. Con muchos espacios se desliza a los
         // lados (con los bordes desvanecidos donde hay más) y siempre se acerca al espacio activo.
         if (spaces.size > 1) {
-            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 24.dp, end = 24.dp))
+            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp, start = 24.dp, end = 24.dp))
         }
 
         // Barra inferior: una sola cápsula de vidrio (+ · historial · el espacio resaltado · ✓), como una barra de
         // pestañas de iOS: el espacio activo va en su propia píldora más clara dentro de la cápsula.
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 560.dp).fillMaxWidth()
-                .height(64.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 560.dp).fillMaxWidth()
+                .height(52.dp),
             verticalAlignment = Alignment.CenterVertically,
             // Diseño liquid glass: tres piezas sueltas (como la barra del navegador).
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -679,7 +679,7 @@ fun TabsScreen(
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
             Box(
-                Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(8.dp).clip(RoundedCornerShape(50)).background(k.ink)
+                Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(6.dp).clip(RoundedCornerShape(50)).background(k.ink)
                     .clickable(onClick = onDone).semantics { contentDescription = "Listo" }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("Listo", style = KazeType.headline, color = k.paper) }
@@ -761,7 +761,7 @@ internal fun GroupMenu(
         )
     androidx.compose.material3.DropdownMenu(
         expanded, onDismiss,
-        shape = RoundedCornerShape(24.dp), containerColor = k.paper,
+        shape = RoundedCornerShape(20.dp), containerColor = k.paper,
     ) {
         if (title != null) Text(
             title, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1417,7 +1417,7 @@ private fun FolderView(
         Column(
             Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 680.dp)
                 .then(panel)
-                .glass(RoundedCornerShape(32.dp), 24f, opacidadMin = 0.9f) // vidrio: la rejilla se ve desenfocada detrás
+                .glass(RoundedCornerShape(28.dp), 24f, opacidadMin = 0.9f) // vidrio: la rejilla se ve desenfocada detrás
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         ) {
@@ -1535,7 +1535,7 @@ private fun BotonCapsula(icono: androidx.compose.ui.graphics.vector.ImageVector,
     val k = LocalKaze.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(48.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
+        Modifier.size(40.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,

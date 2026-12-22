@@ -49,7 +49,7 @@ fun CuboFyx(
 }
 
 /**
- * Lo mismo que [CuboFyx] para usar dentro de otro Canvas (la apertura). [trazo] va en px de la caja final;
+ * Lo mismo que [CuboFyx] para usar dentro de otro Canvas (sin Canvas propio). [trazo] va en px de la caja final;
  * [caja] es el tamaño de la caja donde va el cubo, desde el origen actual (por defecto, todo el lienzo).
  */
 fun DrawScope.dibujarCubo(color: Color, trazo: Float, aristas: Float, radios: Float, punto: Float, fondo: Float = 0f, caja: Size = size) {

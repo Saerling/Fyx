@@ -17,7 +17,6 @@ import app.kaze.browser.engine.PdfDoc
 import app.kaze.browser.engine.GlanceRequest
 import app.kaze.browser.engine.UltimoToque
 import app.kaze.browser.engine.AppLock
-import app.kaze.browser.ui.arista.AperturaArista
 import app.kaze.browser.ui.FxCapasFyx
 import app.kaze.browser.fx.Fx
 import androidx.compose.foundation.layout.heightIn
@@ -207,11 +206,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        abrirSinSalto()
         Fx.init(this)
         enableEdgeToEdge()
         // Si se cerró por un error, mostrarlo ANTES de arrancar el motor (por si el fallo está ahí).
         val crash = if (savedInstanceState == null) CrashLog.take(this) else null
         if (crash != null) showCrash(crash) else startBrowser(savedInstanceState)
+    }
+
+    /** Apertura sin salto: el icono que Android muestra al arrancar crece y se funde, y Fyx queda a la vista. */
+    private fun abrirSinSalto() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        splashScreen.setOnExitAnimationListener { vista ->
+            if (!Settings(this).animationsOn) {
+                vista.remove()
+            } else {
+                vista.iconView?.animate()?.scaleX(1.6f)?.scaleY(1.6f)?.setDuration(280)?.start()
+                vista.animate().alpha(0f).setDuration(280).withEndAction { vista.remove() }.start()
+            }
+        }
     }
 
     private fun showCrash(text: String) {
@@ -331,21 +344,6 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalApp provides app, LocalGlassHaze provides haze) {
                     androidx.compose.foundation.layout.Box {
                         Root(); FxCapasFyx(dark)
-                        // Apertura de Arista: solo al abrir Fyx desde su icono (nunca al llegar con un enlace, ni al girar).
-                        var apertura by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(aperturaAlAbrir && s.animationsOn && Movimiento.durationScale.scaleFactor > 0f) }
-                        if (apertura) {
-                            val k = LocalKaze.current
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            val nav = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
-                            // El cubo vuela al de la barra Arista: la barra mide hasta 640 dp y va centrada con 12 de margen;
-                            // el cubo está a 2 + 22 dp de su borde y a 10 + 27 dp sobre los botones de Android.
-                            val ancho = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-                            val destino = if (s.barLayout == "compact" && !app.ui.tablet) with(density) {
-                                val barra = (ancho - 24.dp).coerceAtMost(640.dp)
-                                androidx.compose.ui.geometry.Offset(((ancho - barra) / 2 + 24.dp).toPx(), nav + 37.dp.toPx())
-                            } else null
-                            AperturaArista(fondo = k.paper, tinta = k.ink, destino = destino) { apertura = false }
-                        }
                         if (AppLock.locked) LockScreen()
                     }
                 }
@@ -841,7 +839,7 @@ class MainActivity : ComponentActivity() {
             runCatching { ZenSync.syncPasswords(this@MainActivity, app.logins) }
         }
         val navPx = WindowInsets.navigationBars.getBottom(density)
-        val smallPx = with(density) { 56.dp.roundToPx() }
+        val smallPx = with(density) { 60.dp.roundToPx() }
         val clip = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(barCompact, showBar, collapsed, barExpandedPx, navPx) {
             val max = (barExpandedPx - navPx).coerceAtLeast(0)
@@ -1000,8 +998,8 @@ class MainActivity : ComponentActivity() {
                             // Buscar en la página: su barra no cuenta los botones de Android en la medida.
                             showBar && finding && !barTop -> Modifier.navigationBarsPadding()
                                 .padding(bottom = with(density) { barExpandedPx.toDp() } + 8.dp)
-                            // Barra encogida: la píldora llega a 48 dp sobre los botones de Android.
-                            showBar && barCompact && collapsed -> Modifier.navigationBarsPadding().padding(bottom = 56.dp)
+                            // Barra encogida: la píldora llega a 52 dp sobre los botones de Android.
+                            showBar && barCompact && collapsed -> Modifier.navigationBarsPadding().padding(bottom = 60.dp)
                             showBar && !barTop && !barSplit -> Modifier.padding(
                                 bottom = with(density) { (if (collapsed) collapsedPx else barExpandedPx).toDp() } + 8.dp,
                             )

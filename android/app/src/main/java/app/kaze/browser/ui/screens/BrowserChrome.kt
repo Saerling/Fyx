@@ -577,7 +577,7 @@ fun FindBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 10.dp),
+            Modifier.weight(1f).height(40.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -625,7 +625,7 @@ fun HistoryPopup(tab: Tab, direction: Int, onGo: (Int) -> Unit, onDismiss: () ->
         Column(
             Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 120.dp)
                 .widthIn(max = 420.dp).heightIn(max = 420.dp)
-                .clip(RoundedCornerShape(24.dp)).background(k.glassFill()).padding(8.dp)
+                .clip(RoundedCornerShape(26.dp)).background(k.glassFill()).padding(6.dp)
                 .verticalScroll(rememberScrollState(), reverseScrolling = true),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -724,7 +724,7 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
         ) {
             val suave = k.ink.copy(alpha = if (k.isDark) 0.12f else 0.07f)
             Column(
-                Modifier.navigationBarsPadding().padding(end = 8.dp, bottom = 80.dp).width(300.dp)
+                Modifier.navigationBarsPadding().padding(end = 12.dp, bottom = 72.dp).width(300.dp)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
                     .glass(RoundedCornerShape(24.dp), 22f).padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -758,8 +758,8 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                                 .clickable(fuente, null) { onDismiss(); action() }.padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(Modifier.size(48.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = k.ink, modifier = Modifier.size(24.dp))
+                            Box(Modifier.size(40.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
+                                Icon(icon, null, tint = k.ink, modifier = Modifier.size(22.dp))
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -781,7 +781,7 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                         Row(
                             Modifier.fillMaxWidth()
                                 .realceMorfo(fuente, suave, margen = 0.dp)
-                                .clickable(fuente, null) { onDismiss(); action() }.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 12.dp),
+                                .clickable(fuente, null) { onDismiss(); action() }.heightIn(min = 46.dp).padding(horizontal = 8.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(label, style = KazeType.body, color = k.ink, modifier = Modifier.weight(1f))

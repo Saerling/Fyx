@@ -223,8 +223,8 @@ private fun DeckCard(
         )
         Box(
             Modifier.fillMaxWidth().height(height - 28.dp).zoomSource(tab.id)
-                .shadow(14.dp, RoundedCornerShape(24.dp), clip = false)
-                .clip(RoundedCornerShape(24.dp)).background(k.card),
+                .shadow(14.dp, RoundedCornerShape(20.dp), clip = false)
+                .clip(RoundedCornerShape(20.dp)).background(k.card),
         ) {
             thumb?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) }
             // Sombra de profundidad: las de detrás se ven más lejos.
