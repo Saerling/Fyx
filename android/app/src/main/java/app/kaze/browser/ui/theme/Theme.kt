@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -49,14 +51,17 @@ import dev.chrisbanes.haze.hazeSource
 
 /*
  * Arista: el lenguaje visual de Fyx.
- * Base fría inspirada en Nord (escarcha y pizarra), un acento azul hielo, vidrio sin contornos ni
- * brillos (la profundidad sale de la sombra) y Host Grotesk para toda la interfaz.
+ * Base en blanco y negro (negro puro de noche, crema de día) con Nord como tema opcional, un acento
+ * azul hielo, vidrio mate sin brillos y la letra común de las apps de Juan: Geist en la interfaz,
+ * Instrument Serif en títulos y Geist Mono en los encabezados de sección.
  * Los nombres (paper, ink, lift…) se mantienen para que toda la app tome los colores nuevos.
  */
 
 /** Hielo: el acento de Arista. */
 val Hielo = Color(0xFF4C6F9E)
 val HieloOscuro = Color(0xFF8FB4D9)
+/** El mismo hielo, un punto más oscuro para leerse sobre la crema. */
+val HieloDia = Color(0xFF3F6A9C)
 
 /** Se conservan los nombres viejos: ahora son el acento y el rojo de Arista. */
 val SystemBlue = Hielo
@@ -116,22 +121,34 @@ data class KazeColors(
     val rim get() = (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.08f else 0.05f)
 }
 
-fun kazeColors(dark: Boolean) = if (dark) {
-    KazeColors(
+/** Paleta de toda la app. Es estado de Compose: al cambiarla en Ajustes todo se repinta al momento. */
+object Paleta {
+    var nord by mutableStateOf(false)
+}
+
+fun kazeColors(dark: Boolean, nord: Boolean = Paleta.nord) = when {
+    nord && dark -> KazeColors(
         paper = Color(0xFF111419), ink = Color(0xFFE6EAF0), lift = Color(0xFF262C36), accent = HieloOscuro,
         isDark = true, card = Color(0xFF1A1F27), glass = Color(0xC7202530), separator = Color(0x1FFFFFFF),
     )
-} else {
-    KazeColors(
+    nord -> KazeColors(
         paper = Color(0xFFEDF0F4), ink = Color(0xFF1E232C), lift = Color(0xFFE3E7ED), accent = Hielo,
         isDark = false, card = Color(0xFFF8F9FB), glass = Color(0xCCF8F9FB), separator = Color(0x1A1E232C),
+    )
+    dark -> KazeColors(
+        paper = Color(0xFF000000), ink = Color(0xFFF4F2EC), lift = Color(0xFF1F1F22), accent = HieloOscuro,
+        isDark = true, card = Color(0xFF141416), glass = Color(0xC71A1A1D), separator = Color(0x1FFFFFFF),
+    )
+    else -> KazeColors(
+        paper = Color(0xFFF4F2EC), ink = Color(0xFF161614), lift = Color(0xFFEBE8DF), accent = HieloDia,
+        isDark = false, card = Color(0xFFFBFAF6), glass = Color(0xCCFBFAF6), separator = Color(0x1A161614),
     )
 }
 
 /** El color elegido llevado a la paleta de Arista: tonos apagados que pasan 4,5:1 con texto blanco. */
 fun acentoArista(accent: AccentColor, dark: Boolean): Color {
     val base = when (accent) {
-        AccentColor.AUTO -> return if (dark) HieloOscuro else Hielo
+        AccentColor.AUTO -> return kazeColors(dark).accent
         AccentColor.BLUE -> Color(0xFF3F6A9C)
         AccentColor.TEAL -> Color(0xFF3B7B80)
         AccentColor.GREEN -> Color(0xFF587644)
@@ -179,7 +196,8 @@ fun KazeTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val target = remember(dark, style, accent) { styledColors(context, dark, style, accent) }
+    val nord = Paleta.nord
+    val target = remember(dark, style, accent, nord) { styledColors(context, dark, style, accent) }
     val spec = tween<Color>(260, easing = CurvaSalida)
     val paper by animateColorAsState(target.paper, spec, label = "paper")
     val ink by animateColorAsState(target.ink, spec, label = "ink")
@@ -194,7 +212,7 @@ fun KazeTheme(
             primary = accentC, onPrimary = Color(0xFF111419), background = paper, onBackground = ink,
             surface = target.card, onSurface = ink, surfaceVariant = target.lift, onSurfaceVariant = ink.copy(alpha = 0.66f),
             surfaceContainer = target.card, surfaceContainerHigh = target.lift,
-            surfaceContainerHighest = Color(0xFF2E3541), surfaceContainerLow = target.card,
+            surfaceContainerHighest = if (nord) Color(0xFF2E3541) else Color(0xFF2A2A2E), surfaceContainerLow = target.card,
             outlineVariant = target.separator, error = SystemRedDark,
         )
     } else {
@@ -211,13 +229,19 @@ fun KazeTheme(
     }
 }
 
-/** Host Grotesk: la letra de la interfaz (números tabulares, cifras grandes con poco espacio). */
-val HostGrotesk = FontFamily(
-    Font(R.font.host_grotesk_regular, FontWeight.Normal),
-    Font(R.font.host_grotesk_medium, FontWeight.Medium),
-    Font(R.font.host_grotesk_semibold, FontWeight.SemiBold),
-    Font(R.font.host_grotesk_bold, FontWeight.Bold),
+/** Geist: la letra de la interfaz. */
+val Geist = FontFamily(
+    Font(R.font.geist_regular, FontWeight.Normal),
+    Font(R.font.geist_medium, FontWeight.Medium),
+    Font(R.font.geist_semibold, FontWeight.SemiBold),
+    Font(R.font.geist_bold, FontWeight.Bold),
 )
+
+/** Instrument Serif: títulos y saludos grandes. */
+val Serif = FontFamily(Font(R.font.instrument_serif_regular, FontWeight.Normal))
+
+/** Geist Mono: encabezados de sección, en mayúsculas. */
+val Mono = FontFamily(Font(R.font.geist_mono_medium, FontWeight.Medium))
 
 /** Literata: la letra para leer (resúmenes, vista rápida). */
 val Literata = FontFamily(
@@ -227,17 +251,18 @@ val Literata = FontFamily(
 
 /** Escala tipográfica de Arista. */
 object KazeType {
-    private val f = HostGrotesk
-    val largeTitle = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, letterSpacing = (-0.035).em)
-    val title2 = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, letterSpacing = (-0.02).em)
+    private val f = Geist
+    val largeTitle = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 38.sp)
+    val title2 = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 27.sp)
     val headline = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, letterSpacing = (-0.01).em)
     val body = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 16.sp)
     val subhead = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 15.sp)
     val footnote = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 13.sp)
     val caption = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 11.sp)
-    val sectionHeader = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, letterSpacing = (-0.02).em)
+    /** En mayúsculas en el sitio donde se usa (TextStyle no puede hacerlo). */
+    val sectionHeader = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 0.12.em)
     /** Cifras y saludos grandes de la página de inicio. */
-    val display = TextStyle(fontFamily = f, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 44.sp, letterSpacing = (-0.045).em)
+    val display = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 50.sp, lineHeight = 50.sp)
     /** Texto para leer: Literata con más interlineado. */
     val reading = TextStyle(fontFamily = Literata, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 28.sp)
 
@@ -281,7 +306,10 @@ fun Modifier.glass(shape: Shape = PillShape, elevation: Float = 18f, tinte: Colo
     val real = k.glassOn && haze != null && vidrioRealDisponible()
     // Escarcha mate (como visionOS / paneles de macOS): mucho desenfoque, relleno lechoso, sin brillos ni reflejos.
     // Sin desenfoque real queda el relleno casi opaco de siempre para que se lea.
-    val lechoso = if (k.isDark) Color(0xFF1E1E24) else Color(0xFFF6F7FA)
+    val lechoso = when {
+        Paleta.nord -> if (k.isDark) Color(0xFF1E1E24) else Color(0xFFF6F7FA)
+        else -> if (k.isDark) Color(0xFF17171A) else Color(0xFFFBFAF6)
+    }
     val base = when {
         !k.glassOn -> k.glassFill()
         real -> lechoso.copy(alpha = if (k.isDark) 0.70f else 0.72f)

@@ -296,6 +296,10 @@ fun SettingsSheet(onDismiss: () -> Unit, onRestart: () -> Unit, onCheckUpdates: 
             IosSectionHeader("Diseño")
             IosGroup {
                 Choice("Tema", ThemeMode.entries, s.theme, { it.label }) { s.theme = it; needsRestart = true }
+                Choice("Color", listOf(false, true), s.paletaNord, { if (it) "Nord" else "Blanco y negro" }) {
+                    s.paletaNord = it
+                    app.kaze.browser.ui.theme.Paleta.nord = it
+                }
                 Choice("Tamaño del texto de las páginas", listOf(85, 100, 115, 130, 150, 175), s.textSize, { "$it %" }) {
                     s.textSize = it; Engine.applyTextSize(app.runtime, it)
                 }

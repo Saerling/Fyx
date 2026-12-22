@@ -373,7 +373,7 @@ fun ShareSheet(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigAction(Icons.Outlined.Share, "Compartir", Modifier.weight(1f)) { onDismiss(); onSystemShare() }
             BigAction(Icons.Outlined.ContentCopy, "Copiar", Modifier.weight(1f)) { ClipboardBridge.copy?.invoke(tab.url); onDismiss() }
-            BigAction(Icons.Outlined.FindInPage, "Buscar", Modifier.weight(1f)) { onDismiss(); onFind() }
+            BigAction(Icons.Outlined.FindInPage, "Buscar en la página", Modifier.weight(1f)) { onDismiss(); onFind() }
         }
         Spacer(Modifier.height(8.dp))
         IosGroup {
@@ -408,13 +408,13 @@ fun ShareSheet(
 private fun BigAction(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     val k = LocalKaze.current
     Column(
-        modifier.height(70.dp).card(RoundedCornerShape(12.dp)).tap(onClick),
+        modifier.height(78.dp).card(RoundedCornerShape(12.dp)).tap(onClick).padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, tint = k.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(6.dp))
-        Text(label, style = KazeType.footnote, color = k.ink)
+        Text(label, style = KazeType.footnote, color = k.ink, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 

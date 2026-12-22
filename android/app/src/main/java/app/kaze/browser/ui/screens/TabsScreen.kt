@@ -463,12 +463,12 @@ fun TabsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Text("Pestañas", style = KazeType.title2.copy(fontWeight = FontWeight.Bold), color = k.ink, modifier = Modifier.weight(1f))
+                    Text("Pestañas", style = KazeType.title2, color = k.ink, modifier = Modifier.weight(1f))
                     val n = allNormal.count { !it.isStart }
                     Text(if (n == 1) "1 abierta" else "$n abiertas", style = KazeType.footnote, color = k.ink55)
                 }
                     Row(
-                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(horizontal = 10.dp),
+                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(50)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
@@ -1203,7 +1203,7 @@ internal fun TabCard(
             // Título en una etiqueta de vidrio sobre la miniatura (como el diseño).
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth()
-                    .glass(RoundedCornerShape(14.dp), 6f).padding(horizontal = 9.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(14.dp)).background(k.card).padding(horizontal = 9.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!tab.isStart) {
@@ -1216,7 +1216,7 @@ internal fun TabCard(
                 )
             }
             Box(
-                Modifier.align(Alignment.TopEnd).padding(7.dp).size(26.dp).glass(CircleShape, 4f).clickable(onClick = close)
+                Modifier.align(Alignment.TopEnd).padding(7.dp).size(26.dp).clip(CircleShape).background(k.card).clickable(onClick = close)
                     .semantics { contentDescription = "Cerrar pestaña" },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Outlined.Close, null, tint = k.ink70, modifier = Modifier.size(15.dp)) }

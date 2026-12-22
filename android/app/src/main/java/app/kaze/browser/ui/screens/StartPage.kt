@@ -227,7 +227,7 @@ fun StartPage(
                     val n = app.settings.trackersTotal
                     Spacer(Modifier.height(36.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(k.card.copy(alpha = 0.6f))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(k.card.copy(alpha = 0.6f))
                             .tap(onPrivacyReport).padding(horizontal = 14.dp, vertical = 12.dp)
                             .semantics { contentDescription = "Reporte de privacidad" },
                         verticalAlignment = Alignment.CenterVertically,
@@ -306,11 +306,11 @@ private fun ResumeCard(url: String, title: String, icon: androidx.compose.ui.gra
 private fun Section(title: String, action: String? = null, onAction: () -> Unit = {}) {
     val k = LocalKaze.current
     Row(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = KazeType.sectionHeader, color = k.ink, modifier = Modifier.weight(1f))
+        Text(title.uppercase(), style = KazeType.sectionHeader, color = k.ink55, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
-                action, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = k.accent,
-                modifier = Modifier.clip(RoundedCornerShape(50)).tap(onAction).padding(horizontal = 10.dp, vertical = 4.dp),
+                action, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(k.lift).tap(onAction).padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
     }
@@ -359,8 +359,8 @@ private fun TileRows(
             if (rows.size > 1) {
                 Text(
                     if (expanded) "Mostrar menos" else "Ver todos (${items.size})",
-                    style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.accent,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(50)).tap(onToggle).padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(50)).background(k.lift).tap(onToggle).padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }

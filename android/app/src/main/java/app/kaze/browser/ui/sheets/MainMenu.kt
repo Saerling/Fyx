@@ -157,15 +157,15 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                     app.ui.show(if (fav) "Quitada de Favoritos" else "Añadida a Favoritos")
                 }
                 QuickAction(Icons.Outlined.Share, "Compartir", enabled = web, modifier = Modifier.weight(1f), onClick = go(a.onShare))
-                QuickAction(Icons.Outlined.FindInPage, "Buscar", enabled = web, modifier = Modifier.weight(1f), onClick = go(a.onFind))
-                QuickAction(Icons.Outlined.DesktopWindows, "Escritorio", enabled = web, active = tab.desktopMode, modifier = Modifier.weight(1f)) {
+                QuickAction(Icons.Outlined.FindInPage, "Buscar en la página", enabled = web, modifier = Modifier.weight(1f), onClick = go(a.onFind))
+                QuickAction(Icons.Outlined.DesktopWindows, "Ver como PC", enabled = web, active = tab.desktopMode, modifier = Modifier.weight(1f)) {
                     pool.setDesktopMode(tab, !tab.desktopMode)
                 }
             }
             Spacer(Modifier.height(8.dp))
             // 3. El navegador: pestañas nuevas y lo que se consulta seguido.
             FilaAcciones(Modifier.padding(horizontal = 12.dp)) {
-                QuickAction(Icons.Outlined.Add, "Nueva", modifier = Modifier.weight(1f), onClick = go(a.onNewTab))
+                QuickAction(Icons.Outlined.Add, "Nueva pestaña", modifier = Modifier.weight(1f), onClick = go(a.onNewTab))
                 QuickAction(Icons.Outlined.VisibilityOff, "Privada", modifier = Modifier.weight(1f), onClick = go(a.onNewPrivate))
                 QuickAction(Icons.Outlined.History, "Historial", modifier = Modifier.weight(1f), onClick = go(a.onLibrary))
                 QuickAction(Icons.Outlined.Download, "Descargas", modifier = Modifier.weight(1f), onClick = go(a.onDownloads))

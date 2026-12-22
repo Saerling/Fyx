@@ -486,9 +486,12 @@ class SessionPool(
         override fun onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: ContentDelegate.ContextElement) {
             val link = element.linkUri
             // Con la vista previa activada, un enlace (no una imagen) se muestra en vivo con todas sus acciones
-            // debajo (abrir, por detrás, copiar, compartir…), como Safari.
+            // debajo (abrir, abrir detrás, copiar, compartir…), como Safari.
             if (link != null && settings.glanceOnLongPress && element.type == ContentDelegate.ContextElement.TYPE_NONE && link.startsWith("http")) {
-                ui.glance = GlanceRequest(tab, link, title = element.title ?: element.linkText)
+                ui.glance = GlanceRequest(
+                    tab, link, title = element.title ?: element.linkText,
+                    origen = androidx.compose.ui.geometry.Offset(UltimoToque.x, UltimoToque.y),
+                )
             } else if (link != null || element.srcUri != null) ui.contextMenu = ContextMenuRequest(tab, element)
         }
 

@@ -137,7 +137,11 @@ fun GlanceSheet(
         onDismiss = onDismiss,
         fondo = k.paper,
         tinta = k.ink,
-        forma = k.cornerOr(30).let { r -> RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        // Si nace de un enlace es una tarjeta: redonda en las cuatro esquinas.
+        forma = k.cornerOr(30).let { r ->
+            if (req.origen != null) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp)
+        },
+        origen = req.origen,
         barrasClaras = !k.isDark,
         titulo = "Vista previa",
         soloAsa = true,
@@ -200,7 +204,7 @@ fun GlanceSheet(
                 // Alto intrínseco: sin él las acciones llenaban toda la hoja y escondían privada, lectura y descargar.
                 Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccionRedonda(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir", Modifier.weight(1f)) { hecho { onOpen(url, true) } }
-                    AccionRedonda(Icons.Outlined.Add, "Por detrás", Modifier.weight(1f)) { hecho { onOpen(url, false) } }
+                    AccionRedonda(Icons.Outlined.Add, "Abrir detrás", Modifier.weight(1f)) { hecho { onOpen(url, false) } }
                     AccionRedonda(Icons.Outlined.ContentCopy, "Copiar", Modifier.weight(1f)) { hecho { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") } }
                     AccionRedonda(Icons.Outlined.Share, "Compartir", Modifier.weight(1f)) { hecho { onShare(url) } }
                 }

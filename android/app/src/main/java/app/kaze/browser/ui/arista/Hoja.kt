@@ -43,6 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -86,6 +91,8 @@ fun HojaArista(
     /** Solo el asa (y lo que vaya en ella) arrastra la hoja: para hojas con una página web dentro, que necesita
      *  el desplazamiento vertical para sí. */
     soloAsa: Boolean = false,
+    /** Con un punto (px de pantalla), la hoja es una tarjeta flotante que nace de él y vuelve a él. */
+    origen: Offset? = null,
     asa: @Composable () -> Unit,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
@@ -106,6 +113,8 @@ fun HojaArista(
     // Cuánto la bajó el dedo, en px (0 = en su sitio).
     val arrastre = remember { Animatable(0f) }
     var alto by remember { mutableFloatStateOf(0f) }
+    // Esquina y tamaño de la tarjeta en pantalla, para saber hacia dónde queda el punto del que nace.
+    var caja by remember { mutableStateOf<Rect?>(null) }
     var cerrando by remember { mutableStateOf(false) }
     var avisado by remember { mutableStateOf(false) }
 
@@ -214,12 +223,39 @@ fun HojaArista(
             Column(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .then(if (vidrioActivo) Modifier.navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
+                    .then(if (vidrioActivo || origen != null) Modifier.navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxHeight - arriba - 8.dp)
                     .onSizeChanged { alto = it.height.toFloat() }
-                    .graphicsLayer { translationY = (1f - apertura.value) * size.height + arrastre.value }
+                    // Antes de la capa que la mueve: así la medida es la de la tarjeta en reposo.
+                    .onGloballyPositioned { c ->
+                        if (origen != null) {
+                            val enVista = c.positionInRoot()
+                            val vistaEnPantalla = IntArray(2).also(view::getLocationOnScreen)
+                            caja = Rect(
+                                Offset(enVista.x + vistaEnPantalla[0], enVista.y + vistaEnPantalla[1]),
+                                c.size.toSize(),
+                            )
+                        }
+                    }
+                    .graphicsLayer {
+                        val r = caja
+                        if (origen == null) {
+                            translationY = (1f - apertura.value) * size.height + arrastre.value
+                        } else {
+                            // Crece desde el enlace (y al cerrar vuelve a él).
+                            val s = 0.15f + 0.85f * apertura.value
+                            scaleX = s
+                            scaleY = s
+                            alpha = (apertura.value * 1.8f).coerceIn(0f, 1f)
+                            if (r != null) transformOrigin = TransformOrigin(
+                                ((origen.x - r.left) / r.width).coerceIn(-0.5f, 1.5f),
+                                ((origen.y - r.top) / r.height).coerceIn(-0.5f, 1.5f),
+                            )
+                            translationY = arrastre.value
+                        }
+                    }
                     .clip(forma)
                     .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.72f else 0.74f) else fondo)
                     .then(if (vidrioActivo) Modifier.border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.22f else 0.8f), Color.Transparent)), forma) else Modifier)

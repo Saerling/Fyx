@@ -762,10 +762,13 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                                 Icon(icon, null, tint = k.ink, modifier = Modifier.size(21.dp))
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text(label, style = KazeType.caption.copy(fontWeight = FontWeight.SemiBold), color = k.ink, maxLines = 1)
+                            Text(
+                                label, style = KazeType.caption.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
+                                maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                     }
-                    redonda(Icons.Outlined.Add, "Nueva", a.onNewTab)
+                    redonda(Icons.Outlined.Add, "Nueva pestaña", a.onNewTab)
                     redonda(Icons.Outlined.Home, "Inicio", a.onHome)
                     redonda(Icons.AutoMirrored.Outlined.MenuBook, "Favoritos", a.onLibrary)
                     redonda(Icons.Outlined.GridView, "Espacios", a.onSpaces)

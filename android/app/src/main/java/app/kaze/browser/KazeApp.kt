@@ -37,7 +37,10 @@ class KazeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (isMainProcess()) CrashLog.install(this)
+        if (isMainProcess()) {
+            CrashLog.install(this)
+            app.kaze.browser.ui.theme.Paleta.nord = getSharedPreferences("kaze", MODE_PRIVATE).getBoolean("paleta_nord", false)
+        }
     }
 
     override fun onTrimMemory(level: Int) {

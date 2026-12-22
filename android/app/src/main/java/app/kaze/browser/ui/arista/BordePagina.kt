@@ -239,7 +239,6 @@ fun Modifier.brilloPagina(): Modifier {
     val vista = LocalView.current
     val pos = remember { FloatArray(2) }
     val mezcla = if (k.isDark) 0.16f else 0.11f
-    val canto = if (k.isDark) 0.55f else 0.65f
     return this
         .onGloballyPositioned { c ->
             val b = c.boundsInWindow()
@@ -259,9 +258,5 @@ fun Modifier.brilloPagina(): Modifier {
                 lerp(BordePagina.mostrados[i0].value, BordePagina.mostrados[i1].value, (x - i0).coerceIn(0f, 1f))
             }
             drawRect(Brush.horizontalGradient(paradas.map { it.copy(alpha = it.alpha * mezcla * f) }))
-            drawRect(
-                Brush.horizontalGradient(paradas.map { it.copy(alpha = it.alpha * canto * f) }),
-                size = Size(size.width, 1.2.dp.toPx()),
-            )
         }
 }

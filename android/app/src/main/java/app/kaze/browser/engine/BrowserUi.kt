@@ -48,7 +48,17 @@ sealed interface PermissionAsk {
 class ContextMenuRequest(val tab: Tab, val element: ContextElement)
 
 /** Vista rápida (Glance de Fir): la página de un enlace, en vivo en una hoja, sin abrir pestaña. */
-class GlanceRequest(val from: Tab, val url: String, val title: String? = null, val expanded: Boolean = false)
+class GlanceRequest(
+    val from: Tab, val url: String, val title: String? = null, val expanded: Boolean = false,
+    /** Punto de la pantalla (px) del que nace la tarjeta; null = sube desde abajo. */
+    val origen: androidx.compose.ui.geometry.Offset? = null,
+)
+
+/** Dónde cayó el último dedo en la ventana principal (px de pantalla). */
+object UltimoToque {
+    var x = 0f
+    var y = 0f
+}
 
 /** Un PDF ya guardado en Descargas, para el visor propio de Fyx. */
 data class PdfDoc(

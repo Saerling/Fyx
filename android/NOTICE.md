@@ -18,8 +18,10 @@ cambia: sigue con la Mozilla Public License 2.0 del [`LICENSE`](../LICENSE) raí
 
 ## Tipografías
 
-- **Host Grotesk** — © 2023 The Host Grotesk Project Authors, SIL Open Font License 1.1
-  ([`licencias/OFL-HostGrotesk.txt`](licencias/OFL-HostGrotesk.txt)). La letra de la interfaz.
+- **Geist** y **Geist Mono** — © 2023 Vercel, SIL Open Font License 1.1
+  ([`licencias/OFL-Geist.txt`](licencias/OFL-Geist.txt)). La letra de la interfaz y de los encabezados.
+- **Instrument Serif** — © 2022 The Instrument Serif Project Authors, SIL Open Font License 1.1
+  ([`licencias/OFL-InstrumentSerif.txt`](licencias/OFL-InstrumentSerif.txt)). La letra de los títulos.
 - **Literata** — © 2017 The Literata Project Authors, SIL Open Font License 1.1
   ([`licencias/OFL-Literata.txt`](licencias/OFL-Literata.txt)). La letra del modo Lector.
 

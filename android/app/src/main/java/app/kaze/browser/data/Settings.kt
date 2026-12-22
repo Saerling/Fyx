@@ -46,6 +46,8 @@ class Settings(context: Context) {
     var searchEngine by pref("engine", SearchEngine.DUCKDUCKGO) { SearchEngine.valueOf(it) }
     var searchSuggestions by pref("suggest", true)
     var theme by pref("theme", ThemeMode.SYSTEM) { ThemeMode.valueOf(it) }
+    /** Colores Nord (pizarra y escarcha) en vez del blanco y negro de base. */
+    var paletaNord by pref("paleta_nord", false)
     var tracking by pref("tracking", TrackingLevel.STANDARD) { TrackingLevel.valueOf(it) }
     var dns by pref("dns", DnsMode.OFF) { DnsMode.valueOf(it) }
     var javascript by pref("js", true)

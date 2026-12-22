@@ -63,6 +63,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,7 +94,6 @@ import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.tinteVisible
 import app.kaze.browser.ui.arista.TintePagina
 import androidx.compose.ui.graphics.luminance
-import app.kaze.browser.ui.arista.brilloDeCarga
 import app.kaze.browser.ui.arista.BordePagina
 import app.kaze.browser.ui.arista.brilloPagina
 import app.kaze.browser.ui.arista.ValorArrastre
@@ -383,7 +386,15 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
     ) {
         Row(
             Modifier.pulsar(source).widthIn(min = 140.dp, max = 260.dp).height(AltoPildora).glass(formaBarra(AltoPildora), 20f, opacidadMin = 0.94f).brilloPagina()
-                .brilloDeCarga(tab.loading, k.isDark).padding(horizontal = 14.dp),
+                .drawWithContent {
+                    drawContent()
+                    if (tab.loading) drawRoundRect(
+                        color = k.accent.copy(alpha = 0.85f),
+                        topLeft = Offset(14.dp.toPx(), size.height - 5.dp.toPx()),
+                        size = Size((size.width - 28.dp.toPx()) * progress(), 2.dp.toPx()),
+                        cornerRadius = CornerRadius(1.dp.toPx()),
+                    )
+                }.padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

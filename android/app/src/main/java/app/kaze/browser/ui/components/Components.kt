@@ -281,7 +281,7 @@ fun IosSectionHeader(text: String, modifier: Modifier = Modifier) {
         )
     } else {
         Text(
-            text.uppercase(), style = KazeType.footnote, color = k.ink55,
+            text.uppercase(), style = KazeType.sectionHeader, color = k.ink55,
             modifier = modifier.padding(start = 32.dp, end = 16.dp, top = 22.dp, bottom = 7.dp),
         )
     }

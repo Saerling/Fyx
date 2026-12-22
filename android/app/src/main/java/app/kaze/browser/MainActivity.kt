@@ -15,6 +15,7 @@ import app.kaze.browser.ui.sheets.GlanceSheet
 import app.kaze.browser.ui.sheets.PdfViewer
 import app.kaze.browser.engine.PdfDoc
 import app.kaze.browser.engine.GlanceRequest
+import app.kaze.browser.engine.UltimoToque
 import app.kaze.browser.engine.AppLock
 import app.kaze.browser.ui.arista.AperturaArista
 import app.kaze.browser.ui.FxCapasFyx
@@ -45,7 +46,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import app.kaze.browser.ui.arista.TintePagina
-import app.kaze.browser.ui.arista.IslaDescargas
+import app.kaze.browser.ui.arista.AvisoDescargas
 import app.kaze.browser.ui.arista.IndicadorTirar
 import app.kaze.browser.ui.arista.EstadoTirar
 import app.kaze.browser.engine.GeckoTirar
@@ -59,6 +60,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
@@ -355,6 +357,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Si llega mientras se ve el aviso del último cierre, se guarda: al arrancar el navegador se abre.
         if (::app.isInitialized) handleIntent(intent) else setIntent(intent)
+    }
+
+    /** Se anota dónde cae el dedo: la vista previa de un enlace nace de ahí. */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) UltimoToque.x = ev.rawX.also { UltimoToque.y = ev.rawY }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onStart() {
@@ -984,16 +992,22 @@ class MainActivity : ComponentActivity() {
                     Modifier.align(Alignment.TopCenter).padding(top = with(density) { if (barTop && showBar) barExpandedPx.toDp() else 0.dp }),
                 )
 
-                // La isla de Fyx: las descargas se ven arriba y se transforman (grande → anillo → ✓).
-                if (!ui.fullscreen) IslaDescargas(
+                // Descargas: un aviso en píldora sobre la barra (entra y sale por el mismo lado).
+                if (!ui.fullscreen) AvisoDescargas(
                     app.downloads.items, onTap = { downloadsOpen = true },
-                    modifier = Modifier.align(Alignment.TopCenter).padding(
-                        top = with(density) {
-                            when {
-                                barTop && showBar -> barExpandedPx.toDp() + 6.dp
-                                barSplit && showBar -> 66.dp
-                                else -> 6.dp
-                            }
+                    modifier = Modifier.align(Alignment.BottomCenter).then(
+                        when {
+                            // Buscar en la página: su barra no cuenta los botones de Android en la medida.
+                            showBar && finding && !barTop -> Modifier.navigationBarsPadding()
+                                .padding(bottom = with(density) { barExpandedPx.toDp() } + 8.dp)
+                            // Barra encogida: la píldora llega a 44 dp sobre los botones de Android.
+                            showBar && barCompact && collapsed -> Modifier.navigationBarsPadding().padding(bottom = 52.dp)
+                            showBar && !barTop && !barSplit -> Modifier.padding(
+                                bottom = with(density) { (if (collapsed) collapsedPx else barExpandedPx).toDp() } + 8.dp,
+                            )
+                            // Dirección arriba y botones abajo: se deja libre su barra.
+                            showBar && barSplit -> Modifier.navigationBarsPadding().padding(bottom = 76.dp)
+                            else -> Modifier.navigationBarsPadding().padding(bottom = 16.dp)
                         },
                     ),
                 )
