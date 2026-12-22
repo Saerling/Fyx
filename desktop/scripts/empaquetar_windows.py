@@ -166,6 +166,14 @@ def copiar_kaze(app: Path, build: int, version: str) -> None:
                    "iconos/pestanas-pyx.svg", "iconos/compartir.svg", "iconos/kaze.svg"):
         (destino / "content" / nombre).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(KAZE / "content" / nombre, destino / "content" / nombre)
+    # Las letras son las mismas de Android (Geist, Geist Mono e Instrument Serif), con sus licencias.
+    android = DESKTOP.parent / "android"
+    (destino / "content" / "fonts").mkdir(parents=True, exist_ok=True)
+    for letra in ("geist_regular", "geist_medium", "geist_semibold", "geist_bold", "geist_mono_medium",
+                  "instrument_serif_regular"):
+        shutil.copy2(android / "app" / "src" / "main" / "res" / "font" / f"{letra}.ttf", destino / "content" / "fonts")
+    for licencia in ("OFL-Geist.txt", "OFL-InstrumentSerif.txt"):
+        shutil.copy2(android / "licencias" / licencia, destino / "content" / "fonts")
     (app / "kaze.cfg").write_text(cfg, encoding="utf-8")
     (app / "defaults" / "pref" / "kaze-loader.js").write_text(
         'pref("general.config.filename", "kaze.cfg");\n'

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -105,8 +106,8 @@ data class KazeColors(
     /** Vidrio encendido; apagado, las barras son opacas. */
     val glassOn: Boolean = true,
 ) {
-    /** Radio de las tarjetas: 20 en Arista. */
-    val corner get() = if (cornerOverride >= 0) cornerOverride else 20
+    /** Radio de las tarjetas: 24 (medidas de Juan: píldora, tarjeta 24, hoja 32). */
+    val corner get() = if (cornerOverride >= 0) cornerOverride else 24
     /** Forma de las tarjetas con el radio y la curva elegidos. */
     val cardShape: Shape get() = shapeOf(corner)
     /** Una forma de [radius] dp con la curva elegida. */
@@ -225,7 +226,12 @@ fun KazeTheme(
         )
     }
     CompositionLocalProvider(LocalKaze provides colors) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        // Menús desplegables a 16 y diálogos a 24, como las filas y las tarjetas flotantes.
+        MaterialTheme(
+            colorScheme = scheme,
+            shapes = Shapes(extraSmall = RoundedCornerShape(16.dp), extraLarge = RoundedCornerShape(24.dp)),
+            content = content,
+        )
     }
 }
 
@@ -258,9 +264,9 @@ object KazeType {
     val body = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 16.sp)
     val subhead = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 15.sp)
     val footnote = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 13.sp)
-    val caption = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 11.sp)
+    val caption = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 12.sp)
     /** En mayúsculas en el sitio donde se usa (TextStyle no puede hacerlo). */
-    val sectionHeader = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 0.12.em)
+    val sectionHeader = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.1.em)
     /** Cifras y saludos grandes de la página de inicio. */
     val display = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 50.sp, lineHeight = 50.sp)
     /** Texto para leer: Literata con más interlineado. */
@@ -273,7 +279,7 @@ object KazeType {
     val sheetTitle = title2
 }
 
-val CardShape = RoundedCornerShape(20.dp)
+val CardShape = RoundedCornerShape(24.dp)
 val PillShape = RoundedCornerShape(50)
 
 /** Relleno de campos y botones secundarios. */

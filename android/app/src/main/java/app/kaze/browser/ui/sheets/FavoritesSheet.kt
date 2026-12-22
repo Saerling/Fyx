@@ -104,7 +104,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
             )
         } else {
             LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = 16.dp).card(RoundedCornerShape(14.dp)),
+                Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(horizontal = 16.dp).card(RoundedCornerShape(16.dp)),
             ) {
                 items(items, key = { Favorite.key(it.url) }) { f ->
                     val key = Favorite.key(f.url)
@@ -179,7 +179,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
             modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 8.dp),
         )
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(44.dp).liftCard(RoundedCornerShape(12.dp)).padding(start = 12.dp, end = 4.dp),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -192,7 +192,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
             )
             Text(
                 "Añadir", style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = if (text.isBlank()) k.ink35 else k.accent,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = text.isNotBlank()) { addTyped() }.padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = text.isNotBlank()) { addTyped() }.padding(horizontal = 10.dp, vertical = 8.dp),
             )
         }
         error?.let { Text(it, style = KazeType.footnote, color = SystemRed, modifier = Modifier.padding(start = 20.dp, top = 6.dp)) }
@@ -207,7 +207,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
                 "Desde tus pestañas", style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55,
                 modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
             )
-            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(14.dp)), verticalArrangement = Arrangement.Top) {
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(16.dp)), verticalArrangement = Arrangement.Top) {
                 open.forEach { t ->
                     val url = t.pinnedUrl ?: t.url
                     Row(

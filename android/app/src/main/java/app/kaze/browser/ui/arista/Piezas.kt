@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 
@@ -110,13 +111,17 @@ fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol
     val fondo by animateColorAsState(if (elegida) k.ink else k.lift, tween(180), label = "fichaFondo")
     val tinta by animateColorAsState(if (elegida) k.paper else k.ink, tween(180), label = "fichaTinta")
     val source = remember { MutableInteractionSource() }
+    // Ficha de 32 que responde al toque en 48.
     Box(
-        Modifier.pulsar(source).height(40.dp).clip(RoundedCornerShape(50)).background(fondo)
+        Modifier.height(48.dp)
             .clickable(source, indication = null, role = rol, onClick = onClick)
-            .semantics { contentDescription = descripcion; selected = elegida }
-            .padding(horizontal = 14.dp),
+            .semantics { contentDescription = descripcion; selected = elegida },
         contentAlignment = Alignment.Center,
     ) {
+      Box(
+        Modifier.pulsar(source).height(32.dp).clip(RoundedCornerShape(50)).background(fondo).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+      ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
             if (carpeta != null) {
                 Box(Modifier.size(16.dp).clip(RoundedCornerShape(5.dp)).background(carpeta), contentAlignment = Alignment.Center) {
@@ -124,8 +129,9 @@ fun FichaBoton(texto: String, elegida: Boolean, descripcion: String = texto, rol
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.width(7.dp))
             }
-            Text(texto, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = tinta, maxLines = 1)
+            Text(texto, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp), color = tinta, maxLines = 1)
         }
+      }
     }
 }
 
@@ -160,15 +166,15 @@ fun AccionRedonda(
         when { !habilitada -> k.ink35; activa -> k.paper; peligro -> if (k.isDark) app.kaze.browser.ui.theme.SystemRedDark else app.kaze.browser.ui.theme.SystemRed; else -> k.ink }, tween(180), label = "accionTinta",
     )
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp))
+        modifier.fillMaxHeight().clip(RoundedCornerShape(24.dp))
             .clickable(source, indication = null, enabled = habilitada, role = Role.Button, onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.pulsar(source, 0.94f).size(52.dp).clip(CircleShape).background(fondo),
+            Modifier.pulsar(source, 0.94f).size(48.dp).clip(CircleShape).background(fondo),
             contentAlignment = Alignment.Center,
-        ) { Icon(icono, null, tint = tinta, modifier = Modifier.size(22.dp)) }
+        ) { Icon(icono, null, tint = tinta, modifier = Modifier.size(24.dp)) }
         Spacer(Modifier.height(6.dp))
         Text(
             texto, style = KazeType.caption.copy(fontSize = KazeType.footnote.fontSize), color = if (habilitada) k.ink else k.ink35,
@@ -209,24 +215,28 @@ fun Segmentado(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, mo
     val n = opciones.size.coerceAtLeast(1)
     val pos by animateFloatAsState(elegida.toFloat(), tween(260, easing = CurvaDesplazar), label = "segmentado")
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(14.dp)).background(k.lift).padding(3.dp),
+        modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(k.lift).padding(4.dp),
     ) {
         val ancho = maxWidth / n
         Box(
             Modifier.offset { androidx.compose.ui.unit.IntOffset((ancho * pos).roundToPx(), 0) }.width(ancho).fillMaxHeight()
-                .clip(RoundedCornerShape(11.dp)).background(k.card),
+                .clip(RoundedCornerShape(50)).background(k.ink),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             opciones.forEachIndexed { i, o ->
                 val sel = i == elegida
-                val tinta by animateColorAsState(if (sel) k.ink else k.ink55, tween(180), label = "segTinta")
+                val tinta by animateColorAsState(if (sel) k.paper else k.ink, tween(180), label = "segTinta")
                 Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(11.dp))
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50))
                         .clickable(enabled = habilitado, role = Role.RadioButton) { alElegir(i) }
                         .semantics { selected = sel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(o, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = if (habilitado) tinta else k.ink35, maxLines = 1)
+                    Text(
+                        o, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold).let { if (n >= 4) it.copy(fontSize = 13.sp) else it },
+                        color = if (habilitado) tinta else k.ink35, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

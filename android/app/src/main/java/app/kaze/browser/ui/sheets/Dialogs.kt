@@ -120,7 +120,7 @@ private fun Simple(
         containerColor = k.paper,
         title = title?.takeIf { it.isNotBlank() }?.let { { Text(it, style = KazeType.body, color = k.ink) } },
         text = message?.let { { Text(it, style = KazeType.body, color = k.ink70) } },
-        confirmButton = { TextButton(onClick = onOk) { Text(ok, color = k.accent) } },
+        confirmButton = { BotonPrincipal(ok, onOk) },
         dismissButton = no?.let { { TextButton(onClick = onNo) { Text(it, color = k.ink70) } } },
     )
 }
@@ -151,7 +151,7 @@ private fun TextInput(title: String?, message: String?, initial: String, onOk: (
                 Field(v, { v = it }, "")
             }
         },
-        confirmButton = { TextButton(onClick = { onOk(v) }) { Text("Aceptar", color = k.accent) } },
+        confirmButton = { BotonPrincipal("Aceptar") { onOk(v) } },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar", color = k.ink70) } },
     )
 }
@@ -172,7 +172,7 @@ private fun Auth(p: PromptDelegate.AuthPrompt, onOk: (String, String) -> Unit, o
                 Field(pass, { pass = it }, "Contraseña", password = true)
             }
         },
-        confirmButton = { TextButton(onClick = { onOk(user, pass) }) { Text("Entrar", color = k.accent) } },
+        confirmButton = { BotonPrincipal("Entrar") { onOk(user, pass) } },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar", color = k.ink70) } },
     )
 }
@@ -231,7 +231,7 @@ private fun Choice(p: PromptDelegate.ChoicePrompt, finish: (PromptDelegate.Promp
             }
         },
         confirmButton = {
-            if (multiple) TextButton(onClick = { finish(p.confirm(chosen.toTypedArray())) }) { Text("Aceptar", color = k.accent) }
+            if (multiple) BotonPrincipal("Aceptar") { finish(p.confirm(chosen.toTypedArray())) }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar", color = k.ink70) } },
     )
@@ -303,4 +303,14 @@ fun PermissionHost(ask: PermissionAsk, onDone: () -> Unit) {
         ask.host, "Este sitio quiere $what.", "Permitir", "Bloquear",
         { allow(); onDone() }, { deny(); onDone() },
     )
+}
+
+/** La acción principal de un diálogo: una sola, rellena y en píldora. */
+@Composable
+private fun BotonPrincipal(texto: String, onClick: () -> Unit) {
+    val k = LocalKaze.current
+    androidx.compose.material3.Button(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = k.ink, contentColor = k.paper),
+    ) { Text(texto) }
 }

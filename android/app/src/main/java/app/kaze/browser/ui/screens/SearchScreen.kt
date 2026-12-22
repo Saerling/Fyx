@@ -244,11 +244,11 @@ fun SearchScreen(
             // Campo abajo, como en Safari, con "Cancelar".
             Row(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)
-                    .glass(RoundedCornerShape(24.dp)).padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                    .glass(RoundedCornerShape(50)).padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    Modifier.weight(1f).height(44.dp).liftCard(RoundedCornerShape(12.dp)).then(if (fxOn("searchinput")) Modifier.hazBorde(12.dp, k.accent) else Modifier).padding(start = 12.dp, end = 4.dp),
+                    Modifier.weight(1f).height(48.dp).liftCard(RoundedCornerShape(50)).then(if (fxOn("searchinput")) Modifier.hazBorde(24.dp, k.accent) else Modifier).padding(start = 12.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
@@ -284,7 +284,7 @@ fun SearchScreen(
                 }
                 Text(
                     "Cancelar", style = KazeType.body, color = k.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onDismiss).padding(horizontal = 12.dp, vertical = 10.dp),
                 )
             }
         }

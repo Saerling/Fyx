@@ -116,9 +116,9 @@ import kotlin.math.roundToInt
  * con el sitio; tocarla o subir la abre de nuevo.
  */
 
-private val AltoBarra = 52.dp
-private val AltoPildora = 34.dp
-private val Toque = 44.dp
+private val AltoBarra = 64.dp
+private val AltoPildora = 32.dp
+private val Toque = 48.dp
 
 /** Píldora entera, o el radio elegido en Personalización (con tope en la mitad del alto). */
 @Composable
@@ -158,7 +158,7 @@ internal fun BarraArista(
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kBarra) {
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
             // La franja de página que tiñe la barra es la que queda justo encima de ella.
             .onGloballyPositioned { BordePagina.barraArriba = it.boundsInWindow().top },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -166,7 +166,7 @@ internal fun BarraArista(
         AnimatedVisibility(showStrip && !collapsed, enter = StripEnter, exit = StripExit) {
             TabStrip(
                 tab, tabs, onSelectTab, onCloseTab,
-                Modifier.widthIn(max = 640.dp).padding(bottom = 8.dp).glass(RoundedCornerShape(22.dp), 14f).padding(6.dp),
+                Modifier.widthIn(max = 640.dp).padding(bottom = 8.dp).glass(RoundedCornerShape(32.dp), 14f).padding(8.dp),
                 minTab = 110.dp, maxTab = 170.dp,
             )
         }
@@ -198,6 +198,7 @@ internal fun BarraArista(
 @Composable
 private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> Float, a: ChromeActions, onMenuCorto: () -> Unit) {
     val k = LocalKaze.current
+    val anchoBoton = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380) 42.dp else 48.dp
     val capsula = Modifier.height(AltoBarra).glass(RoundedCornerShape(50), 18f).brilloPagina().padding(horizontal = 4.dp)
     Row(
         Modifier.widthIn(max = 640.dp).fillMaxWidth()
@@ -207,15 +208,15 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
                 detectVerticalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (total < -50) a.onTabs() }) { c, dy -> c.consume(); total += dy }
             },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(capsula, verticalAlignment = Alignment.CenterVertically) {
             val atras by animateFloatAsState(if (tab.canGoBack) 1f else 0.3f, Resortes.toque(), label = "atras")
             val adelante by animateFloatAsState(if (tab.canGoForward) 1f else 0.3f, Resortes.toque(), label = "adelante")
-            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = 42.dp, habilitado = tab.canGoBack) {
+            BotonBarra("Atrás (mantén para ver el historial)", onLong = { a.onHistoryMenu(-1) }, onClick = a.onBack, ancho = anchoBoton, habilitado = tab.canGoBack) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBackIos, null, tint = k.ink.copy(alpha = atras), modifier = Modifier.size(19.dp).offset(x = 3.dp))
             }
-            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = 42.dp, habilitado = tab.canGoForward) {
+            BotonBarra("Adelante (mantén para ver el historial)", onLong = { a.onHistoryMenu(1) }, onClick = a.onForward, ancho = anchoBoton, habilitado = tab.canGoForward) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowForwardIos, null, tint = k.ink.copy(alpha = adelante), modifier = Modifier.size(19.dp))
             }
         }
@@ -231,10 +232,10 @@ private fun FilaArista(tab: Tab, space: Space?, tabCount: Int, progress: () -> F
             )
         }
         Row(capsula, verticalAlignment = Alignment.CenterVertically) {
-            BotonBarra("Menú (mantén para más opciones)", onLong = a.onShare, onClick = onMenuCorto, ancho = 42.dp) {
+            BotonBarra("Menú (mantén para más opciones)", onLong = a.onShare, onClick = onMenuCorto, ancho = anchoBoton) {
                 Icon(Icons.Outlined.MoreHoriz, null, tint = k.ink, modifier = Modifier.size(22.dp))
             }
-            BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = 42.dp) {
+            BotonBarra(if (tabCount == 1) "1 pestaña" else "$tabCount pestañas", onLong = a.onTabsLong, onClick = a.onTabs, ancho = anchoBoton) {
                 Box(Modifier.size(25.dp).border(2.dp, k.ink, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
                     val texto = if (tabCount > 99) "∞" else tabCount.toString()
                     Text(texto, fontSize = if (texto.length > 1) 10.sp else 12.sp, fontWeight = FontWeight.Bold, color = k.ink)
@@ -374,7 +375,7 @@ private fun PildoraArista(tab: Tab, progress: () -> Float, onExpand: () -> Unit,
     val k = LocalKaze.current
     val source = remember { MutableInteractionSource() }
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp)
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .clickable(source, null, role = Role.Button, onClick = onExpand)
             // Como la barra abierta: deslizar hacia arriba abre la vista de pestañas.
             .pointerInput(Unit) {

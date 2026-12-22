@@ -30,6 +30,7 @@ import app.kaze.browser.ui.theme.glass
 import androidx.compose.ui.unit.sp
 import app.kaze.browser.engine.Engine
 import app.kaze.browser.data.AccentColor
+import app.kaze.browser.ui.arista.Segmentado
 import app.kaze.browser.ui.theme.Paleta
 import app.kaze.browser.data.UiStyle
 import androidx.compose.foundation.background
@@ -115,19 +116,7 @@ fun LibrarySheet(onDismiss: () -> Unit, onOpenUrl: (String) -> Unit, onOpenTab: 
 
     KazeSheet(onDismiss, full = true) {
         SheetTitle(listOf("Favoritos", "Lista de lectura", "Historial", "Archivadas")[section], "OK", onDismiss)
-        // Control segmentado de iOS
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(34.dp).liftCard(RoundedCornerShape(9.dp)).padding(2.dp)) {
-            listOf("Favoritos", "Lectura", "Historial", "Archivo").forEachIndexed { i, label ->
-                Box(
-                    Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(7.dp))
-                        .then(if (section == i) Modifier.card(RoundedCornerShape(7.dp)) else Modifier)
-                        .clickable { section = i },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label, style = KazeType.footnote.copy(fontWeight = if (section == i) FontWeight.SemiBold else FontWeight.Normal), color = k.ink)
-                }
-            }
-        }
+        Segmentado(listOf("Favoritos", "Lectura", "Historial", "Archivo"), section, { section = it }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
 
         when (section) {
             0 -> {
@@ -182,7 +171,7 @@ fun LibrarySheet(onDismiss: () -> Unit, onOpenUrl: (String) -> Unit, onOpenTab: 
             }
             else -> {
                 Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(38.dp).liftCard(RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
@@ -858,7 +847,7 @@ private fun PasswordsSheet(onDismiss: () -> Unit) {
         androidx.compose.foundation.text.BasicTextField(
             query, { query = it }, singleLine = true, textStyle = KazeType.body.copy(color = k.ink),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(k.accent),
-            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(k.lift).padding(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(k.lift).padding(12.dp),
             decorationBox = { inner -> if (query.isEmpty()) Text("Buscar sitio o usuario", style = KazeType.body, color = k.ink55); inner() },
         )
         Spacer(Modifier.height(12.dp))

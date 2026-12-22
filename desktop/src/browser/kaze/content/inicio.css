@@ -6,30 +6,37 @@
 [hidden] { display: none !important; }
 
 /*
- * Página de inicio de Arista: escarcha con el velo liso del espacio, paneles de papel sin bordes
+ * Página de inicio: blanco y negro (Nord opcional) con el velo liso del espacio, paneles sin bordes
  * (la profundidad la da la sombra), filas limpias y entrada escalonada.
  * Sin desenfoques sobre áreas grandes ni imágenes de la red: pinta en el primer cuadro.
  */
 
+@font-face { font-family: "Geist Fyx"; font-weight: 400; src: url("chrome://kaze/content/fonts/geist_regular.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 500; src: url("chrome://kaze/content/fonts/geist_medium.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 600; src: url("chrome://kaze/content/fonts/geist_semibold.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 700 800; src: url("chrome://kaze/content/fonts/geist_bold.ttf"); }
+@font-face { font-family: "Serif Fyx"; src: url("chrome://kaze/content/fonts/instrument_serif_regular.ttf"); }
+@font-face { font-family: "Mono Fyx"; src: url("chrome://kaze/content/fonts/geist_mono_medium.ttf"); }
+
 :root {
-  --fondo: #EDF0F4;
-  --panel: #F8F9FB;
+  --fondo: #F4F2EC;
+  --panel: #FBFAF6;
   --panel-hover: #FFFFFF;
-  --texto: #1E232C;
-  --suave: #5B6474;
-  --tenue: rgb(30 35 44 / 0.05);
+  --texto: #161614;
+  --suave: #5E5D57;
+  --tenue: rgb(22 22 20 / 0.06);
   --borde: transparent;
   --brillo: 0 0 #0000;
-  --acento: #4C6F9E;
-  --sombra: 0 1px 2px rgb(20 24 32 / 0.07), 0 10px 30px rgb(20 24 32 / 0.08);
-  --sombra-hover: 0 2px 6px rgb(20 24 32 / 0.08), 0 16px 40px rgb(20 24 32 / 0.12);
-  --tinte: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 13%, transparent);
+  --acento: #3F6A9C;
+  --sombra: 0 1px 2px rgb(20 20 18 / 0.07), 0 10px 30px rgb(20 20 18 / 0.08);
+  --sombra-hover: 0 2px 6px rgb(20 20 18 / 0.08), 0 16px 40px rgb(20 20 18 / 0.12);
+  --tinte: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 10%, transparent);
   --tinte2: transparent;
   --ease: cubic-bezier(.23, 1, .32, 1);
-  --radio: 20px;
+  --radio: 24px;
 
   color-scheme: light dark;
-  font: 14px/1.4 "Host Grotesk", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: 14px/1.4 "Geist Fyx", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--texto);
   background: linear-gradient(var(--tinte) 0 0), var(--fondo);
   background-attachment: fixed;
@@ -37,16 +44,30 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (prefers-color-scheme: dark) {
+    --fondo: #000000;
+    --panel: #141416;
+    --panel-hover: #1F1F22;
+    --texto: #F4F2EC;
+    --suave: #A2A2A8;
+    --tenue: rgb(255 255 255 / 0.07);
+    --acento: #8FB4D9;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.4);
+    --sombra-hover: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.5);
+    --tinte: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 8%, transparent);
+  }
+}
+
+:root[nord] {
+  --fondo: #EDF0F4;
+  --panel: #F8F9FB;
+  --texto: #1E232C;
+  --suave: #5B6474;
+  @media (prefers-color-scheme: dark) {
     --fondo: #111419;
     --panel: #1A1F27;
     --panel-hover: #202630;
     --texto: #E6EAF0;
     --suave: #9AA3B2;
-    --tenue: rgb(255 255 255 / 0.06);
-    --acento: #8FB4D9;
-    --sombra: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px rgb(0 0 0 / 0.4);
-    --sombra-hover: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.5);
-    --tinte: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 10%, transparent);
   }
 }
 
@@ -63,20 +84,16 @@ main {
   gap: 36px;
 }
 
-h2 {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.35px;
-  margin: 0 0 12px 4px;
+h2, h3 {
+  font: 500 12px "Mono Fyx", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--suave);
+  margin: 0 0 12px 6px;
 }
 
 h3 {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--suave);
-  margin: 0 0 6px 6px;
+  margin-bottom: 8px;
 }
 
 a {
@@ -102,9 +119,7 @@ a:focus-visible, button:focus-visible {
   }
   & h1 {
     margin: 0;
-    font-size: 34px;
-    font-weight: 750;
-    letter-spacing: -0.8px;
+    font: 400 48px/1.05 "Serif Fyx", serif;
   }
 }
 
@@ -174,7 +189,7 @@ a:focus-visible, button:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 6px 4px 8px;
-  border-radius: 14px;
+  border-radius: 16px;
   min-width: 0;
   transition: background 160ms;
   &:hover { background: var(--tenue); }
@@ -199,7 +214,7 @@ a:focus-visible, button:focus-visible {
   & img { width: 34px; height: 34px; }
   &.letra {
     color: white;
-    background: linear-gradient(160deg, hsl(var(--h, 211) 72% 62%), hsl(var(--h, 211) 68% 46%));
+    background: hsl(var(--h, 211) 45% 46%);
   }
   &.chico {
     width: 34px;
@@ -232,8 +247,8 @@ a:focus-visible, button:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  border-radius: 14px;
+  padding: 9px 16px 9px 10px;
+  border-radius: 999px;
   background: var(--panel);
   box-shadow: var(--brillo), 0 0 0 0.5px var(--borde);
   min-width: 0;
@@ -291,9 +306,7 @@ a:focus-visible, button:focus-visible {
   column-gap: 18px;
   padding: 20px 24px;
   border-radius: var(--radio);
-  background:
-    radial-gradient(ellipse 60% 120% at 0% 50%, color-mix(in srgb, #5E5CE6 16%, transparent), transparent 70%),
-    var(--panel);
+  background: var(--panel);
   box-shadow: var(--brillo), var(--sombra);
   transition: box-shadow 260ms var(--ease), transform 260ms var(--ease);
   &:hover { box-shadow: var(--brillo), var(--sombra-hover); transform: translateY(-1px); }
@@ -301,15 +314,12 @@ a:focus-visible, button:focus-visible {
     grid-area: escudo;
     width: 44px;
     height: 50px;
-    background: linear-gradient(#7B79F2, #4B48D6);
+    background: var(--acento);
     clip-path: path("M22 0 L44 8.5 V23 C44 36 34 45.5 22 50 C10 45.5 0 36 0 23 V8.5 Z");
   }
   .cifra {
     grid-area: cifra;
-    font-size: 40px;
-    line-height: 1.05;
-    font-weight: 750;
-    letter-spacing: -1px;
+    font: 400 52px/1 "Serif Fyx", serif;
     font-variant-numeric: tabular-nums;
   }
   .texto {
@@ -319,7 +329,10 @@ a:focus-visible, button:focus-visible {
   }
   .mas {
     grid-area: mas;
-    color: var(--acento);
+    color: var(--texto);
+    background: var(--tenue);
+    border-radius: 999px;
+    padding: 8px 16px;
     font-weight: 600;
     font-size: 13px;
     white-space: nowrap;
@@ -359,7 +372,7 @@ a:focus-visible, button:focus-visible {
 
 :root:not(.listo) {
   #saludo, #buscar, section:not([hidden]) {
-    animation: entrar 560ms var(--ease) both;
+    animation: entrar 280ms var(--ease) both;
   }
   #buscar { animation-delay: 40ms; }
   section:nth-of-type(1) { animation-delay: 80ms; }

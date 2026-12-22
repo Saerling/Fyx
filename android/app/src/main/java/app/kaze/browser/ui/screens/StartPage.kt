@@ -151,7 +151,7 @@ fun StartPage(
                 if (private) {
                     Spacer(Modifier.height(24.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(k.card.copy(alpha = 0.85f)).padding(16.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(k.card.copy(alpha = 0.85f)).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Badge(Icons.Outlined.Shield, Color(0xFF8E8CF0))
@@ -168,7 +168,7 @@ fun StartPage(
                     if (favorites.isEmpty()) {
                         // Sin Favoritos: una invitación discreta en vez de un hueco.
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).border(1.dp, k.ink.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).border(1.dp, k.ink.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
                                 .tap { editing = true }.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -204,7 +204,7 @@ fun StartPage(
 
                 FadeIn(reading.isNotEmpty() && app.settings.startReading) {
                     Section("Lista de lectura")
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(k.card.copy(alpha = 0.85f))) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(k.card.copy(alpha = 0.85f))) {
                         reading.forEachIndexed { i, r ->
                             Row(
                                 Modifier.fillMaxWidth().tap { onOpenUrl(r.url) }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -284,7 +284,7 @@ private fun ResumeRow(closed: List<Pair<String, String>>, remote: List<Tab>, onO
 private fun ResumeCard(url: String, title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, caption: String, onClick: () -> Unit) {
     val k = LocalKaze.current
     Column(
-        Modifier.width(150.dp).height(116.dp).clip(RoundedCornerShape(18.dp)).background(k.card.copy(alpha = 0.85f))
+        Modifier.width(150.dp).height(116.dp).clip(RoundedCornerShape(24.dp)).background(k.card.copy(alpha = 0.85f))
             .tap(onClick).padding(12.dp),
     ) {
         FaviconTile(url, 34.dp, 19.dp)
@@ -310,7 +310,7 @@ private fun Section(title: String, action: String? = null, onAction: () -> Unit 
         if (action != null) {
             Text(
                 action, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(k.lift).tap(onAction).padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(k.lift).tap(onAction).padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
     }

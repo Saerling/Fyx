@@ -114,14 +114,14 @@ internal fun DockArista(
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
-            Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 76.dp).widthIn(max = 560.dp).fillMaxWidth()
+            Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 80.dp).widthIn(max = 560.dp).fillMaxWidth()
                 .graphicsLayer {
                     val v = entrada.value
                     scaleX = lerp(0.55f, 1f, v); scaleY = lerp(0.55f, 1f, v)
                     alpha = (v * 1.6f).coerceAtMost(1f)
                     transformOrigin = TransformOrigin(0.07f, 1f)
                 }
-                .glass(RoundedCornerShape(30.dp), 20f)
+                .glass(RoundedCornerShape(32.dp), 20f)
                 // Un toque en un hueco del dock no lo cierra.
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
@@ -135,7 +135,7 @@ internal fun DockArista(
                     val elegido = sp.id == currentSpaceId
                     val color = sp.colors.lastOrNull()?.let { tinteVisible(it) } ?: k.accent
                     Row(
-                        Modifier.height(44.dp)
+                        Modifier.height(48.dp)
                             .then(if (elegido) Modifier.shadow(1.dp, RoundedCornerShape(50)).background(k.card, RoundedCornerShape(50)) else Modifier)
                             .clip(RoundedCornerShape(50))
                             .combinedClickable(

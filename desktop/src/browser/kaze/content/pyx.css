@@ -3,28 +3,35 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /*
- * Fyx sobre Zen con el acabado de Safari en macOS 27 ("Golden Gate"):
- * Liquid Glass más claro y con más contraste, barra lateral limpia con secciones,
+ * Fyx sobre Zen con la filosofía de diseño de Juan: blanco y negro (Nord opcional), Geist y serif,
+ * vidrio mate sin brillos, píldoras en lo que se toca, barra lateral limpia con secciones,
  * barra de herramientas compacta (cápsulas de 34 px), menús de vidrio legibles,
  * ventana activa resaltada y animaciones con ease-out fuerte (solo transform/opacity).
- * El vidrio es color translúcido + brillo en el borde: sin desenfoques animados en áreas grandes.
+ * El vidrio es color translúcido y mate, con un filo fino: sin brillos ni desenfoques animados.
  * Transparencia ajustable con pyx.glass.opacity (ventana.js la pasa a --pyx-glass-o).
  */
+
+@font-face { font-family: "Geist Fyx"; font-weight: 400; src: url("chrome://kaze/content/fonts/geist_regular.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 500; src: url("chrome://kaze/content/fonts/geist_medium.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 600; src: url("chrome://kaze/content/fonts/geist_semibold.ttf"); }
+@font-face { font-family: "Geist Fyx"; font-weight: 700 800; src: url("chrome://kaze/content/fonts/geist_bold.ttf"); }
+@font-face { font-family: "Serif Fyx"; src: url("chrome://kaze/content/fonts/instrument_serif_regular.ttf"); }
+@font-face { font-family: "Mono Fyx"; src: url("chrome://kaze/content/fonts/geist_mono_medium.ttf"); }
 
 /* ══ Tokens ═════════════════════════════════════════════════════════════ */
 :root {
   --pyx-glass-o: 0.5;
-  --pyx-accent: #007AFF;
-  --pyx-label: #1d1d1f;
-  --pyx-label-2: rgb(60 60 67 / 0.72);
-  --pyx-fill: rgb(120 120 128 / 0.12);
-  --pyx-fill-2: rgb(120 120 128 / 0.18);
-  /* Vidrio: de casi transparente (o = 0) a casi opaco (o = 1). */
-  --pyx-glass: rgb(255 255 255 / calc(0.32 + 0.6 * var(--pyx-glass-o)));
-  --pyx-glass-strong: rgb(255 255 255 / calc(0.7 + 0.3 * var(--pyx-glass-o)));
-  --pyx-glass-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.1);
-  --pyx-menu-bg: rgb(250 250 252 / calc(0.86 + 0.14 * var(--pyx-glass-o)));
-  --pyx-menu-rim: rgb(0 0 0 / 0.12);
+  --pyx-accent: #3F6A9C;
+  --pyx-label: #161614;
+  --pyx-label-2: rgb(22 22 20 / 0.72);
+  --pyx-fill: rgb(22 22 20 / 0.07);
+  --pyx-fill-2: rgb(22 22 20 / 0.12);
+  /* Vidrio mate: de casi transparente (o = 0) a casi opaco (o = 1). */
+  --pyx-glass: rgb(251 250 246 / calc(0.55 + 0.4 * var(--pyx-glass-o)));
+  --pyx-glass-strong: rgb(251 250 246 / calc(0.85 + 0.15 * var(--pyx-glass-o)));
+  --pyx-glass-rim: 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --pyx-menu-bg: rgb(251 250 246 / calc(0.94 + 0.06 * var(--pyx-glass-o)));
+  --pyx-menu-rim: rgb(0 0 0 / 0.1);
   --pyx-card: var(--pyx-glass-strong);
   --pyx-rim: rgb(0 0 0 / 0.08);
   --pyx-field: var(--pyx-fill);
@@ -41,23 +48,43 @@
   --pyx-shadow-3: 0 0 0 0.5px var(--pyx-rim), 0 4px 12px rgb(0 0 0 / 0.08), 0 18px 48px rgb(0 0 0 / 0.16);
   --pyx-control: 34px;
   --pyx-radius-window: 16px;
-  --pyx-radius-panel: 18px;
-  --pyx-radius-row: 10px;
+  --pyx-radius-panel: 24px;
+  --pyx-radius-row: 999px;
   @media (prefers-color-scheme: dark) {
-    --pyx-accent: #0A84FF;
-    --pyx-label: #f5f5f7;
-    --pyx-label-2: rgb(235 235 245 / 0.66);
+    --pyx-accent: #8FB4D9;
+    --pyx-label: #F4F2EC;
+    --pyx-label-2: rgb(244 242 236 / 0.66);
     --pyx-fill: rgb(255 255 255 / 0.08);
     --pyx-fill-2: rgb(255 255 255 / 0.13);
-    --pyx-glass: rgb(44 44 48 / calc(0.3 + 0.62 * var(--pyx-glass-o)));
-    --pyx-glass-strong: rgb(84 84 92 / calc(0.5 + 0.4 * var(--pyx-glass-o)));
-    --pyx-glass-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.45);
-    --pyx-menu-bg: rgb(36 36 40 / calc(0.88 + 0.12 * var(--pyx-glass-o)));
-    --pyx-menu-rim: rgb(255 255 255 / 0.12);
+    --pyx-glass: rgb(0 0 0 / calc(0.5 + 0.45 * var(--pyx-glass-o)));
+    --pyx-glass-strong: rgb(31 31 34 / calc(0.85 + 0.15 * var(--pyx-glass-o)));
+    --pyx-glass-rim: 0 0 0 0.5px rgb(255 255 255 / 0.1);
+    --pyx-menu-bg: rgb(20 20 22 / calc(0.94 + 0.06 * var(--pyx-glass-o)));
+    --pyx-menu-rim: rgb(255 255 255 / 0.1);
     --pyx-rim: rgb(255 255 255 / 0.07);
   }
-  font-family: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-family: "Geist Fyx", system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Nord opcional: ☰ → Colores Nord. */
+:root[pyx-nord] {
+  --pyx-label: #1E232C;
+  --pyx-label-2: rgb(30 35 44 / 0.72);
+  --pyx-glass: rgb(237 240 244 / calc(0.55 + 0.4 * var(--pyx-glass-o)));
+  --pyx-glass-strong: rgb(248 249 251 / calc(0.85 + 0.15 * var(--pyx-glass-o)));
+  --pyx-menu-bg: rgb(248 249 251 / calc(0.94 + 0.06 * var(--pyx-glass-o)));
+  @media (prefers-color-scheme: dark) {
+    --pyx-label: #E6EAF0;
+    --pyx-label-2: rgb(230 234 240 / 0.66);
+    --pyx-glass: rgb(17 20 25 / calc(0.5 + 0.45 * var(--pyx-glass-o)));
+    --pyx-glass-strong: rgb(38 44 54 / calc(0.85 + 0.15 * var(--pyx-glass-o)));
+    --pyx-menu-bg: rgb(26 31 39 / calc(0.94 + 0.06 * var(--pyx-glass-o)));
+  }
+}
+
+menupopup, panel, #urlbar, #navigator-toolbox {
+  font-family: "Geist Fyx", system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif !important;
 }
 
 /* ══ Barra superior: compacta y uniforme, todo en cápsulas de 34 px ════ */
@@ -110,39 +137,30 @@
 }
 
 /* Botones vecinos forman una sola cápsula (atrás|adelante, compartir|+|pestañas), como Safari. */
-#nav-bar .toolbarbutton-1:not(:is(#back-button, #forward-button)[disabled]) + .toolbarbutton-1:not([disabled]) {
+#nav-bar .toolbarbutton-1 + .toolbarbutton-1 {
   margin-inline-start: -8px !important;
 }
-#nav-bar .toolbarbutton-1:not(:is(#back-button, #forward-button)[disabled]) + .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+#nav-bar .toolbarbutton-1 + .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
   border-start-start-radius: 0 !important;
   border-end-start-radius: 0 !important;
   padding-inline-start: 7px !important;
   width: calc(var(--pyx-control) - 2px) !important;
-  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.5), inset 0 -0.5px 0 rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.05) !important;
+  box-shadow: var(--pyx-glass-rim) !important;
 }
-#nav-bar .toolbarbutton-1:has(+ .toolbarbutton-1:not(:is(#back-button, #forward-button)[disabled])) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+#nav-bar .toolbarbutton-1:has(+ .toolbarbutton-1) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
   border-start-end-radius: 0 !important;
   border-end-end-radius: 0 !important;
   padding-inline-end: 7px !important;
   width: calc(var(--pyx-control) - 2px) !important;
 }
-#nav-bar .toolbarbutton-1:not(:is(#back-button, #forward-button)[disabled]) + .toolbarbutton-1:has(+ .toolbarbutton-1:not(:is(#back-button, #forward-button)[disabled])) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+#nav-bar .toolbarbutton-1 + .toolbarbutton-1:has(+ .toolbarbutton-1) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
   width: calc(var(--pyx-control) - 4px) !important;
 }
 
-/* Atrás y adelante solo aparecen cuando sirven (como Safari). */
-:is(#back-button, #forward-button) {
-  max-width: 40px;
-  overflow: clip;
-  transition: max-width var(--pyx-mid) var(--pyx-ease), opacity var(--pyx-fast) var(--pyx-ease), margin var(--pyx-mid) var(--pyx-ease) !important;
-}
-:is(#back-button, #forward-button)[disabled] {
-  max-width: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-#forward-button[disabled] { margin-inline-start: -8px !important; }
-#back-button[disabled]:has(+ #forward-button[disabled]) { margin-inline-end: -8px !important; }
+/* Los controles no se mueven: atrás y adelante siempre están; si no sirven, se apagan. */
+:is(#back-button, #forward-button) { transition: opacity var(--pyx-fast) var(--pyx-ease) !important; }
+:is(#back-button, #forward-button)[disabled] { opacity: 0.3; pointer-events: none; }
+:is(#back-button, #forward-button)[disabled] > * { opacity: 1 !important; }
 
 /* Recargar va dentro de la dirección (ventana.js). Compartir con su ícono. */
 :root[pyx-reload-inside] #stop-reload-button { display: none !important; }
@@ -178,7 +196,7 @@
   box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--pyx-accent) 42%, transparent), var(--pyx-shadow-1) !important;
 }
 #urlbar[breakout-extend] #urlbar-background {
-  border-radius: 16px !important;
+  border-radius: 24px !important;
   background: var(--pyx-menu-bg) !important;
   outline: none !important;
   border: 0 !important;
@@ -304,7 +322,7 @@
   --tab-min-height: 44px;
 }
 .tabbrowser-tab[zen-essential] .tab-background {
-  border-radius: 12px !important;
+  border-radius: 16px !important;
   background: var(--pyx-glass) !important;
   box-shadow: var(--pyx-glass-rim), 0 1px 2px rgb(0 0 0 / 0.05) !important;
   transition: transform var(--pyx-mid) var(--pyx-spring), box-shadow var(--pyx-mid) var(--pyx-ease), background-color var(--pyx-fast) var(--pyx-ease) !important;
@@ -323,7 +341,7 @@
 /* ══ Página: tarjeta flotante; la ventana activa se resalta ═════════════ */
 
 #tabbrowser-tabbox, .browserStack > browser {
-  border-radius: 14px !important;
+  border-radius: 16px !important;
 }
 #tabbrowser-tabbox {
   box-shadow: var(--pyx-shadow-2) !important;
@@ -363,28 +381,24 @@ menupopup, panel {
   --panel-border-color: var(--pyx-menu-rim) !important;
   --arrowpanel-border-color: var(--pyx-menu-rim) !important;
   --menu-border-color: var(--pyx-menu-rim) !important;
-  --panel-border-radius: 12px !important;
-  --arrowpanel-border-radius: 14px !important;
-  --panel-padding: 5px !important;
-  --menuitem-border-radius: 6px;
-  --arrowpanel-menuitem-border-radius: 8px !important;
+  --panel-border-radius: 16px !important;
+  --arrowpanel-border-radius: 16px !important;
+  --panel-padding: 6px !important;
+  --menuitem-border-radius: 10px;
+  --arrowpanel-menuitem-border-radius: 10px !important;
   --menuitem-padding: 4px 10px !important;
   --panel-separator-color: color-mix(in srgb, currentColor 12%, transparent) !important;
-  --menuitem-hover-background-color: var(--pyx-accent) !important;
+  --menuitem-hover-background-color: var(--pyx-fill-2) !important;
   --menu-disabled-color: color-mix(in srgb, currentColor 38%, transparent);
   --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 4px 12px rgb(0 0 0 / 0.12), 0 12px 32px rgb(0 0 0 / 0.14) !important;
   font-size: 13px;
 }
-/* Menús: la opción activa se resalta en azul con texto blanco (como macOS). */
+/* Menús: la opción activa se resalta en gris, sin color. */
 menupopup :is(menu, menuitem):is([_moz-menuactive]):not([disabled]) {
-  background-color: var(--pyx-accent) !important;
-  color: white !important;
-  --menu-icon-fill: white;
-  -moz-context-properties: fill;
-  fill: white;
+  background-color: var(--pyx-fill-2) !important;
+  color: var(--pyx-label) !important;
 }
-menupopup :is(menu, menuitem)[_moz-menuactive] :is(.menu-accel, .menu-iconic-accel, .menu-right) { color: rgb(255 255 255 / 0.8) !important; fill: white; }
-menupopup :is(menu, menuitem) { border-radius: 6px !important; min-height: 24px; }
+menupopup :is(menu, menuitem) { border-radius: 10px !important; min-height: 28px; }
 /* Paneles (☰, descargas…): resaltado gris suave, filas redondeadas. */
 panel .subviewbutton:not([disabled]):hover { background-color: var(--pyx-fill) !important; }
 panel .subviewbutton:not([disabled]):hover:active { background-color: var(--pyx-fill-2) !important; }
@@ -446,17 +460,17 @@ menupopup:is([animate="open"], [pyx-open]) {
   /* Sin desenfoque: difuminar toda la página en cada cuadro es caro para la GPU; escala y opacidad bastan. */
   transform: scale(0.96);
   opacity: 0.3;
-  transition: transform 340ms var(--pyx-ease), opacity 260ms var(--pyx-ease);
+  transition: transform 280ms var(--pyx-ease), opacity 240ms var(--pyx-ease);
 }
 #tabbrowser-tabbox {
   transition: transform 240ms var(--pyx-ease), opacity 200ms var(--pyx-ease);
 }
 #pyx-overview {
-  --pyx-ov-bg: color-mix(in srgb, #F2F2F7 97%, transparent);
+  --pyx-ov-bg: color-mix(in srgb, #F4F2EC 98%, transparent);
   --pyx-ov-field: rgb(0 0 0 / 0.06);
   --pyx-ov-soft: rgb(0 0 0 / 0.55);
   @media (prefers-color-scheme: dark) {
-    --pyx-ov-bg: color-mix(in srgb, #161618 97%, transparent);
+    --pyx-ov-bg: color-mix(in srgb, #000000 97%, transparent);
     --pyx-ov-field: rgb(255 255 255 / 0.09);
     --pyx-ov-soft: rgb(255 255 255 / 0.6);
   }
@@ -465,8 +479,8 @@ menupopup:is([animate="open"], [pyx-open]) {
   z-index: 1000;
   display: flex;
   background: var(--pyx-ov-bg);
-  font-family: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  color: CanvasText;
+  font-family: "Geist Fyx", system-ui, "Segoe UI", sans-serif;
+  color: var(--pyx-label);
   outline: none;
   animation: pyx-fade 220ms var(--pyx-ease);
 }
@@ -492,7 +506,7 @@ menupopup:is([animate="open"], [pyx-open]) {
   align-items: center;
   gap: 10px;
   padding-inline: 36px;
-  & .pyx-count { font-weight: 700; font-size: 20px; letter-spacing: -0.4px; min-width: 120px; }
+  & .pyx-count { font: 400 28px "Serif Fyx", serif; min-width: 120px; }
   & input {
     margin-inline-start: auto;
     flex: 0 1 320px;
@@ -501,7 +515,7 @@ menupopup:is([animate="open"], [pyx-open]) {
     padding: 8px 14px;
     background: var(--pyx-ov-field);
     color: inherit;
-    font: 13px system-ui, "Segoe UI", sans-serif;
+    font: 14px "Geist Fyx", system-ui, sans-serif;
     outline: none;
     transition: box-shadow 200ms var(--pyx-ease);
   }
@@ -513,15 +527,15 @@ menupopup:is([animate="open"], [pyx-open]) {
     padding: 7px 14px;
     background: var(--pyx-ov-field);
     color: inherit;
-    font: 13px system-ui, "Segoe UI", sans-serif;
+    font: 14px "Geist Fyx", system-ui, sans-serif;
     cursor: pointer;
     transition: background 150ms, transform 160ms var(--pyx-ease);
   }
   & button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
   & button:active { transform: scale(0.96); }
   & .pyx-new { font-size: 18px; line-height: 1; padding: 5px 12px; }
-  & .pyx-done { background: var(--pyx-accent); color: white; font-weight: 600; }
-  & .pyx-done:hover { background: color-mix(in srgb, var(--pyx-accent) 88%, black); }
+  & .pyx-done { background: var(--pyx-label); color: light-dark(#FBFAF6, #000); font-weight: 600; }
+  & .pyx-done:hover { background: color-mix(in srgb, var(--pyx-label) 85%, transparent); }
 }
 /* Selector Todas / Por temas, como el control segmentado de macOS */
 .pyx-seg {
@@ -531,8 +545,8 @@ menupopup:is([animate="open"], [pyx-open]) {
   background: var(--pyx-ov-field);
   & button { background: transparent !important; padding: 5px 13px !important; }
   & button[aria-selected="true"] {
-    background: light-dark(white, rgb(255 255 255 / 0.18)) !important;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+    background: var(--pyx-label) !important;
+    color: light-dark(#FBFAF6, #000);
     font-weight: 600;
   }
 }
@@ -562,9 +576,10 @@ menupopup:is([animate="open"], [pyx-open]) {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 12px 2px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
+  font: 500 12px "Mono Fyx", monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pyx-ov-soft);
   & .pyx-n { font-size: 12px; font-weight: 600; color: var(--pyx-ov-soft); }
 }
 .pyx-section { animation: pyx-card-in 420ms var(--pyx-ease) both; }
@@ -586,7 +601,7 @@ menupopup:is([animate="open"], [pyx-open]) {
   & .pyx-thumb {
     position: relative;
     aspect-ratio: 16 / 10;
-    border-radius: 14px;
+    border-radius: 24px;
     overflow: hidden;
     background: var(--pyx-card);
     box-shadow: var(--pyx-shadow-2);
@@ -604,9 +619,8 @@ menupopup:is([animate="open"], [pyx-open]) {
   &[closing] { animation: pyx-card-out 160ms var(--pyx-ease) forwards; pointer-events: none; }
   & .pyx-close {
     position: absolute; top: 8px; inset-inline-start: 8px;
-    width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0;
-    background: rgb(30 30 32 / 0.62); color: white; font-size: 10px; line-height: 22px; font-weight: 700;
-    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.25);
+    width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0;
+    background: #1F1F22; color: #F4F2EC; font-size: 12px; line-height: 28px; font-weight: 700;
     cursor: pointer; opacity: 0; transform: scale(0.85);
     transition: opacity 150ms, transform 200ms var(--pyx-ease), background 150ms;
   }
@@ -651,7 +665,7 @@ menupopup:is([animate="open"], [pyx-open]) {
   --toolbar-field-focus-color: #f5f5f7;
   --pyx-glass: rgb(255 255 255 / calc(0.1 + 0.08 * var(--pyx-glass-o)));
   --pyx-glass-strong: rgb(255 255 255 / calc(0.18 + 0.1 * var(--pyx-glass-o)));
-  --pyx-glass-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.3);
+  --pyx-glass-rim: 0 0 0 0.5px rgb(255 255 255 / 0.12);
   --pyx-fill: rgb(255 255 255 / 0.12);
 }
 :root[pyx-tinted="light"] #urlbar:not([breakout-extend]) :is(.urlbar-input, #urlbar-scheme) { color: #1d1d1f !important; }
@@ -668,9 +682,9 @@ menupopup:is([animate="open"], [pyx-open]) {
   z-index: 1100;
   padding: 10px 18px;
   border-radius: 999px;
-  background: color-mix(in srgb, Canvas 86%, transparent);
-  color: CanvasText;
-  font: 600 13px system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  background: var(--pyx-menu-bg);
+  color: var(--pyx-label);
+  font: 600 13px "Geist Fyx", system-ui, sans-serif;
   box-shadow: var(--pyx-shadow-3);
   pointer-events: none;
   animation: pyx-toast-in 320ms var(--pyx-ease);

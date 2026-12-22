@@ -31,8 +31,8 @@ fun Modifier.realceMorfo(
     fuente: InteractionSource,
     color: Color,
     margen: Dp = 6.dp,
-    radioReposo: Dp = 6.dp,
-    radioPulsado: Dp = 18.dp,
+    radioReposo: Dp = 10.dp,
+    radioPulsado: Dp = 16.dp,
 ): Modifier {
     val pulsado by fuente.collectIsPressedAsState()
     val radio by animateDpAsState(if (pulsado) radioPulsado else radioReposo, resorte(0.28f, 0.72f), label = "realceRadio")

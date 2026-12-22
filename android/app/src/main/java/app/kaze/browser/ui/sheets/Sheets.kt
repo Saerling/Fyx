@@ -144,7 +144,7 @@ fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable
         fondo = k.paper,
         tinta = k.ink,
         // Con vidrio, la hoja flota (separada de los bordes) y es redonda en las cuatro esquinas, como en el diseño.
-        forma = k.cornerOr(30).let { r -> if (k.glassOn) RoundedCornerShape((r + 6).dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        forma = k.cornerOr(32).let { r -> if (k.glassOn) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
         barrasClaras = !k.isDark,
         asa = {
             Box(Modifier.padding(top = 8.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.18f)))
@@ -166,8 +166,8 @@ fun SheetTitle(title: String, action: String? = null, onAction: () -> Unit = {})
         Text(title, style = KazeType.title2, color = k.ink, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
-                action, style = KazeType.headline, color = k.accent,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(horizontal = 10.dp, vertical = 8.dp),
+                action, style = KazeType.subhead.copy(fontWeight = FontWeight.SemiBold), color = k.ink,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(k.lift).clickable(onClick = onAction).padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }
@@ -258,7 +258,7 @@ fun PageMenuSheet(
     KazeSheet(onDismiss) {
         // Tamaño del texto: A  100 %  A
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(52.dp).card(RoundedCornerShape(12.dp)),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f).height(52.dp).clickable { setSize(size - 10) }, contentAlignment = Alignment.Center) {
@@ -338,15 +338,15 @@ fun PageMenuSheet(
                 Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf("serif" to "Georgia", "sans" to "Sistema").forEach { (id, label) ->
                         Box(
-                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
-                                .background(if (readerFont == id) k.accent.copy(alpha = 0.15f) else k.lift)
+                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50))
+                                .background(if (readerFont == id) k.ink else k.lift)
                                 .clickable {
                                     readerFont = id
                                     pool.readerOptions(tab, JSONObject().put("fuente", id))
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(label, fontFamily = if (id == "serif") FontFamily.Serif else FontFamily.Default, color = if (readerFont == id) k.accent else k.ink)
+                            Text(label, fontFamily = if (id == "serif") FontFamily.Serif else FontFamily.Default, color = if (readerFont == id) k.paper else k.ink)
                         }
                     }
                 }
@@ -408,7 +408,7 @@ fun ShareSheet(
 private fun BigAction(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     val k = LocalKaze.current
     Column(
-        modifier.height(78.dp).card(RoundedCornerShape(12.dp)).tap(onClick).padding(horizontal = 6.dp),
+        modifier.height(78.dp).card(RoundedCornerShape(16.dp)).tap(onClick).padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -614,19 +614,19 @@ private fun GroupName(title: String, action: String, initial: String, onBack: ()
     }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onBack).padding(horizontal = 10.dp),
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(50)).clickable(onClick = onBack).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) { Text("Atrás", style = KazeType.body, color = k.accent) }
         Text(title, style = KazeType.headline, color = k.ink, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
         Box(
-            Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).clip(RoundedCornerShape(8.dp))
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(50))
                 .clickable(enabled = name.text.isNotBlank()) { save() }.padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) { Text(action, style = KazeType.headline, color = if (name.text.isBlank()) k.ink35 else k.accent) }
     }
     Spacer(Modifier.height(8.dp))
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(52.dp).card(RoundedCornerShape(12.dp)).padding(horizontal = 16.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint by animateColorAsState(folderColor(name.text.trim()), spring(stiffness = 300f), label = "color")
@@ -809,7 +809,7 @@ fun SpaceEditorSheet(space: Space?, onDismiss: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(8.dp))
             Row(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(52.dp).card(RoundedCornerShape(12.dp)).padding(horizontal = 16.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(56.dp).card(RoundedCornerShape(50)).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(emoji, fontSize = 22.sp)
@@ -822,7 +822,7 @@ fun SpaceEditorSheet(space: Space?, onDismiss: () -> Unit) {
             }
             IosSectionHeader("Ícono")
             FlowRow(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(8.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 SpacePalette.emojis.forEach { e ->
@@ -835,7 +835,7 @@ fun SpaceEditorSheet(space: Space?, onDismiss: () -> Unit) {
             }
             IosSectionHeader("Color de la página de inicio")
             FlowRow(
-                Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 SpacePalette.presets.forEach { preset ->
@@ -886,7 +886,7 @@ fun PrivacyReportSheet(tab: Tab?, onDismiss: () -> Unit) {
     val days = since?.let { ((System.currentTimeMillis() - it) / 86_400_000L).coerceAtLeast(0) + 1 } ?: 0
     KazeSheet(onDismiss) {
         SheetTitle("Reporte de privacidad", "OK", onDismiss)
-        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(14.dp)).padding(20.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().card(RoundedCornerShape(16.dp)).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Shield, null, tint = k.ink, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.width(14.dp))
@@ -999,7 +999,7 @@ private fun ProfileDialog(
                     BasicTextField(
                         value = name, onValueChange = { name = it.take(30) }, singleLine = true,
                         textStyle = KazeType.body.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
-                        modifier = Modifier.fillMaxWidth().height(46.dp).liftCard(RoundedCornerShape(10.dp)).padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 14.dp),
                         decorationBox = { inner -> if (name.isEmpty()) Text("Nombre", style = KazeType.body, color = k.ink55); inner() },
                     )
                     Spacer(Modifier.height(10.dp))

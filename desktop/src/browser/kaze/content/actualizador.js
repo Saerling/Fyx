@@ -158,13 +158,13 @@
     const box = el("div", "display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 16px;width:100%;box-sizing:border-box;");
     box.id = "pyx-update-box";
     const text = el("div", "flex:1 1 260px;min-width:220px;display:flex;flex-direction:column;gap:3px;overflow-wrap:normal;word-break:normal;");
-    const status = el("span", "font-size:.9em;color:#0A84FF;");
+    const status = el("span", "font-size:.9em;color:light-dark(#3F6A9C, #8FB4D9);");
     text.append(
       el("span", "font-weight:600;", `Fyx ${version}`),
       el("span", "opacity:.7;font-size:.9em;", "Basado en Zen. Fyx busca versiones nuevas solo y se actualiza encima."),
       status,
     );
-    const btn = el("button", "flex:none;padding:7px 16px;border-radius:8px;border:0;background:#0A84FF;color:white;font-weight:600;cursor:pointer;white-space:nowrap;", "Buscar actualizaciones");
+    const btn = el("button", "flex:none;padding:8px 18px;border-radius:999px;border:0;background:#3F6A9C;color:white;font-weight:600;cursor:pointer;white-space:nowrap;", "Buscar actualizaciones");
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       status.textContent = "Buscando…";

@@ -137,7 +137,7 @@ fun HojaArista(
     }
 
     fun volver() {
-        scope.launch { arrastre.animateTo(0f, tween(320, easing = CurvaHoja)) }
+        scope.launch { arrastre.animateTo(0f, tween(280, easing = CurvaHoja)) }
     }
 
     fun arrastrar(delta: Float) {
@@ -186,7 +186,7 @@ fun HojaArista(
     }
 
     // Sube al aparecer, con la curva de hoja.
-    androidx.compose.runtime.LaunchedEffect(Unit) { apertura.animateTo(1f, tween(320, easing = CurvaHoja)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { apertura.animateTo(1f, tween(280, easing = CurvaHoja)) }
 
     Dialog(
         onDismissRequest = { cerrar() },
@@ -258,7 +258,7 @@ fun HojaArista(
                     }
                     .clip(forma)
                     .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.72f else 0.74f) else fondo)
-                    .then(if (vidrioActivo) Modifier.border(0.8.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.22f else 0.8f), Color.Transparent)), forma) else Modifier)
+                    .then(if (vidrioActivo) Modifier.border(0.5.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.10f else 0.60f), Color.White.copy(alpha = if (oscuro) 0.04f else 0.25f))), forma) else Modifier)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)
                     .then(if (soloAsa) Modifier else Modifier.draggable(

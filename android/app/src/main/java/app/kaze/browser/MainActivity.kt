@@ -841,7 +841,7 @@ class MainActivity : ComponentActivity() {
             runCatching { ZenSync.syncPasswords(this@MainActivity, app.logins) }
         }
         val navPx = WindowInsets.navigationBars.getBottom(density)
-        val smallPx = with(density) { 54.dp.roundToPx() }
+        val smallPx = with(density) { 56.dp.roundToPx() }
         val clip = remember { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(barCompact, showBar, collapsed, barExpandedPx, navPx) {
             val max = (barExpandedPx - navPx).coerceAtLeast(0)
@@ -1000,8 +1000,8 @@ class MainActivity : ComponentActivity() {
                             // Buscar en la página: su barra no cuenta los botones de Android en la medida.
                             showBar && finding && !barTop -> Modifier.navigationBarsPadding()
                                 .padding(bottom = with(density) { barExpandedPx.toDp() } + 8.dp)
-                            // Barra encogida: la píldora llega a 44 dp sobre los botones de Android.
-                            showBar && barCompact && collapsed -> Modifier.navigationBarsPadding().padding(bottom = 52.dp)
+                            // Barra encogida: la píldora llega a 48 dp sobre los botones de Android.
+                            showBar && barCompact && collapsed -> Modifier.navigationBarsPadding().padding(bottom = 56.dp)
                             showBar && !barTop && !barSplit -> Modifier.padding(
                                 bottom = with(density) { (if (collapsed) collapsedPx else barExpandedPx).toDp() } + 8.dp,
                             )

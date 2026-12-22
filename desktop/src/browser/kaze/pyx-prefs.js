@@ -18,6 +18,8 @@ pref("zen.updates.show-update-notification", false);
 pref("zen.welcome-screen.seen", true);
 // Página de inicio de Fyx (favoritos, frecuentes, privacidad, reanudar navegación, lista de lectura).
 pref("pyx.startpage.enabled", true);
+// Colores Nord en vez del blanco y negro de base (☰ → Colores Nord).
+pref("pyx.theme.nord", false);
 pref("browser.startup.homepage", "chrome://kaze/content/inicio.html");
 // Ctrl+T abre una pestaña con la página de inicio (como Safari), no la dirección flotante de Zen.
 pref("zen.urlbar.replace-newtab", false);

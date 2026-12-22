@@ -16,6 +16,13 @@ const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/Place
 const win = window.browsingContext.topChromeWindow;
 
 const $ = s => document.querySelector(s);
+
+// Nord opcional: el mismo ajuste que la ventana (☰ → Colores Nord).
+const aplicarNord = () => document.documentElement.toggleAttribute("nord", Services.prefs.getBoolPref("pyx.theme.nord", false));
+aplicarNord();
+// La pestaña de inicio abierta cambia de colores al marcar Nord.
+Services.prefs.addObserver("pyx.theme.nord", aplicarNord);
+window.addEventListener("unload", () => Services.prefs.removeObserver("pyx.theme.nord", aplicarNord), { once: true });
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;

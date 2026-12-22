@@ -573,11 +573,11 @@ fun FindBar(
     var text by remember { mutableStateOf(query) }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        modifier.fillMaxWidth().padding(10.dp).glass(RoundedCornerShape(22.dp)).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        modifier.fillMaxWidth().padding(10.dp).glass(RoundedCornerShape(50)).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).height(38.dp).liftCard(RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
+            Modifier.weight(1f).height(48.dp).liftCard(RoundedCornerShape(50)).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -600,7 +600,7 @@ fun FindBar(
         ToolbarIcon(Icons.Outlined.KeyboardArrowDown, "Siguiente", enabled = total > 0, onClick = onNext)
         Text(
             "OK", style = KazeType.headline, color = k.accent,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClose).padding(horizontal = 10.dp, vertical = 8.dp),
         )
     }
 }
@@ -724,14 +724,14 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
         ) {
             val suave = k.ink.copy(alpha = if (k.isDark) 0.12f else 0.07f)
             Column(
-                Modifier.navigationBarsPadding().padding(end = 12.dp, bottom = 76.dp).width(300.dp)
+                Modifier.navigationBarsPadding().padding(end = 8.dp, bottom = 80.dp).width(300.dp)
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
-                    .glass(RoundedCornerShape(30.dp), 22f).padding(14.dp),
+                    .glass(RoundedCornerShape(24.dp), 22f).padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(50)).background(suave)
+                        Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50)).background(suave)
                             .clickable(enabled = !tab.isStart) { onDismiss(); a.onAa() }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -740,7 +740,7 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                         Text("Página", style = KazeType.subhead, color = if (tab.isStart) k.ink35 else k.ink55, maxLines = 1)
                     }
                     Row(
-                        Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(suave)
+                        Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(suave)
                             .clickable(enabled = !tab.isStart) { onDismiss(); if (tab.loading) a.onStop() else a.onReload() }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -754,12 +754,12 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                     fun redonda(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, action: () -> Unit) {
                         val fuente = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Column(
-                            Modifier.width(64.dp).realceMorfo(fuente, suave, margen = 0.dp, radioReposo = 12.dp, radioPulsado = 22.dp)
+                            Modifier.width(64.dp).realceMorfo(fuente, suave, margen = 0.dp, radioReposo = 16.dp, radioPulsado = 24.dp)
                                 .clickable(fuente, null) { onDismiss(); action() }.padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(Modifier.size(52.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
-                                Icon(icon, null, tint = k.ink, modifier = Modifier.size(21.dp))
+                            Box(Modifier.size(48.dp).clip(CircleShape).background(suave), contentAlignment = Alignment.Center) {
+                                Icon(icon, null, tint = k.ink, modifier = Modifier.size(24.dp))
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -781,7 +781,7 @@ internal fun CompactMenu(tab: Tab, tabCount: Int, a: ChromeActions, onDismiss: (
                         Row(
                             Modifier.fillMaxWidth()
                                 .realceMorfo(fuente, suave, margen = 0.dp)
-                                .clickable(fuente, null) { onDismiss(); action() }.padding(horizontal = 6.dp, vertical = 12.dp),
+                                .clickable(fuente, null) { onDismiss(); action() }.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(label, style = KazeType.body, color = k.ink, modifier = Modifier.weight(1f))
@@ -908,8 +908,8 @@ private fun TabChip(t: Tab, selected: Boolean, group: Color?, modifier: Modifier
     val bg by androidx.compose.animation.animateColorAsState(if (selected) k.card else group?.copy(alpha = 0.16f) ?: Color.Transparent, tween(180), label = "chip")
     Box(
         modifier.fillMaxHeight()
-            .then(if (selected) Modifier.shadow(2.dp, RoundedCornerShape(9.dp), ambientColor = Color.Black.copy(alpha = 0.1f)) else Modifier)
-            .clip(RoundedCornerShape(9.dp)).background(bg).clickable(onClick = onClick)
+            .then(if (selected) Modifier.shadow(2.dp, RoundedCornerShape(50), ambientColor = Color.Black.copy(alpha = 0.1f)) else Modifier)
+            .clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick)
             .semantics { contentDescription = t.displayTitle },
     ) {
         Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

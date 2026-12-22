@@ -90,13 +90,13 @@ fun DownloadsSheet(onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     "Abrir carpeta", style = KazeType.body, color = k.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable {
                         runCatching { context.startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }.padding(6.dp),
                 )
                 Text(
                     "Borrar lista", style = KazeType.body, color = SystemRed,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { app.downloads.clear() }.padding(6.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { app.downloads.clear() }.padding(6.dp),
                 )
             }
         }

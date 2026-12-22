@@ -67,7 +67,7 @@ fun SummarySheet(tab: Tab, onDismiss: () -> Unit, onOpenUrl: (String) -> Unit) {
                     BasicTextField(
                         value = draft, onValueChange = { draft = it.trim() }, singleLine = true,
                         textStyle = KazeType.body.copy(color = k.ink), cursorBrush = SolidColor(k.accent),
-                        modifier = Modifier.fillMaxWidth().liftCard(RoundedCornerShape(10.dp)).padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().liftCard(RoundedCornerShape(16.dp)).padding(10.dp),
                         decorationBox = { inner -> if (draft.isEmpty()) Text("Pega la clave (AIza…)", style = KazeType.body, color = k.ink55); inner() },
                     )
                     Spacer(Modifier.height(10.dp))

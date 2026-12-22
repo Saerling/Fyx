@@ -34,6 +34,17 @@
   Services.prefs.addObserver(PREF_GLASS, applyGlass);
   window.addEventListener("unload", () => Services.prefs.removeObserver(PREF_GLASS, applyGlass), { once: true });
 
+  // ── Nord opcional (la base es blanco y negro) ──────────────────────
+  const PREF_NORD = "pyx.theme.nord";
+  const applyNord = () => {
+    const on = Services.prefs.getBoolPref(PREF_NORD, false);
+    root.toggleAttribute("pyx-nord", on);
+    document.getElementById("pyx-nord-item")?.toggleAttribute("checked", on);
+  };
+  applyNord();
+  Services.prefs.addObserver(PREF_NORD, applyNord);
+  window.addEventListener("unload", () => Services.prefs.removeObserver(PREF_NORD, applyNord), { once: true });
+
   // Control deslizante en el menú de Fyx (☰), arriba del todo.
   const addGlassControl = view => {
     if (!view || view.querySelector("#pyx-glass-item")) return;
@@ -61,7 +72,15 @@
     item.append(label, less, slider, more);
     const sep = document.createXULElement("toolbarseparator");
     sep.id = "pyx-glass-sep";
-    body.prepend(item, sep);
+    const nord = document.createXULElement("toolbarbutton");
+    nord.id = "pyx-nord-item";
+    nord.className = "subviewbutton";
+    nord.setAttribute("type", "checkbox");
+    nord.setAttribute("closemenu", "none");
+    nord.setAttribute("label", "Colores Nord");
+    nord.toggleAttribute("checked", Services.prefs.getBoolPref(PREF_NORD, false));
+    nord.addEventListener("command", () => Services.prefs.setBoolPref(PREF_NORD, !Services.prefs.getBoolPref(PREF_NORD, false)));
+    body.prepend(item, nord, sep);
   };
   window.addEventListener("ViewShowing", e => {
     if (e.target.id == "appMenu-mainView") addGlassControl(e.target);

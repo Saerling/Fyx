@@ -138,7 +138,7 @@ fun GlanceSheet(
         fondo = k.paper,
         tinta = k.ink,
         // Si nace de un enlace es una tarjeta: redonda en las cuatro esquinas.
-        forma = k.cornerOr(30).let { r ->
+        forma = k.cornerOr(32).let { r ->
             if (req.origen != null) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp)
         },
         origen = req.origen,
@@ -160,16 +160,16 @@ fun GlanceSheet(
                     }
                     GlassCircle(
                         if (expandida) Icons.Outlined.CloseFullscreen else Icons.Outlined.OpenInFull,
-                        if (expandida) "Reducir" else "Ampliar", size = 38.dp,
+                        if (expandida) "Reducir" else "Ampliar", size = 48.dp,
                     ) { expandida = !expandida }
                     Spacer(Modifier.width(8.dp))
-                    GlassCircle(Icons.Outlined.Close, "Cerrar", size = 38.dp) { onDismiss() }
+                    GlassCircle(Icons.Outlined.Close, "Cerrar", size = 48.dp) { onDismiss() }
                 }
             }
         },
     ) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(alto).clip(RoundedCornerShape(18.dp)).background(k.card)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(alto).clip(RoundedCornerShape(20.dp)).background(k.card)) {
                 AndroidView(
                     factory = { GeckoView(it).apply { setSession(session) } },
                     onRelease = { it.releaseSession() },
@@ -189,16 +189,16 @@ fun GlanceSheet(
             if (expandida) {
                 // Barra de la vista completa: navegar dentro de la previa y lo más usado.
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowBack, "Atrás", size = 42.dp, enabled = canBack) { session.goBack() }
-                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowForward, "Adelante", size = 42.dp, enabled = canForward) { session.goForward() }
-                    GlassCircle(Icons.Outlined.Refresh, "Recargar", size = 42.dp) { session.reload() }
-                    GlassCircle(Icons.Outlined.ContentCopy, "Copiar enlace", size = 42.dp) { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") }
-                    GlassCircle(Icons.Outlined.Share, "Compartir", size = 42.dp) { onShare(url) }
-                    GlassCircle(Icons.Outlined.Add, "Abrir en segundo plano", size = 42.dp) { hecho { onOpen(url, false) } }
-                    GlassCircle(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir en pestaña", size = 42.dp) { hecho { onOpen(url, true) } }
+                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowBack, "Atrás", size = 44.dp, enabled = canBack) { session.goBack() }
+                    GlassCircle(Icons.AutoMirrored.Outlined.ArrowForward, "Adelante", size = 44.dp, enabled = canForward) { session.goForward() }
+                    GlassCircle(Icons.Outlined.Refresh, "Recargar", size = 44.dp) { session.reload() }
+                    GlassCircle(Icons.Outlined.ContentCopy, "Copiar enlace", size = 44.dp) { ClipboardBridge.copy?.invoke(url); app.ui.show("Enlace copiado") }
+                    GlassCircle(Icons.Outlined.Share, "Compartir", size = 44.dp) { onShare(url) }
+                    GlassCircle(Icons.Outlined.Add, "Abrir en segundo plano", size = 44.dp) { hecho { onOpen(url, false) } }
+                    GlassCircle(Icons.AutoMirrored.Outlined.OpenInNew, "Abrir en pestaña", size = 44.dp) { hecho { onOpen(url, true) } }
                 }
             } else {
                 // Alto intrínseco: sin él las acciones llenaban toda la hoja y escondían privada, lectura y descargar.

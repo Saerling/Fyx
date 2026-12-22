@@ -468,7 +468,7 @@ fun TabsScreen(
                     Text(if (n == 1) "1 abierta" else "$n abiertas", style = KazeType.footnote, color = k.ink55)
                 }
                     Row(
-                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(40.dp).clip(RoundedCornerShape(50)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(horizontal = 10.dp),
+                        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(k.ink.copy(alpha = if (k.isDark) 0.10f else 0.06f)).padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Outlined.Search, null, tint = k.ink55, modifier = Modifier.size(18.dp))
@@ -483,7 +483,7 @@ fun TabsScreen(
                         // ✦ abre un menú: por sitio (lo de antes) o por tema (Compras, Video, Noticias…).
                         var organizeMenu by remember { mutableStateOf(false) }
                         Box(
-                            Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { organizeMenu = true }
+                            Modifier.size(40.dp).clip(CircleShape).clickable { organizeMenu = true }
                                 .semantics { contentDescription = "Organizar pestañas" },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -515,7 +515,7 @@ fun TabsScreen(
                             else -> Triple("grid", Icons.Outlined.GridView, "Vista de tarjetas")
                         }
                         Box(
-                            Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).clickable { app.settings.tabsView = next }
+                            Modifier.size(40.dp).clip(CircleShape).clickable { app.settings.tabsView = next }
                                 .semantics { contentDescription = label },
                             contentAlignment = Alignment.Center,
                         ) { Icon(icon, null, tint = k.accent, modifier = Modifier.size(19.dp)) }
@@ -632,26 +632,26 @@ fun TabsScreen(
         // Selector de espacios (emojis) encima de la barra, como el de Zen. Con muchos espacios se desliza a los
         // lados (con los bordes desvanecidos donde hay más) y siempre se acerca al espacio activo.
         if (spaces.size > 1) {
-            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 86.dp, start = 24.dp, end = 24.dp))
+            SpaceSwitcher(spaces, space.id, onPick = { store.selectSpace(it) }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp, start = 24.dp, end = 24.dp))
         }
 
         // Barra inferior: una sola cápsula de vidrio (+ · historial · el espacio resaltado · ✓), como una barra de
         // pestañas de iOS: el espacio activo va en su propia píldora más clara dentro de la cápsula.
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp).widthIn(max = 560.dp).fillMaxWidth()
-                .height(54.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 560.dp).fillMaxWidth()
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
             // Diseño liquid glass: tres piezas sueltas (como la barra del navegador).
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 BotonCapsula(Icons.Outlined.Add, "Nueva pestaña", onNewTab)
                 BotonCapsula(Icons.Outlined.History, "Historial", onHistory)
             }
             Row(
                 Modifier.weight(1f).fillMaxHeight().glass(RoundedCornerShape(50), 18f).clickable(onClick = onGroups)
-                    .semantics { contentDescription = "Grupos de pestañas" }.padding(horizontal = 14.dp),
+                    .semantics { contentDescription = "Grupos de pestañas" }.padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -679,10 +679,10 @@ fun TabsScreen(
                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = k.ink55, modifier = Modifier.size(18.dp))
             }
             Box(
-                Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).clickable(onClick = onDone)
-                    .semantics { contentDescription = "Listo" }.padding(horizontal = 20.dp),
+                Modifier.fillMaxHeight().glass(RoundedCornerShape(50), 18f).padding(8.dp).clip(RoundedCornerShape(50)).background(k.ink)
+                    .clickable(onClick = onDone).semantics { contentDescription = "Listo" }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Listo", style = KazeType.headline, color = k.ink) }
+            ) { Text("Listo", style = KazeType.headline, color = k.paper) }
         }
 
         // Carpeta abierta: el velo se funde y la carpeta crece desde su tarjeta (y vuelve a ella al cerrarse).
@@ -761,7 +761,7 @@ internal fun GroupMenu(
         )
     androidx.compose.material3.DropdownMenu(
         expanded, onDismiss,
-        shape = RoundedCornerShape(18.dp), containerColor = k.paper,
+        shape = RoundedCornerShape(24.dp), containerColor = k.paper,
     ) {
         if (title != null) Text(
             title, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink55, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1203,7 +1203,7 @@ internal fun TabCard(
             // Título en una etiqueta de vidrio sobre la miniatura (como el diseño).
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp)).background(k.card).padding(horizontal = 9.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(18.dp)).background(k.card).padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!tab.isStart) {
@@ -1229,8 +1229,8 @@ internal fun TabCard(
 private fun TabRow(tab: Tab, selected: Boolean, onOpen: () -> Unit, onMenu: () -> Unit, onClose: () -> Unit, drag: Modifier = Modifier) {
     val k = LocalKaze.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).card(RoundedCornerShape(14.dp))
-            .then(if (selected) Modifier.border(2.dp, k.accent, RoundedCornerShape(14.dp)) else Modifier)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).card(RoundedCornerShape(16.dp))
+            .then(if (selected) Modifier.border(2.dp, k.accent, RoundedCornerShape(16.dp)) else Modifier)
             .then(drag).tap(onOpen).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1316,8 +1316,8 @@ private fun FolderCard(
     }
     if (list) {
         Row(
-            modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).card(RoundedCornerShape(14.dp))
-                .then(if (highlight) Modifier.border(2.dp, k.accent, RoundedCornerShape(14.dp)) else Modifier)
+            modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).card(RoundedCornerShape(16.dp))
+                .then(if (highlight) Modifier.border(2.dp, k.accent, RoundedCornerShape(16.dp)) else Modifier)
                 .tap(onOpen, { menu = true }).padding(horizontal = 10.dp, vertical = 10.dp)
                 .semantics { contentDescription = "Grupo $name, ${tabs.size} pestañas (mantén para ver opciones)" },
             verticalAlignment = Alignment.CenterVertically,
@@ -1417,7 +1417,7 @@ private fun FolderView(
         Column(
             Modifier.padding(16.dp).fillMaxWidth().heightIn(max = 680.dp)
                 .then(panel)
-                .glass(RoundedCornerShape(30.dp), 24f, opacidadMin = 0.9f) // vidrio: la rejilla se ve desenfocada detrás
+                .glass(RoundedCornerShape(32.dp), 24f, opacidadMin = 0.9f) // vidrio: la rejilla se ve desenfocada detrás
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp),
         ) {
@@ -1535,7 +1535,7 @@ private fun BotonCapsula(icono: androidx.compose.ui.graphics.vector.ImageVector,
     val k = LocalKaze.current
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(46.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
+        Modifier.size(48.dp).pulsar(source, 0.88f).clip(CircleShape).then(if (relleno) Modifier.background(k.ink) else Modifier)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .semantics { contentDescription = descripcion },
         contentAlignment = Alignment.Center,
