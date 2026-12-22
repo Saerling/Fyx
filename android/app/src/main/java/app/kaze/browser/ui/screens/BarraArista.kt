@@ -4,13 +4,6 @@
 
 package app.kaze.browser.ui.screens
 
-import app.kaze.browser.ui.arista.BordePagina
-import app.kaze.browser.ui.arista.CuboFyx
-import app.kaze.browser.ui.arista.CurvaSalida
-import app.kaze.browser.ui.arista.Marca
-import app.kaze.browser.ui.arista.Resortes
-import app.kaze.browser.ui.arista.TintePagina
-import app.kaze.browser.ui.arista.ValorArrastre
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -87,22 +80,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kaze.browser.data.Space
 import app.kaze.browser.data.Tab
-import CuboFyx
-import CurvaSalida
+import app.kaze.browser.ui.arista.CuboFyx
+import app.kaze.browser.ui.arista.CurvaSalida
 import app.kaze.browser.ui.arista.pulsar
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.tinteVisible
-import TintePagina
+import app.kaze.browser.ui.arista.TintePagina
 import androidx.compose.ui.graphics.luminance
 import app.kaze.browser.ui.arista.brilloDeCarga
-import BordePagina
+import app.kaze.browser.ui.arista.BordePagina
 import app.kaze.browser.ui.arista.brilloPagina
-import ValorArrastre
-import Resortes
-import Marca
+import app.kaze.browser.ui.arista.ValorArrastre
+import app.kaze.browser.ui.arista.Resortes
+import app.kaze.browser.ui.arista.Marca
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.launch

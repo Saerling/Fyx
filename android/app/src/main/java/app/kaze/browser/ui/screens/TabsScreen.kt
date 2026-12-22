@@ -4,12 +4,6 @@
 
 package app.kaze.browser.ui.screens
 
-import app.kaze.browser.engine.Summarizer
-import app.kaze.browser.ui.arista.AccionRedonda
-import app.kaze.browser.ui.arista.CurvaSalida
-import app.kaze.browser.ui.arista.Ficha
-import app.kaze.browser.ui.arista.FichaBoton
-import app.kaze.browser.ui.arista.FichasFila
 import app.kaze.browser.ui.arista.Marca
 import app.kaze.browser.ui.arista.Movimiento
 import app.kaze.browser.ui.arista.Resortes
@@ -19,7 +13,7 @@ import app.kaze.browser.ui.theme.SystemRed
 import app.kaze.browser.ui.theme.SystemRedDark
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusRequester
-import AccionRedonda
+import app.kaze.browser.ui.arista.AccionRedonda
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -142,7 +136,7 @@ import androidx.compose.ui.unit.sp
 import app.kaze.browser.data.Space
 import app.kaze.browser.data.Tab
 import app.kaze.browser.data.Urls
-import Summarizer
+import app.kaze.browser.engine.Summarizer
 import app.kaze.browser.ui.components.Favicon
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.components.SpaceBackground
@@ -154,10 +148,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
 import app.kaze.browser.ui.theme.LocalKaze
-import CurvaSalida
-import Ficha
-import FichaBoton
-import FichasFila
+import app.kaze.browser.ui.arista.CurvaSalida
+import app.kaze.browser.ui.arista.Ficha
+import app.kaze.browser.ui.arista.FichaBoton
+import app.kaze.browser.ui.arista.FichasFila
 import app.kaze.browser.ui.theme.card
 import app.kaze.browser.ui.theme.glass
 import app.kaze.browser.ui.theme.fondoDelVidrio
