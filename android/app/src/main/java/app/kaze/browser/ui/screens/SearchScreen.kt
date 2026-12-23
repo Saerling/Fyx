@@ -183,7 +183,7 @@ fun SearchScreen(
                     }
                     if (favorites.isNotEmpty()) {
                         item {
-                            Text("FAVORITOS", style = KazeType.sectionHeader, color = k.ink55, modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 12.dp))
+                            Text("Favoritos", style = KazeType.sectionHeader, color = k.ink, modifier = Modifier.padding(start = 20.dp, top = 22.dp, bottom = 12.dp))
                             Column(Modifier.padding(horizontal = 12.dp)) {
                                 favorites.take(8).chunked(4).forEach { row ->
                                     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {

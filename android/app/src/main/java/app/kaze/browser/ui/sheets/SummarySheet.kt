@@ -51,7 +51,7 @@ fun SummarySheet(tab: Tab, onDismiss: () -> Unit, onOpenUrl: (String) -> Unit) {
             .onSuccess { result = it }.onFailure { error = it.message ?: "No se pudo resumir" }
     }
 
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         SheetTitle("Resumen", "OK", onDismiss)
         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
             when {

@@ -296,7 +296,7 @@ fun IosSectionHeader(text: String, modifier: Modifier = Modifier) {
         )
     } else {
         Text(
-            text.uppercase(), style = KazeType.sectionHeader, color = k.ink55,
+            text, style = KazeType.sectionHeader, color = k.ink,
             modifier = modifier.padding(start = 32.dp, end = 16.dp, top = 22.dp, bottom = 7.dp),
         )
     }

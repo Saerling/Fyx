@@ -68,7 +68,7 @@ fun DownloadsSheet(onDismiss: () -> Unit) {
     val k = LocalKaze.current
     val context = LocalContext.current
     val list = app.downloads.items
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         SheetTitle("Descargas", "OK", onDismiss)
         if (list.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {

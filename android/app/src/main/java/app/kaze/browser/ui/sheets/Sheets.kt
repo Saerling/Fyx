@@ -5,6 +5,7 @@
 package app.kaze.browser.ui.sheets
 
 import androidx.compose.material.icons.outlined.AutoAwesome
+import app.kaze.browser.engine.UltimoToque
 import app.kaze.browser.fx.*
 import app.kaze.browser.ui.arista.AccionRedonda
 import app.kaze.browser.ui.arista.FilaAcciones
@@ -132,26 +133,33 @@ import app.kaze.browser.ui.theme.liftCard
 import app.kaze.browser.ui.theme.spaceColor
 import org.json.JSONObject
 
-/**
- * Hoja de Arista: sube desde abajo con la curva de hoja, sigue al dedo y se cierra con un tirón.
- * [full] se conserva por compatibilidad: la hoja siempre se abre completa.
- */
+/** Cómo abre un panel: lo corto crece donde tocaste, lo largo abre su pantalla y la hoja es para decidir. */
+enum class ModoPanel { CRECE, PANTALLA, HOJA }
+
+/** Panel de Fyx (ver [ModoPanel]): sigue al dedo, se cierra con un tirón y vuelve a donde nació. */
 @Composable
-fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun KazeSheet(onDismiss: () -> Unit, full: Boolean = false, modo: ModoPanel = if (full) ModoPanel.PANTALLA else ModoPanel.CRECE, content: @Composable ColumnScope.() -> Unit) {
     val k = LocalKaze.current
+    // El punto se toma al abrir: si luego se toca dentro, el panel no cambia de sitio.
+    val origen = androidx.compose.runtime.remember {
+        // Sin ningún toque todavía (teclado), el panel sale de abajo como una hoja.
+        if (modo == ModoPanel.HOJA || (UltimoToque.x == 0f && UltimoToque.y == 0f)) null else androidx.compose.ui.geometry.Offset(UltimoToque.x, UltimoToque.y)
+    }
     HojaArista(
         onDismiss = onDismiss,
+        origen = origen,
+        pantalla = modo == ModoPanel.PANTALLA,
         fondo = k.paper,
         tinta = k.ink,
         // Con vidrio, la hoja flota (separada de los bordes) y es redonda en las cuatro esquinas, como en el diseño.
-        forma = k.cornerOr(28).let { r -> if (k.glassOn) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
+        forma = k.cornerOr(28).let { r -> if (k.glassOn || modo == ModoPanel.CRECE) RoundedCornerShape(r.dp) else RoundedCornerShape(topStart = r.dp, topEnd = r.dp) },
         barrasClaras = !k.isDark,
         asa = {
             Box(Modifier.padding(top = 8.dp, bottom = 8.dp).size(36.dp, 5.dp).clip(CircleShape).background(k.ink.copy(alpha = 0.18f)))
         },
     ) {
         // Dentro de la hoja de vidrio, las tarjetas y grupos también son translúcidos (escarcha sobre escarcha).
-        val kHoja = if (k.glassOn) k.copy(card = k.card.copy(alpha = if (k.isDark) 0.45f else 0.55f)) else k
+        val kHoja = if (k.glassOn && modo != ModoPanel.PANTALLA) k.copy(card = k.card.copy(alpha = if (k.isDark) 0.45f else 0.55f)) else k
         androidx.compose.runtime.CompositionLocalProvider(LocalKaze provides kHoja) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp), content = content)
         }

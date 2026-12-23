@@ -122,7 +122,7 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
         }
     }
     var verQr by remember { mutableStateOf(false) }
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         // El código QR ocupa la misma hoja: el menú se transforma en el código y "Atrás" vuelve.
         androidx.compose.animation.AnimatedContent(
             verQr,
@@ -276,7 +276,7 @@ fun ClearDataSheet(onDismiss: () -> Unit) {
     var cookies by remember { mutableStateOf(true) }
     var cache by remember { mutableStateOf(true) }
     var closed by remember { mutableStateOf(false) }
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, modo = ModoPanel.HOJA) {
         SheetTitle("Borrar datos de navegación", "Cancelar", onDismiss)
         IosGroup {
             IosRow("Historial", trailing = { KazeSwitch(history) { history = it } }) { history = !history }
@@ -318,7 +318,7 @@ fun RecentlyClosedSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
     val app = LocalApp.current
     val k = LocalKaze.current
     val list = app.store.recentlyClosed
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         SheetTitle("Cerradas recientemente", "OK", onDismiss)
         if (list.isEmpty()) {
             Text("No has cerrado pestañas en esta sesión.", style = KazeType.body, color = k.ink55, modifier = Modifier.padding(32.dp))

@@ -76,7 +76,7 @@ fun UpdateSheet(onDismiss: () -> Unit) {
 
     val busy = u.phase == Updater.Phase.DOWNLOADING || u.phase == Updater.Phase.INSTALLING ||
         u.phase == Updater.Phase.CHECKING
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, modo = ModoPanel.HOJA) {
         Column(Modifier.padding(horizontal = 22.dp).verticalScroll(rememberScrollState())) {
             // Cabecera llamativa: ícono con degradado, título y versión vieja → nueva.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,7 +217,7 @@ internal fun parseNotes(notes: String): Pair<String, List<String>> {
 @Composable
 fun CrashSheet(text: String, onCopy: () -> Unit, onShare: () -> Unit, onDismiss: () -> Unit) {
     val k = LocalKaze.current
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text("Fyx se cerró la última vez", style = KazeType.sheetTitle, color = k.ink)
             Spacer(Modifier.height(6.dp))

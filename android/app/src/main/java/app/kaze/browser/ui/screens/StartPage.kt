@@ -306,7 +306,7 @@ private fun ResumeCard(url: String, title: String, icon: androidx.compose.ui.gra
 private fun Section(title: String, action: String? = null, onAction: () -> Unit = {}) {
     val k = LocalKaze.current
     Row(Modifier.fillMaxWidth().padding(top = 36.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), style = KazeType.sectionHeader, color = k.ink55, modifier = Modifier.weight(1f))
+        Text(title, style = KazeType.sectionHeader, color = k.ink, modifier = Modifier.weight(1f))
         if (action != null) {
             Text(
                 action, style = KazeType.footnote.copy(fontWeight = FontWeight.SemiBold), color = k.ink,

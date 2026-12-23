@@ -2,6 +2,7 @@ package app.kaze.browser
 
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
+import app.kaze.browser.ui.screens.Portada
 import app.kaze.browser.ui.theme.flowBackground
 import app.kaze.browser.engine.UpdateInfo
 import app.kaze.browser.ui.sheets.UpdateSheet
@@ -263,6 +264,12 @@ class ScreenshotTest {
         compose.mainClock.advanceTimeBy(1200)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("../../docs/capturas/android-panel-zen.png")
+    }
+
+    @Test fun portada() {
+        compose.setContent { Themed(false) { Portada(3, 128, animar = false, onCerrar = {}) } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("../../docs/capturas/android-portada.png")
     }
 
     @Test fun navegador() {

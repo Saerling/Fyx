@@ -126,6 +126,7 @@ import app.kaze.browser.engine.PendingPrompt
 import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.screens.ChromeActions
 import app.kaze.browser.ui.screens.FindBar
+import app.kaze.browser.ui.screens.Portada
 import app.kaze.browser.ui.screens.SafariBottomBar
 import app.kaze.browser.ui.screens.SafariTopAddress
 import app.kaze.browser.ui.screens.StartPage
@@ -776,6 +777,9 @@ class MainActivity : ComponentActivity() {
         // Arriba (teléfono): la dirección arriba y los botones abajo, como Safari.
         val barSplit = layout == "top" && !tabletBar
         val barCompact = layout == "compact" && !tabletBar
+        // La portada sale solo al abrir Fyx en la página de inicio; en cuanto se navega, ya no vuelve.
+        var portada by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(aperturaAlAbrir && app.settings.alAbrir != "buscar" && app.settings.alAbrir != "pestanas") }
+        LaunchedEffect(tab?.id, tab?.isStart) { if (tab != null && !tab.isStart) portada = false }
         val collapsed = tab != null && !tab.isStart && !tabletBar && (ui.scrollDirection > 0 || barHidden || pillAfterSearch)
         // Subir por la página vuelve a abrir la barra minimizada.
         LaunchedEffect(ui.scrollDirection) { if (ui.scrollDirection < 0) pillAfterSearch = false }
@@ -969,6 +973,12 @@ class MainActivity : ComponentActivity() {
                         onOpenFavorite = ::open,
                         onFavoriteMenu = { tabMenu = it },
                         onPrivacyReport = { privacy = true },
+                    )
+                    if (portada && !tab.isPrivate) Portada(
+                        abiertas = store.tabs.count { !it.isPrivate },
+                        bloqueados = app.settings.trackersTotal,
+                        animar = app.settings.animationsOn,
+                        onCerrar = { portada = false },
                     )
                 }
 

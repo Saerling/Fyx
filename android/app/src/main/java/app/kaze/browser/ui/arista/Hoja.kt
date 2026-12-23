@@ -7,6 +7,8 @@ package app.kaze.browser.ui.arista
 import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -76,7 +78,8 @@ private const val TironPxS = 1100f
 private const val Velo = 0.30f
 
 /**
- * Hoja inferior de Arista. Sube con la curva de hoja (320 ms), sigue al dedo y al soltar decide por
+ * Panel de Arista: lo corto crece donde se toca, lo largo abre su pantalla y la hoja que sube queda para
+ * decisiones cortas. Como hoja inferior, Sube con la curva de hoja (320 ms), sigue al dedo y al soltar decide por
  * distancia (más de un tercio) o por velocidad (un tirón basta). Se cierra más rápido de lo que se abre.
  * Tocar el velo, "Atrás" o bajarla la cierran; [onDismiss] llega cuando ya terminó de bajar.
  */
@@ -94,6 +97,8 @@ fun HojaArista(
     /** Con un punto (px de pantalla), la hoja es una tarjeta flotante que nace de él y vuelve a él. */
     origen: Offset? = null,
     asa: @Composable () -> Unit,
+    /** Lo largo: ocupa la pantalla entera, naciendo de [origen]; se cierra arrastrando o con "Atrás". */
+    pantalla: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -186,7 +191,7 @@ fun HojaArista(
     }
 
     // Sube al aparecer, con la curva de hoja.
-    androidx.compose.runtime.LaunchedEffect(Unit) { apertura.animateTo(1f, tween(280, easing = CurvaHoja)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { apertura.animateTo(1f, spring(dampingRatio = 0.74f, stiffness = 420f)) }
 
     Dialog(
         onDismissRequest = { cerrar() },
@@ -220,13 +225,23 @@ fun HojaArista(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { cerrar() }
                     .clearAndSetSemantics {},
             )
+            // Lo corto que nace arriba se queda arriba; lo demás, sobre los botones de Android.
+            val altoPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
+            val desdeArriba = !pantalla && origen != null && origen.y < altoPx * 0.4f
             Column(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .then(if (vidrioActivo || origen != null) Modifier.navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
-                    .widthIn(max = 640.dp)
+                    .align(if (desdeArriba) Alignment.TopCenter else Alignment.BottomCenter)
+                    .then(
+                        when {
+                            pantalla -> Modifier.widthIn(max = 840.dp).fillMaxSize()
+                            desdeArriba -> Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp)
+                            vidrioActivo || origen != null -> Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                            else -> Modifier
+                        },
+                    )
+                    .widthIn(max = if (pantalla) 840.dp else 640.dp)
                     .fillMaxWidth()
-                    .heightIn(max = maxHeight - arriba - 8.dp)
+                    .heightIn(max = if (pantalla) maxHeight else maxHeight - arriba - 24.dp)
                     .onSizeChanged { alto = it.height.toFloat() }
                     // Antes de la capa que la mueve: así la medida es la de la tarjeta en reposo.
                     .onGloballyPositioned { c ->
@@ -242,7 +257,9 @@ fun HojaArista(
                     .graphicsLayer {
                         val r = caja
                         if (origen == null) {
-                            translationY = (1f - apertura.value) * size.height + arrastre.value
+                            // Pegada al borde de abajo, el rebote del resorte no la despega (se vería un hueco debajo).
+                            val subida = if (vidrioActivo) 1f - apertura.value else (1f - apertura.value).coerceAtLeast(0f)
+                            translationY = subida * size.height + arrastre.value
                         } else {
                             // Crece desde el enlace (y al cerrar vuelve a él).
                             val s = 0.15f + 0.85f * apertura.value
@@ -256,9 +273,10 @@ fun HojaArista(
                             translationY = arrastre.value
                         }
                     }
-                    .clip(forma)
-                    .background(if (vidrioActivo) fondo.copy(alpha = if (oscuro) 0.72f else 0.74f) else fondo)
-                    .then(if (vidrioActivo) Modifier.border(0.5.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.10f else 0.60f), Color.White.copy(alpha = if (oscuro) 0.04f else 0.25f))), forma) else Modifier)
+                    .clip(if (pantalla) androidx.compose.ui.graphics.RectangleShape else forma)
+                    // A pantalla entera no flota: fondo liso, sin vidrio.
+                    .background(if (vidrioActivo && !pantalla) fondo.copy(alpha = if (oscuro) 0.72f else 0.74f) else fondo)
+                    .then(if (vidrioActivo && !pantalla) Modifier.border(0.5.dp, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (oscuro) 0.10f else 0.60f), Color.White.copy(alpha = if (oscuro) 0.04f else 0.25f))), forma) else Modifier)
                     .semantics { paneTitle = titulo }
                     .nestedScroll(anidado)
                     .then(if (soloAsa) Modifier else Modifier.draggable(
@@ -266,6 +284,7 @@ fun HojaArista(
                         state = rememberDraggableState { delta -> arrastrar(delta) },
                         onDragStopped = { velocidad -> soltar(velocidad) },
                     ))
+                    .then(if (pantalla) Modifier.statusBarsPadding() else Modifier)
                     .imePadding(),
             ) {
                 Box(

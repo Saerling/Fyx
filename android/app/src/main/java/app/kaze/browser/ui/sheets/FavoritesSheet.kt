@@ -88,7 +88,7 @@ fun FavoritesSheet(onDismiss: () -> Unit) {
     val rowPx = with(density) { RowHeight.toPx() }
     fun commit(list: List<Favorite>) { store.setFavorites(list); items = store.favorites() }
 
-    KazeSheet(onDismiss) {
+    KazeSheet(onDismiss, full = true) {
         SheetTitle("Favoritos", "OK", onDismiss)
         if (wasDefault && items.isNotEmpty()) {
             Text(

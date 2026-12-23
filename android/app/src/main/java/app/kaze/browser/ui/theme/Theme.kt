@@ -53,8 +53,8 @@ import dev.chrisbanes.haze.hazeSource
 /*
  * Arista: el lenguaje visual de Fyx.
  * Base en blanco y negro (negro puro de noche, crema de día) con Nord como tema opcional, un acento
- * azul hielo, vidrio mate sin brillos y la letra común de las apps de Juan: Geist en la interfaz,
- * Instrument Serif en títulos y Geist Mono en los encabezados de sección.
+ * rojo (la luz de su ícono), vidrio mate sin brillos y la letra común de las apps de Juan: Geist en la interfaz,
+ * Instrument Serif en títulos y encabezados de sección.
  * Los nombres (paper, ink, lift…) se mantienen para que toda la app tome los colores nuevos.
  */
 
@@ -68,6 +68,10 @@ val HieloDia = Color(0xFF3F6A9C)
 val SystemBlue = Hielo
 val SystemBlueDark = HieloOscuro
 val SystemRed = Color(0xFFA5444D)
+
+/** El acento de Fyx: el rojo de la luz de su ícono (de noche, más claro). Nord conserva su hielo. */
+val Rojo = Color(0xFFB3203F)
+val RojoNoche = Color(0xFFE8566F)
 val SystemRedDark = Color(0xFFE39AA1)
 
 /** Tintes de espacio (aurora de Nord): se mezclan con el fondo, nunca como degradado. */
@@ -137,11 +141,11 @@ fun kazeColors(dark: Boolean, nord: Boolean = Paleta.nord) = when {
         isDark = false, card = Color(0xFFF8F9FB), glass = Color(0xCCF8F9FB), separator = Color(0x1A1E232C),
     )
     dark -> KazeColors(
-        paper = Color(0xFF000000), ink = Color(0xFFF4F2EC), lift = Color(0xFF1F1F22), accent = HieloOscuro,
+        paper = Color(0xFF000000), ink = Color(0xFFF4F2EC), lift = Color(0xFF1F1F22), accent = RojoNoche,
         isDark = true, card = Color(0xFF141416), glass = Color(0xC71A1A1D), separator = Color(0x1FFFFFFF),
     )
     else -> KazeColors(
-        paper = Color(0xFFF4F2EC), ink = Color(0xFF161614), lift = Color(0xFFEBE8DF), accent = HieloDia,
+        paper = Color(0xFFF4F2EC), ink = Color(0xFF161614), lift = Color(0xFFEBE8DF), accent = Rojo,
         isDark = false, card = Color(0xFFFBFAF6), glass = Color(0xCCFBFAF6), separator = Color(0x1A161614),
     )
 }
@@ -246,9 +250,6 @@ val Geist = FontFamily(
 /** Instrument Serif: títulos y saludos grandes. */
 val Serif = FontFamily(Font(R.font.instrument_serif_regular, FontWeight.Normal))
 
-/** Geist Mono: encabezados de sección, en mayúsculas. */
-val Mono = FontFamily(Font(R.font.geist_mono_medium, FontWeight.Medium))
-
 /** Literata: la letra para leer (resúmenes, vista rápida). */
 val Literata = FontFamily(
     Font(R.font.literata_regular, FontWeight.Normal),
@@ -265,8 +266,8 @@ object KazeType {
     val subhead = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 15.sp)
     val footnote = TextStyle(fontFamily = f, fontWeight = FontWeight.Normal, fontSize = 13.sp)
     val caption = TextStyle(fontFamily = f, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-    /** En mayúsculas en el sitio donde se usa (TextStyle no puede hacerlo). */
-    val sectionHeader = TextStyle(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.1.em)
+    /** Encabezado de sección: letra de libro, sin mayúsculas espaciadas. */
+    val sectionHeader = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 22.sp)
     /** Cifras y saludos grandes de la página de inicio. */
     val display = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Normal, fontSize = 50.sp, lineHeight = 50.sp)
     /** Texto para leer: Literata con más interlineado. */
