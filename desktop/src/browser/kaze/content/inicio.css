@@ -434,6 +434,8 @@ a:focus-visible, button:focus-visible {
 /* Debajo de la portada la página espera quieta; su entrada se ve al descubrirla. */
 :root.portada {
   overflow: hidden;
+  /* Tapada del todo: no se pinta ni gasta memoria hasta que la portada se va. */
+  main { visibility: hidden; }
   main * { animation-play-state: paused !important; }
 }
 
