@@ -284,31 +284,34 @@ class MainActivity : ComponentActivity() {
         }
 
         borde = MuestreoBorde(geckoView)
-        BordePagina.solicitar = { borde.pedir() }
-        app.pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
-        app.pool.externalOpener = { uri -> AppLinks.open(this, uri) }
-        // Enlaces con app propia (YouTube, Instagram, Maps…): directo a la app como en Chrome, o un aviso para abrirla.
-        // En una pestaña privada nunca salta sola: se ofrece, porque la app vería qué abriste.
-        app.pool.webAppOpener = { url, private ->
-            when (if (private && app.settings.openLinksInApps == "always") "ask" else app.settings.openLinksInApps) {
-                "never" -> false
-                "ask" -> {
-                    // La consulta a Android va fuera del hilo de la pantalla: la página carga sin esperar.
-                    Thread {
-                        AppLinks.nativeApp(this, url)?.let { na ->
-                            runOnUiThread { app.ui.show("Esta página se puede abrir en ${na.label}", "Abrir") { AppLinks.launch(this, na) } }
-                        }
-                    }.start()
-                    false
+        BordePagina.solicitar = { borde.alDesplazar() }
+        // Se conecta cuando el motor exista: aquí no se fuerza su arranque (ver más abajo).
+        app.alCrearPool = { pool ->
+            pool.beforeClose = { s -> if (geckoView.session === s) geckoView.releaseSession() }
+            pool.externalOpener = { uri -> AppLinks.open(this, uri) }
+            // Enlaces con app propia (YouTube, Instagram, Maps…): directo a la app como en Chrome, o un aviso para abrirla.
+            // En una pestaña privada nunca salta sola: se ofrece, porque la app vería qué abriste.
+            pool.webAppOpener = { url, private ->
+                when (if (private && app.settings.openLinksInApps == "always") "ask" else app.settings.openLinksInApps) {
+                    "never" -> false
+                    "ask" -> {
+                        // La consulta a Android va fuera del hilo de la pantalla: la página carga sin esperar.
+                        Thread {
+                            AppLinks.nativeApp(this, url)?.let { na ->
+                                runOnUiThread { app.ui.show("Esta página se puede abrir en ${na.label}", "Abrir") { AppLinks.launch(this, na) } }
+                            }
+                        }.start()
+                        false
+                    }
+                    else -> AppLinks.openNative(this, url)
                 }
-                else -> AppLinks.openNative(this, url)
             }
+            pool.sharer = { title, text, uri ->
+                val body = listOfNotNull(text?.takeIf { it.isNotBlank() }, uri?.takeIf { it.isNotBlank() }).joinToString("\n")
+                if (body.isBlank()) false else { share(body, title?.takeIf { it.isNotBlank() }); true }
+            }
+            pool.androidPermissions = androidPermissions::request
         }
-        app.pool.sharer = { title, text, uri ->
-            val body = listOfNotNull(text?.takeIf { it.isNotBlank() }, uri?.takeIf { it.isNotBlank() }).joinToString("\n")
-            if (body.isBlank()) false else { share(body, title?.takeIf { it.isNotBlank() }); true }
-        }
-        app.pool.androidPermissions = androidPermissions::request
         current = this
         ClipboardBridge.copy = { text ->
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Fyx", text))
@@ -316,6 +319,10 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) handleIntent(intent)
+        // Si lo primero que se verá es una página, el motor arranca ya. Si es el inicio, un PDF o las pestañas (los dibuja
+        // Fyx), arranca justo después de la apertura (ver Root), o antes si algo lo pide: la primera pantalla sale antes.
+        val primera = app.store.selectedTab ?: if (atajo == "inicio" || atajo == "pestanas") null else ultimaPestana()
+        if (primera != null && !primera.isStart && !primera.isPdf) app.arrancarMotor()
         publicarAtajos()
 
         // La escala de movimiento de Arista va al recompositor de la ventana: el interruptor y la velocidad de
@@ -351,6 +358,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** La última pestaña usada del espacio actual (la que se retoma al abrir). */
+    private fun ultimaPestana(): Tab? = app.store.let { st ->
+        st.tabs.filter { it.spaceId == st.currentSpaceId && !it.isPrivate }.maxByOrNull { it.lastUsed }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Si llega mientras se ve el aviso del último cierre, se guarda: al arrancar el navegador se abre.
@@ -372,7 +384,10 @@ class MainActivity : ComponentActivity() {
                 if (t.taskInfo?.baseActivity?.className != CustomTabActivity::class.java.name) t.setExcludeFromRecents(false)
             }
         }
-        if (::app.isInitialized && !showTabs) app.pool.resumeVisible()
+        // Con el inicio o un PDF a la vista, la página que hay detrás sigue en pausa.
+        if (::app.isInitialized && app.engineStarted && !showTabs && app.store.selectedTab?.let { !it.isStart && !it.isPdf } == true) {
+            app.pool.resumeVisible()
+        }
         // Al volver al primer plano se traen los cambios del escritorio (la primera vez la lanza el arranque).
         if (::app.isInitialized && startedOnce) app.tabSync.onForeground()
         startedOnce = true
@@ -382,7 +397,7 @@ class MainActivity : ComponentActivity() {
     // Al salir de la app con un video en pantalla completa sonando, sigue en una ventana flotante.
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (!::app.isInitialized || !app.ui.fullscreen || !app.pool.visiblePlaying) return
+        if (!::app.isInitialized || !app.engineStarted || !app.ui.fullscreen || !app.pool.visiblePlaying) return
         runCatching {
             enterPictureInPictureMode(
                 android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build(),
@@ -396,7 +411,8 @@ class MainActivity : ComponentActivity() {
         if (app.settings.appLock && !isChangingConfigurations && !isInPictureInPictureMode &&
             AppLock.available(this)
         ) AppLock.locked = true
-        app.pool.hideAll()
+        if (app.engineStarted) app.pool.hideAll()
+        app.settings.saveTrackers()
         app.store.flush()
     }
 
@@ -409,11 +425,14 @@ class MainActivity : ComponentActivity() {
         if (current === this) {
             current = null
             BordePagina.solicitar = null
-            app.pool.beforeClose = null
-            app.pool.externalOpener = null
-            app.pool.webAppOpener = null
-            app.pool.sharer = null
-            app.pool.androidPermissions = null
+            app.alCrearPool = null
+            if (app.engineStarted) {
+                app.pool.beforeClose = null
+                app.pool.externalOpener = null
+                app.pool.webAppOpener = null
+                app.pool.sharer = null
+                app.pool.androidPermissions = null
+            }
             ClipboardBridge.copy = null
         }
         super.onDestroy()
@@ -459,10 +478,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun restart() {
+        app.settings.saveTrackers()
         app.store.flush()
-        val i = packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(i)
-        Runtime.getRuntime().exit(0)
+        // Se cierra el proceso: antes hay que esperar (fuera del hilo de la pantalla) a que todo esté escrito.
+        Thread {
+            runCatching { app.store.awaitWrites() }
+            runCatching { app.settings.awaitWrites() }
+            runOnUiThread {
+                val i = packageManager.getLaunchIntentForPackage(packageName)!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(i)
+                Runtime.getRuntime().exit(0)
+            }
+        }.start()
     }
 
     // ── UI ────────────────────────────────────────────────────────────
@@ -529,13 +556,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // El motor, si aún no hizo falta, arranca tras la apertura (dura 280 ms): ni la frena ni se nota al navegar.
+        LaunchedEffect(Unit) {
+            if (!app.engineStarted) { delay(600); app.arrancarMotor() }
+        }
+
         // Al abrir: volver a la última pestaña del espacio, o una pestaña nueva con la página de inicio.
         LaunchedEffect(Unit) {
             // Archivar las pestañas que llevan días sin verse (de Fir): el mazo queda limpio y gasta menos.
-            val archived = app.archive.archiveStale(store, app.settings.archiveAfterDays) { app.pool.close(it); app.thumbnails.delete(it.id) }
+            val archived = app.archive.archiveStale(store, app.settings.archiveAfterDays) { if (app.engineStarted) app.pool.close(it); app.thumbnails.delete(it.id) }
             if (archived > 0) ui.show(if (archived == 1) "1 pestaña archivada" else "$archived pestañas archivadas")
             if (store.selectedTab == null && !showTabs) {
-                val last = store.tabs.filter { it.spaceId == store.currentSpaceId && !it.isPrivate }.maxByOrNull { it.lastUsed }
+                val last = ultimaPestana()
                 if (last != null) store.select(last) else store.newTab(Urls.START)
             }
         }
@@ -549,7 +581,7 @@ class MainActivity : ComponentActivity() {
             geckoView.capturePixels().accept({ bmp ->
                 // La página se encoge hasta su tarjeta (su foto, no la vista viva). Copia: save() recicla la original.
                 val shot = if (zoom && bmp != null && Movimiento.enabled) bmp.copy(bmp.config ?: android.graphics.Bitmap.Config.ARGB_8888, false) else null
-                if (bmp != null) app.thumbnails.save(t.id, bmp)
+                if (bmp != null) app.thumbnails.save(t.id, bmp, private = t.isPrivate)
                 then()
                 if (shot != null) CardZoom.start(t.id, shot, opening = false)
             }, { then() })
@@ -637,7 +669,7 @@ class MainActivity : ComponentActivity() {
                 ui.scrollDirection = -1
                 barHidden = false
             } else {
-                app.pool.hideAll()
+                if (app.engineStarted) app.pool.hideAll()
                 // INVISIBLE destruye la superficie de dibujo: Gecko libera memoria de GPU.
                 geckoView.visibility = View.INVISIBLE
                 if (t == null && !showTabs) showTabs = true
@@ -789,7 +821,7 @@ class MainActivity : ComponentActivity() {
                 val shift = e.isShiftPressed
                 when {
                     e.isCtrlPressed && e.keyCode == android.view.KeyEvent.KEYCODE_T && shift ->
-                        store.recentlyClosed.removeLastOrNull()?.let { (url, _) -> open(store.newTab(url, after = cur)) } != null
+                        store.recentlyClosed.removeFirstOrNull()?.let { (url, _) -> open(store.newTab(url, after = cur)) } != null
                     e.isCtrlPressed && e.keyCode == android.view.KeyEvent.KEYCODE_T -> { newTab(); true }
                     e.isCtrlPressed && e.keyCode == android.view.KeyEvent.KEYCODE_N && shift -> { newTab(private = true); true }
                     e.isCtrlPressed && e.keyCode == android.view.KeyEvent.KEYCODE_W -> { cur?.let(::closeTab); true }
@@ -833,7 +865,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(Unit) {
             app.tabSync.onNews = { n -> ui.show(if (n == 1) "1 pestaña nueva del escritorio" else "$n pestañas nuevas del escritorio") }
             app.tabSync.onProblem = { ui.show(it) }
-            if (ZenSync.email(this@MainActivity) == null) return@LaunchedEffect
+            if (withContext(Dispatchers.IO) { runCatching { ZenSync.email(this@MainActivity) }.getOrNull() } == null) return@LaunchedEffect
             delay(4000)
             app.tabSync.onForeground()
             runCatching { ZenSync.syncPasswords(this@MainActivity, app.logins) }
@@ -1117,7 +1149,7 @@ class MainActivity : ComponentActivity() {
                 ShareSheet(
                     tab = tab,
                     onDismiss = { shareMenu = false },
-                    onSystemShare = { share(tab.url, tab.title) },
+                    onSystemShare = { tab.enlace?.let { share(it, tab.title) } },
                     onFind = { shareMenu = false; finding = true },
                     onMove = { shareMenu = false; moveTab = tab },
                 )

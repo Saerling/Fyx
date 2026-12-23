@@ -47,8 +47,8 @@ pref("dom.ipc.keepProcessesAlive.web", 0);
 pref("dom.ipc.processPrelaunch.enabled", false);
 
 // ── Pestañas dormidas ─────────────────────────────────────────────────
-pref("zen.tab-unloader.enabled", true);
-pref("zen.tab-unloader.timeout-minutes", 10);
+// Minutos sin usarse antes de dormirse (memoria.js); 0 = nunca por tiempo.
+pref("pyx.sleep.minutes", 10);
 pref("browser.tabs.unloadOnLowMemory", true);
 // Con poca memoria, Firefox puede dormir pestañas que lleven 2 min sin usarse (antes 5).
 pref("browser.tabs.min_inactive_duration_before_unload", 120000);

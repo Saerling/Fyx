@@ -285,6 +285,28 @@ class Db(context: Context) : SQLiteOpenHelper(context, "kaze.db", null, VERSION)
 
     fun saveTabs(tabs: List<Tab>) = tabs.forEach(::saveTab)
 
+    /** Guarda solo el orden de [tabs], en una transacción (sin reescribir su dirección ni su estado, que pesa mucho más). */
+    fun savePositions(tabs: List<Tab>) {
+        val orden = tabs.filter { !it.isPrivate }.map { it.id to it.position }
+        if (orden.isEmpty()) return
+        io.execute {
+            val w = writableDatabase
+            w.beginTransaction()
+            try {
+                w.compileStatement("UPDATE tabs SET position = ? WHERE id = ?").use { st ->
+                    orden.forEach { (id, pos) ->
+                        st.bindLong(1, pos.toLong())
+                        st.bindString(2, id)
+                        st.executeUpdateDelete()
+                    }
+                }
+                w.setTransactionSuccessful()
+            } finally {
+                w.endTransaction()
+            }
+        }
+    }
+
     fun deleteTab(id: String) = io.execute { writableDatabase.delete("tabs", "id=?", arrayOf(id)) }
 
     // ── Historial (del perfil activo) ─────────────────────────────────

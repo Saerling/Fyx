@@ -16,12 +16,11 @@
 @font-face { font-family: "Geist Fyx"; font-weight: 600; src: url("chrome://kaze/content/fonts/geist_semibold.ttf"); }
 @font-face { font-family: "Geist Fyx"; font-weight: 700 800; src: url("chrome://kaze/content/fonts/geist_bold.ttf"); }
 @font-face { font-family: "Serif Fyx"; src: url("chrome://kaze/content/fonts/instrument_serif_regular.ttf"); }
-@font-face { font-family: "Mono Fyx"; src: url("chrome://kaze/content/fonts/geist_mono_medium.ttf"); }
 
 /* ══ Tokens ═════════════════════════════════════════════════════════════ */
 :root {
   --pyx-glass-o: 0.5;
-  --pyx-accent: #3F6A9C;
+  --pyx-accent: #B3203F; /* la luz del icono: solo para lo encendido o activo */
   --pyx-label: #161614;
   --pyx-label-2: rgb(22 22 20 / 0.72);
   --pyx-fill: rgb(22 22 20 / 0.07);
@@ -41,7 +40,7 @@
   --pyx-spring: cubic-bezier(.34, 1.2, .64, 1);
   --pyx-fast: 150ms;
   --pyx-mid: 220ms;
-  --pyx-slow: 300ms;
+  --pyx-slow: 280ms;
   /* Sombras en capas, suaves. */
   --pyx-shadow-1: 0 0 0 0.5px var(--pyx-rim), 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.05);
   --pyx-shadow-2: 0 0 0 0.5px var(--pyx-rim), 0 2px 6px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.10);
@@ -51,7 +50,7 @@
   --pyx-radius-panel: 24px;
   --pyx-radius-row: 999px;
   @media (prefers-color-scheme: dark) {
-    --pyx-accent: #8FB4D9;
+    --pyx-accent: #E8566F;
     --pyx-label: #F4F2EC;
     --pyx-label-2: rgb(244 242 236 / 0.66);
     --pyx-fill: rgb(255 255 255 / 0.08);
@@ -69,12 +68,14 @@
 
 /* Nord opcional: ☰ → Colores Nord. */
 :root[pyx-nord] {
+  --pyx-accent: #3F6A9C;
   --pyx-label: #1E232C;
   --pyx-label-2: rgb(30 35 44 / 0.72);
   --pyx-glass: rgb(237 240 244 / calc(0.55 + 0.4 * var(--pyx-glass-o)));
   --pyx-glass-strong: rgb(248 249 251 / calc(0.85 + 0.15 * var(--pyx-glass-o)));
   --pyx-menu-bg: rgb(248 249 251 / calc(0.94 + 0.06 * var(--pyx-glass-o)));
   @media (prefers-color-scheme: dark) {
+    --pyx-accent: #8FB4D9;
     --pyx-label: #E6EAF0;
     --pyx-label-2: rgb(230 234 240 / 0.66);
     --pyx-glass: rgb(17 20 25 / calc(0.5 + 0.45 * var(--pyx-glass-o)));
@@ -203,7 +204,7 @@ menupopup, panel, #urlbar, #navigator-toolbox {
   box-shadow: 0 0 0 0.5px var(--pyx-menu-rim), 0 4px 12px rgb(0 0 0 / 0.08), 0 12px 32px rgb(0 0 0 / 0.12) !important;
 }
 #urlbar[breakout-extend] {
-  animation: pyx-pop var(--pyx-mid) var(--pyx-ease);
+  animation: pyx-pop var(--pyx-mid) var(--pyx-spring);
   transform-origin: top center;
 }
 @keyframes pyx-pop {
@@ -225,7 +226,7 @@ menupopup, panel, #urlbar, #navigator-toolbox {
 #translations-button[translationsactive] .urlbar-icon { fill: var(--pyx-accent) !important; }
 #pyx-reload > .urlbar-icon {
   list-style-image: url("chrome://global/skin/icons/reload.svg");
-  transition: transform 300ms var(--pyx-ease);
+  transition: transform 280ms var(--pyx-spring);
 }
 #pyx-reload[loading] > .urlbar-icon { list-style-image: url("chrome://global/skin/icons/close.svg"); }
 #pyx-reload:hover:active > .urlbar-icon { transform: rotate(-30deg); }
@@ -406,12 +407,12 @@ panel .subviewbutton:not([disabled]):hover:active { background-color: var(--pyx-
 #appMenu-mainView .subviewbutton:not(#appMenu-zoom-controls *) > .toolbarbutton-icon { display: none; }
 
 panel[type="arrow"][animate="open"] {
-  animation: pyx-panel var(--pyx-mid) var(--pyx-ease);
+  animation: pyx-panel var(--pyx-mid) var(--pyx-spring);
   transform-origin: top right;
 }
 panel[type="arrow"][animate="open"]:is([side="bottom"], [position^="before"]) { transform-origin: bottom center; }
 menupopup:is([animate="open"], [pyx-open]) {
-  animation: pyx-menu 180ms var(--pyx-ease);
+  animation: pyx-menu 180ms var(--pyx-spring);
   transform-origin: top left;
 }
 @keyframes pyx-panel {
@@ -567,7 +568,7 @@ menupopup:is([animate="open"], [pyx-open]) {
   margin-bottom: -10px;
   & .pyx-link {
     appearance: none; border: 0; background: none; padding: 0;
-    color: var(--pyx-accent); font: inherit; font-weight: 600; cursor: pointer;
+    color: var(--pyx-label); font: inherit; font-weight: 600; cursor: pointer;
   }
   & .pyx-link:hover { text-decoration: underline; }
 }
@@ -576,13 +577,10 @@ menupopup:is([animate="open"], [pyx-open]) {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 12px 2px;
-  font: 500 12px "Mono Fyx", monospace;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--pyx-ov-soft);
-  & .pyx-n { font-size: 12px; font-weight: 600; color: var(--pyx-ov-soft); }
+  font: 400 24px/1.15 "Serif Fyx", serif;
+  & .pyx-n { font: 500 13px "Geist Fyx", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--pyx-ov-soft); }
 }
-.pyx-section { animation: pyx-card-in 420ms var(--pyx-ease) both; }
+.pyx-section { animation: pyx-card-in 280ms var(--pyx-spring) both; }
 .pyx-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -596,8 +594,8 @@ menupopup:is([animate="open"], [pyx-open]) {
   gap: 9px;
   min-width: 0;
   outline: none;
-  animation: pyx-card-in 420ms var(--pyx-ease) both;
-  animation-delay: calc(min(var(--i), 12) * 28ms);
+  animation: pyx-card-in 280ms var(--pyx-spring) both;
+  animation-delay: calc(min(var(--i), 10) * 14ms);
   & .pyx-thumb {
     position: relative;
     aspect-ratio: 16 / 10;
@@ -607,7 +605,7 @@ menupopup:is([animate="open"], [pyx-open]) {
     box-shadow: var(--pyx-shadow-2);
     display: grid;
     place-items: center;
-    transition: transform 260ms var(--pyx-ease), box-shadow 260ms var(--pyx-ease);
+    transition: transform 260ms var(--pyx-spring), box-shadow 260ms var(--pyx-ease);
   }
   & .pyx-thumb > img:not(.pyx-icon) { width: 100%; height: 100%; object-fit: cover; object-position: top; }
   & .pyx-icon { width: 40px; height: 40px; }
@@ -687,7 +685,7 @@ menupopup:is([animate="open"], [pyx-open]) {
   font: 600 13px "Geist Fyx", system-ui, sans-serif;
   box-shadow: var(--pyx-shadow-3);
   pointer-events: none;
-  animation: pyx-toast-in 320ms var(--pyx-ease);
+  animation: pyx-toast-in 280ms var(--pyx-spring);
   &[closing] { animation: pyx-toast-out 200ms var(--pyx-ease) forwards; }
 }
 @keyframes pyx-toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }

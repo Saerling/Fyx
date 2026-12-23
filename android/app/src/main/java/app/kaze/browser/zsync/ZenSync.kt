@@ -525,8 +525,12 @@ object ZenSync {
      */
     suspend fun syncPasswords(context: Context, logins: app.kaze.browser.engine.Logins): Int = withContext(Dispatchers.IO) {
         AccountStore.withClient(context) { c ->
-            logins.pendingDeletes.forEach { runCatching { c.putTombstone("passwords", it) } }
-            logins.clearPendingDeletes()
+            // Solo se olvidan los borrados que llegaron a la cuenta; los demás se reintentan la próxima vez.
+            logins.pendingDeletes.forEach { id ->
+                val subido = runCatching { c.putTombstone("passwords", id) }
+                    .onFailure { android.util.Log.w("Fyx", "No se pudo borrar una contraseña de la cuenta", it) }.isSuccess
+                if (subido) logins.clearPendingDelete(id)
+            }
             val (added, upload) = logins.merge(c.getRecords("passwords"))
             upload.forEach { c.putRecord("passwords", it.getString("id"), it) }
             logins.markSynced(upload.map { it.getString("id") })

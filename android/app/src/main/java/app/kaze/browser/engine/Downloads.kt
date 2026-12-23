@@ -127,13 +127,27 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
             val doc = runCatching {
                 val dir = File(context.cacheDir, "pdf").apply { mkdirs() }
                 dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(19)?.forEach { it.delete() }
-                val file = File(dir, "${System.currentTimeMillis()}.pdf")
+                val file = File(dir, (if (private) PRIVADO else "") + "${System.currentTimeMillis()}.pdf")
                 body.use { src -> file.outputStream().use { src.copyTo(it) } }
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".archivos", file)
                 PdfDoc(uri.toString(), name, saved = false, url = url, private = private, referrer = referrer)
             }.getOrNull()
             main.post { if (doc != null) ui.pdf = doc else ui.show("No se pudo abrir el PDF") }
         }
+    }
+
+    /** Al arrancar: borra las copias de PDF vistos en privado (sus pestañas no sobreviven al cierre de la app). */
+    fun clearPrivatePreviews() {
+        val arranque = System.currentTimeMillis()
+        io.execute {
+            File(context.cacheDir, "pdf").listFiles()?.forEach { if (it.name.startsWith(PRIVADO) && it.lastModified() < arranque) it.delete() }
+        }
+    }
+
+    /** "Borrar datos": quita las copias temporales de PDF, menos las que muestra una pestaña abierta ([keep], direcciones de PdfDoc). */
+    fun clearPreviews(keep: Collection<String>) {
+        val enUso = keep.mapNotNull { Uri.parse(it).lastPathSegment }.toSet()
+        io.execute { File(context.cacheDir, "pdf").listFiles()?.forEach { if (it.name !in enUso) it.delete() } }
     }
 
     /** "Descargar" desde el visor: copia el PDF que se está viendo a Descargas. */
@@ -310,6 +324,11 @@ class Downloads(private val context: Context, private val ui: BrowserUi, private
         }.isSuccess
         if (!ok) ui.show("No tienes una app para abrir este tipo de archivo. Está guardado en Descargas.")
         return ok
+    }
+
+    private companion object {
+        /** Con esto empieza el nombre de la copia de un PDF abierto en una pestaña privada. */
+        const val PRIVADO = "privado-"
     }
 
     private fun isPdf(d: DownloadItem) = d.mime.equals("application/pdf", true) || d.name.endsWith(".pdf", true)

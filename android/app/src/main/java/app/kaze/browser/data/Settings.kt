@@ -85,7 +85,17 @@ class Settings(context: Context) {
     var startPrivacy by pref("start_privacy", true)
     var startReading by pref("start_reading", true)
     /** Total de rastreadores bloqueados (Reporte de privacidad) y desde cuándo se cuentan. */
-    var trackersTotal by pref("trackers_total", 0)
+    var trackersTotal by androidx.compose.runtime.mutableIntStateOf(runCatching { p.getInt("trackers_total", 0) }.getOrDefault(0))
+    private var trackersSaved = trackersTotal
+
+    /** [trackersTotal] solo cambia en memoria; esto lo guarda (cada pocos segundos y al salir de la app). */
+    fun saveTrackers() {
+        val n = trackersTotal
+        if (n == trackersSaved) return
+        trackersSaved = n
+        p.edit().putInt("trackers_total", n).apply()
+    }
+
     var trackersSince by pref("trackers_since", "")
     var onboarded by pref("onboarded", false)
     /** Transparencia del vidrio (barras y hojas flotantes), 0–100 %. 20 = el vidrio de siempre. */
@@ -132,6 +142,9 @@ class Settings(context: Context) {
     /** Favoritos propios de un perfil (JSON); null si el usuario nunca los editó. */
     fun favorites(profileId: String): String? = runCatching { p.getString("favorites:$profileId", null) }.getOrNull()
     fun saveFavorites(profileId: String, json: String) { p.edit().putString("favorites:$profileId", json).apply() }
+
+    /** Bloqueante: espera a que lo último que se cambió esté en disco (antes de reiniciar la app). */
+    fun awaitWrites() { p.edit().commit() }
 
     // ── Mecánica ──────────────────────────────────────────────────────
 

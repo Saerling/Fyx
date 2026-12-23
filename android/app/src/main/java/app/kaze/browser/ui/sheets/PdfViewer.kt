@@ -207,6 +207,21 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: (() -> Unit)?,
         }
     }
 
+    // Ampliado, las páginas que asoman en la pantalla se dibujan al doble: nítidas, y las demás no gastan esa memoria.
+    val ampliadas by remember(doc.uri) {
+        derivedStateOf {
+            if (scale <= 1f || area.height <= 0f) return@derivedStateOf emptySet<Int>()
+            val medio = area.height / 2
+            val arriba = medio + (-medio - offset.y) / scale
+            val abajo = medio + (medio - offset.y) / scale
+            val info = list.layoutInfo
+            info.visibleItemsInfo.filter {
+                val y = it.offset - info.viewportStartOffset
+                y < abajo && y + it.size > arriba
+            }.map { it.index }.toSet()
+        }
+    }
+
     fun irA(page: Int) {
         scale = 1f; offset = Offset.Zero
         scope.launch { list.animateScrollToItem(page.coerceIn(0, (total - 1).coerceAtLeast(0))) }
@@ -267,7 +282,7 @@ fun PdfViewer(doc: PdfDoc, onChange: (PdfDoc) -> Unit, onDismiss: (() -> Unit)?,
                                     rend, i, anchoPx, hilo, night,
                                     marks = hallazgos.filter { it.page == i }.flatMap { it.rects },
                                     current = actual?.takeIf { it.page == i }?.rects.orEmpty(),
-                                    accent = k.accent,
+                                    accent = k.accent, nitida = i in ampliadas,
                                 )
                             }
                         }
@@ -478,7 +493,7 @@ private fun searchAll(r: PdfRenderer, q: String): List<Hallazgo> {
 @Composable
 private fun Pagina(
     renderer: PdfRenderer, index: Int, anchoPx: Float, hilo: CoroutineDispatcher, night: Boolean,
-    marks: List<RectF>, current: List<RectF>, accent: Color,
+    marks: List<RectF>, current: List<RectF>, accent: Color, nitida: Boolean,
 ) {
     // Tamaño de la página en puntos del PDF (para la proporción y para marcar lo encontrado).
     val pts by produceState(Size(595f, 842f), renderer, index) {
@@ -487,17 +502,22 @@ private fun Pagina(
         }
     }
     val bmp by produceState<Bitmap?>(null, renderer, index, anchoPx) {
-        // El doble del ancho de pantalla (con tope): nítido al acercar sin gastar demasiada RAM.
-        value = withContext(hilo) { render(renderer, index, (anchoPx * 2f).toInt().coerceIn(600, 2400)) }
+        // Al ancho en que se ve: recorrer un PDF largo gasta la cuarta parte de memoria.
+        value = withContext(hilo) { render(renderer, index, anchoPx.toInt().coerceIn(600, 2400)) }
     }
     DisposableEffect(bmp) { val b = bmp; onDispose { b?.recycle() } }
+    // Al acercarla, el doble (con tope); la normal se queda debajo mientras llega, o si no cabe en memoria.
+    val fina by produceState<Bitmap?>(null, renderer, index, anchoPx, nitida) {
+        value = if (nitida) withContext(hilo) { render(renderer, index, (anchoPx * 2f).toInt().coerceIn(600, 2400)) } else null
+    }
+    DisposableEffect(fina) { val b = fina; onDispose { b?.recycle() } }
     val shape = RoundedCornerShape(10.dp)
     Box(
         Modifier.fillMaxWidth().aspectRatio(pts.width / pts.height)
             .shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.22f))
             .clip(shape).background(if (night) Color(0xFF151517) else Color.White),
     ) {
-        bmp?.let {
+        (fina ?: bmp)?.let {
             Image(it.asImageBitmap(), "Página ${index + 1}", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, colorFilter = if (night) Noche else null)
         }
         if (marks.isNotEmpty()) {

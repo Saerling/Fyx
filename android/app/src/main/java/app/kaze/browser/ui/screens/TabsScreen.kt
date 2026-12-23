@@ -1353,7 +1353,10 @@ private fun FolderCard(
             // De atrás hacia delante: cada capa de atrás es un poco más chica, sube y se oscurece apenas.
             shown.indices.reversed().forEach { d ->
                 val t = shown[d]
-                val thumb = remember(t.id, app.thumbnails.version.intValue) { app.thumbnails.cached(t.id) }
+                // Como las tarjetas sueltas: de memoria si está, y si no (tras reiniciar la app) del disco.
+                var thumb by remember(t.id) { mutableStateOf<Bitmap?>(app.thumbnails.cached(t.id)) }
+                val version = app.thumbnails.version.intValue
+                LaunchedEffect(t.id, version) { thumb = withContext(Dispatchers.IO) { app.thumbnails.load(t.id) } }
                 Box(
                     Modifier.fillMaxSize()
                         .graphicsLayer {
@@ -1367,7 +1370,8 @@ private fun FolderCard(
                         .border(0.5.dp, k.rim, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (thumb != null && !t.isStart) Image(thumb.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+                    val foto = thumb
+                    if (foto != null && !t.isStart) Image(foto.asImageBitmap(), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
                     else if (t.isStart) Icon(Icons.Outlined.Home, null, tint = k.ink35, modifier = Modifier.size(26.dp))
                     else FaviconTile(t.url, 44.dp, 26.dp)
                     if (d > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.05f * d)))

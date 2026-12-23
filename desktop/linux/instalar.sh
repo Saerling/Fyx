@@ -58,10 +58,15 @@ desinstalar() {
 descargar() {
   [ "$(uname -m)" = "x86_64" ] || morir "solo hay versión para computadores de 64 bits (x86_64)."
   command -v curl >/dev/null || morir "falta curl (sudo dnf install curl)."
-  local lista url
-  lista="$(curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/releases?per_page=100")" \
-    || morir "no pude consultar las versiones en GitHub. Inténtalo en un rato."
-  url="$(grep -o "https://github.com/$REPO/releases/download/[^\"]*-linux-x86_64\.tar\.xz" <<<"$lista" | head -n 1 || true)"
+  local lista url="" pagina
+  # Las versiones se comparten con Android: la de escritorio puede no estar entre las 100 primeras.
+  for pagina in 1 2 3 4 5 6 7 8 9 10; do
+    lista="$(curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/releases?per_page=100&page=$pagina")" \
+      || morir "no pude consultar las versiones en GitHub. Inténtalo en un rato."
+    url="$(grep -o "https://github.com/$REPO/releases/download/windows-[0-9]*/[^\"]*-linux-x86_64\.tar\.xz" <<<"$lista" | head -n 1 || true)"
+    [ -z "$url" ] || break
+    grep -q '"tag_name"' <<<"$lista" || break
+  done
   [ -n "$url" ] || morir "todavía no hay una versión de Linux publicada."
   echo "Descargando ${url##*/}…"
   curl -fL --retry 3 --progress-bar -o "$1" "$url" || morir "falló la descarga."

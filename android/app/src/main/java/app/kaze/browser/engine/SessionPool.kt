@@ -243,9 +243,12 @@ class SessionPool(
             }
     }
 
-    /** Llamado cuando Android pide memoria. */
+    /** Llamado cuando Android pide memoria: duerme todo menos lo visible, lo que suena y la página que abrió la visible. */
     fun onLowMemory() {
-        sessions.keys.mapNotNull(store::tabById).filter { it.id != visibleTabId }.forEach(::unload)
+        val opener = visibleTabId?.let { openers[it] }
+        sessions.keys.mapNotNull(store::tabById)
+            .filter { it.id != visibleTabId && it.id != opener && it.id !in playing }
+            .forEach(::unload)
     }
 
     /** Cambia entre versión móvil y de escritorio de la página. */
@@ -264,7 +267,10 @@ class SessionPool(
     private fun jsOffHosts() = settings.jsOff.split(',').filter { it.isNotBlank() }.toSet()
 
     /** ¿JavaScript está activo en el sitio de esta pestaña? (el ajuste general manda primero). */
-    fun jsOn(tab: Tab): Boolean = settings.javascript && Urls.host(tab.url) !in jsOffHosts()
+    fun jsOn(tab: Tab): Boolean = jsOn(tab.url)
+
+    /** Lo mismo para una dirección suelta (la vista previa de un enlace). */
+    fun jsOn(url: String): Boolean = settings.javascript && Urls.host(url) !in jsOffHosts()
 
     /** Apaga (o enciende) JavaScript solo en este sitio y recarga, como los ajustes por sitio de Fir. */
     fun setJs(tab: Tab, on: Boolean) {
@@ -300,14 +306,23 @@ class SessionPool(
 
     // ── Creación de sesiones y delegados ──────────────────────────────
 
-    private fun newSession(tab: Tab): GeckoSession {
-        val space = store.spaceById(tab.spaceId)
+    /**
+     * Lo que comparten las pestañas y la vista previa de un enlace: privacidad, bloqueo de rastreadores y
+     * JavaScript del sitio, y el contenedor de cookies del espacio.
+     */
+    fun sessionSettings(url: String, spaceId: String, private: Boolean): GeckoSessionSettings.Builder {
+        val space = store.spaceById(spaceId)
         val b = GeckoSessionSettings.Builder()
-            .usePrivateMode(tab.isPrivate)
-            .useTrackingProtection(Urls.host(tab.url) !in offHosts())
+            .usePrivateMode(private)
+            .useTrackingProtection(Urls.host(url) !in offHosts())
             .suspendMediaWhenInactive(false)
-            .allowJavascript(settings.javascript && Urls.host(tab.url) !in jsOffHosts())
+            .allowJavascript(jsOn(url))
         space?.contextId(store.profileById(space.profileId))?.let(b::contextId)
+        return b
+    }
+
+    private fun newSession(tab: Tab): GeckoSession {
+        val b = sessionSettings(tab.url, tab.spaceId, tab.isPrivate)
         // En tableta, las páginas se piden en versión de escritorio (se puede cambiar por pestaña).
         // En teléfono, siempre móvil (aunque la pestaña venga de antes con escritorio); solo cambia si el usuario lo elige.
         if (!tab.desktopTouched) tab.desktopMode = ui.tablet && settings.tabletDesktop
@@ -404,8 +419,15 @@ class SessionPool(
     private fun countTracker(tab: Tab) {
         tab.trackersBlocked++
         if (settings.trackersSince.isEmpty()) settings.trackersSince = System.currentTimeMillis().toString()
-        settings.trackersTotal = settings.trackersTotal + 1
+        // Una página puede bloquear cientos seguidos: se cuentan en memoria y se guardan de a grupos (y al salir).
+        settings.trackersTotal += 1
+        if (!guardadoPendiente) {
+            guardadoPendiente = true
+            main.postDelayed({ guardadoPendiente = false; settings.saveTrackers() }, 10_000)
+        }
     }
+
+    private var guardadoPendiente = false
 
     private fun attach(tab: Tab, s: GeckoSession) {
         connectExtension(tab, s)

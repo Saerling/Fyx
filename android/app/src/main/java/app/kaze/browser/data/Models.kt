@@ -143,6 +143,9 @@ class Tab(
     /** Pestaña con el visor de PDF de Fyx (no usa el motor). */
     val isPdf: Boolean get() = url.startsWith(Urls.PDF)
 
+    /** La dirección que sirve fuera de Fyx (copiar, compartir, QR): en un PDF, la de internet; null si es un archivo del teléfono. */
+    val enlace: String? get() = if (isPdf) Urls.pdfSource(url) else url
+
     val displayTitle: String
         get() = if (isStart) "Página de inicio" else title.ifBlank { Urls.displayHost(url).ifBlank { url } }
 }

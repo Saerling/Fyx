@@ -18,7 +18,7 @@ estética de Safari, sobre Firefox 158.
 Cuando sale una versión nueva, Fyx lo avisa arriba de la ventana: **Actualizar** la descarga,
 y **Reiniciar y actualizar** la instala encima y vuelve a abrir Fyx, sin perder nada.
 
-Fyx tiene su propia carpeta de datos (`%APPDATA%\Kaze`), separada de Firefox si lo tienes instalado.
+Fyx tiene su propia carpeta de datos (`%APPDATA%\pyx`), separada de Firefox si lo tienes instalado.
 
 ## Instalar en Linux (Fedora y otras, 64 bits)
 
@@ -48,9 +48,9 @@ se abre dentro de Fedora en GitHub Actions ([`linux/probar.sh`](linux/probar.sh)
 | **Perfiles** | Grupos de espacios con sus propias cookies y sesiones (un contenedor de Firefox por perfil): por ejemplo, tu cuenta de Google personal en uno y la del trabajo en otro. Botón del perfil abajo a la izquierda. |
 | **Todas las pestañas** | Tarjetas con miniatura, como en Safari. Botón ▦ arriba a la derecha o `Ctrl+Mayús+\`. Buscar, cambiar de espacio, cerrar. |
 | **Menú aA** | En la barra de dirección: tamaño del texto, Lector, Traducir (en el propio equipo, sin enviar la página a nadie), buscar en la página, lista de lectura, favoritos, compartir, informe de privacidad, ocultar barras. |
-| **Página de inicio** | Favoritos (la barra de marcadores), sitios frecuentes, lista de lectura y rastreadores bloqueados en la semana. |
+| **Página de inicio** | Al abrir Fyx, una portada con las pestañas abiertas (baja o escribe para pasarla). Debajo: Favoritos (la barra de marcadores), sitios frecuentes, lista de lectura y rastreadores bloqueados en la semana. |
 | **Modo compacto** | Barra lateral y barra de dirección ocultas hasta pasar el ratón (`Ctrl+Alt+C`). |
-| **Poca RAM** | Las pestañas sin usar se duermen a los 20 min y al faltar memoria; menos procesos y cachés más pequeñas que Firefox; las miniaturas son JPEG pequeños y solo de pestañas abiertas. |
+| **Poca RAM** | Las pestañas sin usar se duermen a los 10 min y al faltar memoria; menos procesos y cachés más pequeñas que Firefox; las miniaturas son JPEG pequeños y solo de pestañas abiertas. |
 | **Privacidad** | Bloqueo de rastreadores estricto, sin telemetría ni estudios, sin contenido patrocinado. |
 
 En Windows 11 el fondo de la ventana es acrílico (translúcido, como Safari en macOS).
@@ -67,7 +67,7 @@ En Windows 11 el fondo de la ventana es acrílico (translúcido, como Safari en 
 | Clic derecho en una pestaña | Añadir a Essentials · Mover a espacio |
 | Clic derecho en un emoji / `⋯` | renombrar, ícono, colores, mover, eliminar espacio |
 
-Preferencias en `about:config`: `kaze.unloader.minutes` (dormir pestañas, por defecto 20),
+Preferencias en `about:config`: `pyx.sleep.minutes` (minutos sin usar antes de dormir una pestaña, por defecto 10; 0 = nunca),
 `kaze.theme.floating` (página flotante), `kaze.compact.enabled`, `kaze.startpage.enabled`.
 
 ## Cómo se arma el instalador
@@ -94,8 +94,8 @@ curl -LO "https://archive.mozilla.org/pub/firefox/releases/158.0.1/win64/es-MX/F
 python3 desktop/scripts/empaquetar_windows.py --setup "Firefox Setup 158.0.1.exe" --build 1
 ```
 
-Todavía no se puede poner Fyx como navegador predeterminado de Windows (los enlaces de otras apps
-abren tu navegador de siempre).
+Para que los enlaces de otras apps abran en Fyx: Configuración de Windows → Aplicaciones →
+Aplicaciones predeterminadas → **Fyx**.
 
 ## Probar sin compilar
 

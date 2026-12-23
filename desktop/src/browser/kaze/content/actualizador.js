@@ -30,7 +30,10 @@
      */
     async checkForUpdate({ manual = false } = {}) {
       const build = Services.prefs.getIntPref(PREF_BUILD, 0);
-      if (!build || !PAQUETE) return null;
+      if (!build || !PAQUETE) {
+        if (manual) throw new Error("esta copia no se actualiza sola");
+        return null;
+      }
       // Una sola ventana pregunta, y como mucho cada 6 horas.
       const now = Math.floor(Date.now() / 1000);
       if (!manual) {
@@ -38,27 +41,44 @@
         if (top && top != window) return null;
         if (now - Services.prefs.getIntPref(PREF_UPDATE_LAST, 0) < 6 * 3600) return null;
       }
-      Services.prefs.setIntPref(PREF_UPDATE_LAST, now);
       try {
-        const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/Fyx");
-        const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`, {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-        if (!res.ok) throw new Error("GitHub respondió " + res.status);
-        const latest = this.pickUpdate(await res.json(), build);
-        if (!latest) return null;
+        const latest = await this.findLatest();
+        // Solo cuenta como revisado si GitHub respondió: si falló, se vuelve a intentar.
+        Services.prefs.setIntPref(PREF_UPDATE_LAST, now);
+        if (latest.number <= build) return null;
         if (!manual && Services.prefs.getIntPref(PREF_UPDATE_SKIP, 0) == latest.number) return null;
         this.offerUpdate(latest.number, latest.name, latest.asset);
         return latest.number;
       } catch (e) {
         console.warn("[Kaze] no se pudo buscar actualizaciones", e);
+        // A mano se dice que falló, en vez de "Fyx está al día".
+        if (manual) throw e;
         return null;
       }
     },
 
-    /** De la lista de Releases de GitHub, la versión más nueva para este sistema (o null). */
-    pickUpdate(releases, build) {
-      const latest = (Array.isArray(releases) ? releases : [])
+    /**
+     * La versión de escritorio más nueva publicada para este sistema. Los Releases se comparten
+     * con Android (cada cambio publica uno), así que puede no estar entre los 100 primeros.
+     */
+    async findLatest() {
+      const repo = Services.prefs.getStringPref(PREF_UPDATE_REPO, "Saerling/Fyx");
+      for (let page = 1; page <= 10; page++) {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`, {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error("GitHub respondió " + res.status);
+        const releases = await res.json();
+        const latest = this.pickLatest(releases);
+        if (latest) return latest;
+        if (!Array.isArray(releases) || releases.length < 100) break;
+      }
+      throw new Error("no hay versiones de escritorio publicadas");
+    },
+
+    /** De una lista de Releases de GitHub, la versión más nueva para este sistema (o undefined). */
+    pickLatest(releases) {
+      return (Array.isArray(releases) ? releases : [])
         .filter(r => !r.draft && !r.prerelease && /^windows-\d+$/.test(r.tag_name))
         .map(r => ({
           number: Number(r.tag_name.slice(8)),
@@ -67,7 +87,6 @@
         }))
         .filter(r => r.asset)
         .sort((a, b) => b.number - a.number)[0];
-      return latest && latest.number > build ? latest : null;
     },
 
     async offerUpdate(number, name, asset) {
@@ -172,18 +191,24 @@
     const box = el("div", "display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:12px 16px;width:100%;box-sizing:border-box;");
     box.id = "pyx-update-box";
     const text = el("div", "flex:1 1 260px;min-width:220px;display:flex;flex-direction:column;gap:3px;overflow-wrap:normal;word-break:normal;");
-    const status = el("span", "font-size:.9em;color:light-dark(#3F6A9C, #8FB4D9);");
+    // Rojo de Fyx (la luz del icono); con los colores Nord, su azul.
+    const accent = Services.prefs.getBoolPref("pyx.theme.nord", false) ? "#3F6A9C, #8FB4D9" : "#B3203F, #E8566F";
+    const status = el("span", `font-size:.9em;color:light-dark(${accent});`);
     text.append(
       el("span", "font-weight:600;", `Fyx ${version}`),
       el("span", "opacity:.7;font-size:.9em;", "Basado en Zen. Fyx busca versiones nuevas solo y se actualiza encima."),
       status,
     );
-    const btn = el("button", "flex:none;padding:8px 18px;border-radius:999px;border:0;background:#3F6A9C;color:white;font-weight:600;cursor:pointer;white-space:nowrap;", "Buscar actualizaciones");
+    const btn = el("button", "flex:none;padding:8px 18px;border-radius:999px;border:0;background:light-dark(#161614, #F4F2EC);color:light-dark(#FBFAF6, #000);font-weight:600;cursor:pointer;white-space:nowrap;", "Buscar actualizaciones");
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       status.textContent = "Buscando…";
-      const n = await FyxUpdater.checkForUpdate({ manual: true });
-      status.textContent = n ? "Hay una versión nueva: mira el aviso arriba de la ventana." : "Fyx está al día.";
+      try {
+        const n = await FyxUpdater.checkForUpdate({ manual: true });
+        status.textContent = n ? "Hay una versión nueva: mira el aviso arriba de la ventana." : "Fyx está al día.";
+      } catch (e) {
+        status.textContent = `No se pudo comprobar (${e.message}). Inténtalo en un rato.`;
+      }
       btn.disabled = false;
     });
     box.append(text, btn);

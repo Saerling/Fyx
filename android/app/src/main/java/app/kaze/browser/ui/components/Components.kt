@@ -48,6 +48,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.blur
@@ -103,18 +108,24 @@ fun SpaceBackground(
 ) {
     val k = LocalKaze.current
     // Las nubes van y vuelven en 26 s; con las animaciones apagadas se quedan quietas (no gastan fotogramas).
-    val deriva: androidx.compose.runtime.State<Float>? = if (Movimiento.reduced) null else
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "niebla").animateFloat(
-            initialValue = 0f, targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                tween(26_000, easing = androidx.compose.animation.core.LinearEasing),
-                androidx.compose.animation.core.RepeatMode.Reverse,
-            ),
-            label = "nieblaDeriva",
-        )
-    // La deriva se redibuja en 400 pasos por vuelta (~15 por segundo): las nubes van tan lentas que no
-    // se nota, y la pantalla no repinta a 60–120 Hz mientras el inicio o las pestañas están abiertos.
-    val fase by remember(deriva) { androidx.compose.runtime.derivedStateOf { ((deriva?.value ?: 0.5f) * 400f).toInt() } }
+    // La deriva avanza con un reloj lento (~15 pasos por segundo): las nubes van tan despacio que no se nota, y
+    // ni se repinta ni se piden fotogramas a 60–120 Hz. Con la app fuera de pantalla se detiene.
+    val quieta = Movimiento.reduced
+    val deriva = remember { mutableFloatStateOf(if (quieta) 0.5f else 0f) }
+    val vida = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(quieta, vida) {
+        if (quieta) { deriva.floatValue = 0.5f; return@LaunchedEffect }
+        var sentido = 1f
+        while (true) {
+            if (!vida.currentState.isAtLeast(Lifecycle.State.STARTED)) vida.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+            delay(PASO_NIEBLA_MS)
+            // Sigue la velocidad de animación elegida, como las demás.
+            val vuelta = 26_000f * Movimiento.durationScale.scaleFactor.coerceAtLeast(0.01f)
+            val v = deriva.floatValue + sentido * PASO_NIEBLA_MS / vuelta
+            if (v >= 1f) sentido = -1f else if (v <= 0f) sentido = 1f
+            deriva.floatValue = v.coerceIn(0f, 1f)
+        }
+    }
     val grano = remember { granoTile() }
     val granoBrush = remember(grano) {
         androidx.compose.ui.graphics.ShaderBrush(
@@ -133,9 +144,8 @@ fun SpaceBackground(
     Box(modifier.fillMaxSize().background(k.paper).clipToBounds()) {
         Box(
             Modifier.fillMaxSize()
-                .alpha(strength)
                 .drawBehind {
-                    val t = fase / 400f * 2f * Math.PI.toFloat()
+                    val t = deriva.floatValue * 2f * Math.PI.toFloat()
                     val maxDim = maxOf(size.width, size.height)
                     val sangrado = 120.dp.toPx()
                     // Tres nubes que se mueven despacio en círculos pequeños.
@@ -155,12 +165,17 @@ fun SpaceBackground(
                     drawRect(
                         Brush.radialGradient(0f to luz, 1f to luz.copy(alpha = 0f), center = Offset(size.width * 0.5f, size.height * 0.42f), radius = maxDim * 0.55f),
                     )
+                    // La fuerza: el color de base encima, translúcido. Sobre un fondo liso da exactamente lo mismo que
+                    // bajarle la opacidad a la niebla, sin necesitar una capa aparte del tamaño de la pantalla.
+                    drawRect(k.paper, alpha = (1f - strength).coerceIn(0f, 1f))
                 },
         )
         // Grano fino, nítido encima de todo: en oscuro aclara en vez de oscurecer.
         Box(Modifier.fillMaxSize().drawBehind { drawRect(granoBrush, alpha = if (k.isDark) 0.035f else 0.05f) })
     }
 }
+
+private const val PASO_NIEBLA_MS = 66L
 
 /**
  * El fondo de la vista de pestañas: mientras deslizas hacia otro espacio, la niebla pasa a sus

@@ -14,6 +14,25 @@
   <script src="chrome://kaze/content/inicio.js" defer></script>
 </head>
 <body>
+  <!-- Portada: solo en la primera página de inicio de cada sesión (inicio.js). -->
+  <section id="portada" hidden>
+    <button id="signo" type="button" aria-label="Fyx: ver rastreadores bloqueados">
+      <svg viewBox="-1 -1 2 2" aria-hidden="true">
+        <mask id="ojos" maskUnits="userSpaceOnUse" x="-1.2" y="-1.2" width="2.4" height="2.4">
+          <rect x="-1.2" y="-1.2" width="2.4" height="2.4" fill="white"/>
+          <rect class="ojo" fill="black"/>
+          <rect class="ojo" fill="black"/>
+        </mask>
+        <g mask="url(#ojos)" fill="white" stroke="white" stroke-width="0.05" stroke-linejoin="round">
+          <polygon/>
+          <polygon/>
+        </g>
+      </svg>
+    </button>
+    <p id="abiertas"></p>
+    <p id="frase" role="status"></p>
+  </section>
+
   <main>
     <header id="saludo">
       <p id="fecha"></p>

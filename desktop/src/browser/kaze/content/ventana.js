@@ -17,6 +17,7 @@
   const XUL = "http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul";
   const HTML = "http://www.w3.org/1999/xhtml";
   const EASE = [0.16, 1, 0.3, 1];
+  const SPRING = [0.34, 1.2, 0.64, 1]; // --pyx-spring: rebote apenas visible
 
   // ── Transparencia del vidrio ───────────────────────────────────────
   const glass = () => {
@@ -145,7 +146,7 @@
     }
     Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(url);
     const anchor = win.document.getElementById("pyx-share-button");
-    try { win.ConfirmationHint.show(anchor, "confirmation-hint-copy-url"); } catch {}
+    try { win.ConfirmationHint.show(anchor, "confirmation-hint-link-copied"); } catch {}
   };
   const layout = () => {
     const CUI = window.CustomizableUI;
@@ -179,7 +180,7 @@
       try {
         gZenUIManager.motion
           .animate(item, { opacity: [0, 1], transform: ["translateY(-4px) scale(0.97)", "translateY(0px) scale(1)"], marginBottom },
-            { duration: 0.24, ease: EASE, easing: EASE })
+            { duration: 0.24, ease: SPRING, easing: SPRING })
           .then(clean, clean);
       } catch {
         clean();
@@ -192,11 +193,16 @@
       const height = window.windowUtils.getBoundsWithoutFlushing(item).height;
       const items = gBrowser.tabContainer.ariaFocusableItems;
       const last = items[items.length - 1] === item;
-      return gZenUIManager.motion.animate(item, {
+      const animation = gZenUIManager.motion.animate(item, {
         opacity: [1, 0],
         transform: ["scale(1)", "scale(0.96)"],
         ...(last ? {} : { marginBottom: ["0px", `-${height}px`] }),
       }, { duration: 0.2, ease: EASE, easing: EASE });
+      // Como en Zen: si la animación no termina, la pestaña se cierra igual a los 500 ms.
+      return Promise.race([animation, new Promise(done => setTimeout(() => {
+        done();
+        animation.stop();
+      }, 500))]);
     };
   };
 

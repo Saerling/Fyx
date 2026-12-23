@@ -174,11 +174,11 @@ function closedTabs() {
     return [];
   }
   const out = [];
-  list.forEach((t, index) => {
+  list.forEach(t => {
     const entries = t.state?.entries || [];
     const e = entries[(t.state?.index || entries.length) - 1] || entries.at(-1);
     if (!e || !web(e.url)) return;
-    out.push({ url: e.url, title: t.title || e.title, index, closedAt: t.closedAt, closedId: t.closedId });
+    out.push({ url: e.url, title: t.title || e.title, closedAt: t.closedAt, closedId: t.closedId });
   });
   return out.slice(0, 6);
 }
@@ -219,7 +219,9 @@ function restoreClosed(item) {
   const ss = win.SessionStore;
   const here = win.gBrowser.getTabForBrowser(window.browsingContext.embedderElement);
   try {
-    const tab = ss.undoCloseTab(win, item.index);
+    // Por su identificador: la posición cambia si se cierra otra pestaña mientras tanto.
+    const tab = ss.undoCloseById(item.closedId, true, win);
+    if (!tab) throw new Error("ya no está entre las cerradas");
     if (tab && here && here != tab) win.gBrowser.removeTab(here, { animate: false });
   } catch {
     win.openTrustedLinkIn(item.url, "current");
@@ -291,6 +293,154 @@ function greet() {
   $("#fecha").textContent = d.charAt(0).toUpperCase() + d.slice(1);
 }
 
+// ── Portada ────────────────────────────────────────────────────────
+
+const PORTADA_VISTA = "pyx.portada.vista";
+const REPOSO = 0.085; // separación de las dos piezas del signo: visiblemente cortado
+const JUNTO = -0.01;
+
+/** Dibuja el signo: e = borde interior de cada pieza, ojos = apertura (0 a 1). */
+function drawSign({ e, ojos }) {
+  const right = [[e, -0.2], [0.34, -0.36], [0.9, -0.96], [0.9, 0.14], [e, 0.98]];
+  const [a, b] = document.querySelectorAll("#signo polygon");
+  a.setAttribute("points", right.join(" "));
+  b.setAttribute("points", right.map(([x, y]) => [-x, y]).join(" "));
+  const h = 0.34 * Math.max(0, ojos);
+  const w = h ? 0.15 : 0;
+  document.querySelectorAll("#signo .ojo").forEach((eye, i) => {
+    const box = { x: (i ? 0.33 : -0.33) - w / 2, y: 0.06 - h / 2, width: w, height: h, rx: Math.min(w, h) / 2 };
+    for (const [k, v] of Object.entries(box)) eye.setAttribute(k, v);
+  });
+}
+
+/** Resorte corto: llega, se pasa apenas y vuelve. */
+const spring = t => 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2;
+const wait = ms => new Promise(done => setTimeout(done, ms));
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function showCover() {
+  const cover = $("#portada");
+  // Una vez por sesión: la rama de valores por defecto no se guarda al cerrar Fyx.
+  const session = Services.prefs.getDefaultBranch("");
+  if (document.visibilityState != "visible" || session.getBoolPref(PORTADA_VISTA, false)) return;
+  session.setBoolPref(PORTADA_VISTA, true);
+
+  const root = document.documentElement;
+  const page = $("main");
+  const tabs = win.gBrowser.tabContainer;
+  const phrase = $("#frase");
+  let open = true;
+  let pose = { e: REPOSO, ojos: 0 };
+  let moving = false;
+  let phraseTimer = 0;
+
+  const count = () => {
+    // Todas las de esta ventana, en todos los espacios (gBrowser.tabs solo trae el espacio a la vista).
+    const n = [...(win.gZenWorkspaces?.allStoredTabs ?? win.gBrowser.tabs)]
+      .filter(t => !t.closing && !t.hasAttribute("zen-empty-tab")).length;
+    $("#abiertas").textContent = n.toLocaleString("es");
+    if (!phraseTimer) phrase.textContent = n == 1 ? "pestaña abierta" : "pestañas abiertas";
+  };
+
+  const move = (to, ms) => new Promise(done => {
+    if (still()) {
+      drawSign(pose = to);
+      return done();
+    }
+    const from = pose;
+    const start = performance.now();
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      const k = spring(t);
+      drawSign(pose = { e: from.e + (to.e - from.e) * k, ojos: from.ojos + (to.ojos - from.ojos) * k });
+      if (t < 1 && open) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  });
+  /** Las piezas se juntan, el zorro abre los ojos y vuelve a quedar cortado. */
+  const blink = async () => {
+    if (moving) return;
+    moving = true;
+    await move({ e: JUNTO, ojos: 0 }, 240);
+    await move({ e: JUNTO, ojos: 1 }, 220);
+    await wait(900);
+    await move({ e: JUNTO, ojos: 0 }, 160);
+    await move({ e: REPOSO, ojos: 0 }, 260);
+    moving = false;
+  };
+
+  const leave = () => {
+    if (!open) return;
+    open = false;
+    clearTimeout(phraseTimer);
+    stop.abort();
+    page.inert = false;
+    root.classList.remove("portada");
+    cover.classList.add("fuera");
+    setTimeout(() => cover.remove(), 300);
+  };
+  const stop = new AbortController();
+  const { signal } = stop;
+  window.addEventListener("unload", () => stop.abort(), { once: true });
+
+  const onKey = e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const onSign = document.activeElement == $("#signo") && document.hasFocus();
+    if (onSign && (e.key == " " || e.key == "Enter")) return;
+    if (e.key == "Escape" || e.key == "ArrowDown" || e.key == "PageDown" || e.key.length == 1) leave();
+  };
+  window.addEventListener("keydown", onKey, { signal });
+  // Al abrir, el cursor suele estar en la barra de direcciones: escribir ahí también la quita.
+  win.gURLBar?.inputField?.addEventListener("keydown", e => {
+    if (win.gBrowser.selectedBrowser == window.browsingContext.embedderElement) onKey(e);
+  }, { signal });
+  window.addEventListener("wheel", e => {
+    if (e.deltaY > 0 && !e.ctrlKey) leave();
+  }, { signal, passive: true });
+  let touchY = 0;
+  cover.addEventListener("touchstart", e => (touchY = e.touches[0].clientY), { signal, passive: true });
+  cover.addEventListener("touchmove", e => {
+    if (touchY - e.touches[0].clientY > 24) leave();
+  }, { signal, passive: true });
+  cover.addEventListener("click", e => {
+    if (e.clientY > $("#signo").getBoundingClientRect().bottom) leave();
+  }, { signal });
+  $("#signo").addEventListener("click", async () => {
+    blink();
+    const n = await trackers();
+    if (!open) return;
+    phrase.textContent = `${n.toLocaleString("es")} ${n == 1 ? "rastreador bloqueado" : "rastreadores bloqueados"}`;
+    clearTimeout(phraseTimer);
+    phraseTimer = setTimeout(() => {
+      phraseTimer = 0;
+      count();
+    }, 3000);
+  }, { signal });
+  // Al restaurar la sesión las pestañas van llegando: el número las sigue.
+  for (const type of ["TabOpen", "TabClose"]) tabs.addEventListener(type, () => setTimeout(() => open && count()), { signal });
+
+  drawSign(pose);
+  count();
+  page.inert = true;
+  root.classList.add("portada");
+  cover.hidden = false;
+  setTimeout(() => {
+    if (!open) return;
+    count();
+    if (!still()) blink();
+  }, 600);
+}
+
+try {
+  showCover();
+} catch (e) {
+  // Pase lo que pase con la portada, la página de inicio queda a la vista.
+  console.error("[Fyx] portada", e);
+  document.documentElement.classList.remove("portada");
+  $("main").inert = false;
+  $("#portada").remove();
+}
 greet();
 $("#buscar").addEventListener("click", () => win.gURLBar?.focus());
 // Sin temporizadores mientras la pestaña está oculta: se actualiza al volver a ella.

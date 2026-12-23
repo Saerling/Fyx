@@ -43,11 +43,18 @@ class KazeApp : Application() {
         }
     }
 
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!isMainProcess()) return
-        @Suppress("DEPRECATION")
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Kaze.ifCreated { if (it.engineStarted) it.pool.onLowMemory() }
+        Kaze.ifCreated { k ->
+            // Fuera de pantalla no hacen falta las miniaturas en memoria (se releen del disco).
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) k.thumbnails.releaseMemory()
+            // UI_HIDDEN solo dice que Fyx dejó de verse, no que falte memoria: no se duerme ninguna página por eso.
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && k.engineStarted) {
+                k.pool.onLowMemory()
+            }
+        }
     }
 
     override fun onLowMemory() {
@@ -77,7 +84,7 @@ class Kaze private constructor(context: Context) {
 
     /** El motor se crea al primer uso (la pantalla de espacios se dibuja antes, el arranque se siente más rápido). */
     private val runtimeLazy = lazy { Engine.create(context, settings).also(::setupExtensions) }
-    private val poolLazy = lazy { SessionPool(runtime, store, settings, db, ui, downloads).also(::installExtension) }
+    private val poolLazy = lazy { SessionPool(runtime, store, settings, db, ui, downloads).also(::installExtension).also { alCrearPool?.invoke(it) } }
     val runtime: GeckoRuntime by runtimeLazy
     private val appContext = context.applicationContext
     val logins by lazy { app.kaze.browser.engine.Logins(context) }
@@ -85,6 +92,16 @@ class Kaze private constructor(context: Context) {
 
     /** true cuando el motor ya existe (para no crearlo solo por un aviso de memoria). */
     val engineStarted: Boolean get() = poolLazy.isInitialized()
+
+    /** Lo pone MainActivity: conecta sus enlaces con el motor al crearse este (o ya mismo si existe), sin forzar su arranque. */
+    var alCrearPool: ((SessionPool) -> Unit)? = null
+        set(value) {
+            field = value
+            if (engineStarted) value?.invoke(pool)
+        }
+
+    /** Arranca el motor si aún no existe (hilo principal). */
+    fun arrancarMotor(): SessionPool = pool
 
     init {
         app.kaze.browser.zsync.AppContextHolder.initialize(context)
@@ -94,6 +111,13 @@ class Kaze private constructor(context: Context) {
     val thumbnails = Thumbnails(context)
     /** Pestañas archivadas por llevar días sin verse (Ajustes → Pestañas). */
     val archive = app.kaze.browser.data.TabArchive(context)
+
+    init {
+        // Restos de la vez anterior: miniaturas de pestañas que ya no existen (o privadas), PDF privados y el APK ya instalado.
+        thumbnails.removeOrphans(store.tabs.map { it.id }.toSet())
+        downloads.clearPrivatePreviews()
+        updater.cleanUp()
+    }
 
     /** Fijadas, sus grupos y Essentials con la cuenta de Firefox (Zen), en ambos sentidos. */
     val tabSync = app.kaze.browser.zsync.ZenTabSync(context.applicationContext, store) { t ->
@@ -128,8 +152,12 @@ class Kaze private constructor(context: Context) {
         runtime.autocompleteStorageDelegate = logins
         // Contraseña nueva + sesión de Firefox iniciada: se sube a la cuenta en segundo plano.
         logins.onSaved = {
-            if (app.kaze.browser.zsync.ZenSync.email(appContext) != null) kotlinx.coroutines.MainScope().launch {
-                runCatching { app.kaze.browser.zsync.ZenSync.syncPasswords(appContext, logins) }
+            kotlinx.coroutines.MainScope().launch {
+                // Leer la cuenta descifra el almacén seguro: fuera del hilo principal.
+                val conSesion = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { app.kaze.browser.zsync.ZenSync.email(appContext) }.getOrNull() != null
+                }
+                if (conSesion) runCatching { app.kaze.browser.zsync.ZenSync.syncPasswords(appContext, logins) }
             }
         }
         // Solo instalamos extensiones cuando el usuario lo pide desde Ajustes: se aceptan sin otro diálogo.

@@ -58,6 +58,12 @@ object Urls {
 
     fun encode(q: String): String = URLEncoder.encode(q, "UTF-8")
 
+    /** La dirección de internet de una pestaña de PDF (kaze:pdf?…&src=…), si vino de una página. */
+    fun pdfSource(url: String): String? {
+        val src = url.substringAfter("&src=", "").substringBefore('&')
+        return src.takeIf { it.isNotEmpty() }?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+    }
+
     /** "https://www.ejemplo.com/a" → "ejemplo.com" */
     fun displayHost(url: String): String {
         if (url == START) return ""

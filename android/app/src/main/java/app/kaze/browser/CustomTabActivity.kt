@@ -98,7 +98,7 @@ class CustomTabActivity : ComponentActivity() {
         val start = intent.dataString?.takeIf(Urls::isWeb) ?: return finish()
         url = start
         val app = Kaze.get(this)
-        val s = GeckoSession(GeckoSessionSettings.Builder().useTrackingProtection(true).build())
+        val s = GeckoSession(GeckoSessionSettings.Builder().useTrackingProtection(true).suspendMediaWhenInactive(true).build())
         s.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLocationChange(session: GeckoSession, u: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
                 // La página de error propia no reemplaza la dirección real.

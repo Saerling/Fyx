@@ -20,7 +20,7 @@
   --kaze-card: #F8F9FB;
   --kaze-field: rgb(30 35 44 / 0.055);
   --kaze-rim: rgb(30 35 44 / 0.07);
-  --kaze-accent: #4C6F9E;
+  --kaze-accent: #B3203F;
   --kaze-focus: color-mix(in srgb, var(--kaze-accent) 40%, transparent);
   --kaze-radius: 12px;
   --kaze-gap: 8px;
@@ -28,7 +28,7 @@
   --kaze-overlay: rgb(237 240 244 / 0.975);
 
   /* Color del espacio activo (lo pone kaze.js): un velo liso y tenue, sin degradados. */
-  --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 13%, transparent);
+  --kaze-tint1: color-mix(in srgb, var(--kaze-c1, transparent) 13%, transparent);
   --kaze-tint2: transparent;
   --kaze-background: linear-gradient(var(--kaze-tint1) 0 0), var(--kaze-window);
 
@@ -69,9 +69,9 @@
     --kaze-card: #1A1F27;
     --kaze-field: rgb(255 255 255 / 0.07);
     --kaze-rim: rgb(255 255 255 / 0.07);
-    --kaze-accent: #8FB4D9;
+    --kaze-accent: #E8566F;
     --kaze-overlay: rgb(17 20 25 / 0.975);
-    --kaze-tint1: color-mix(in srgb, var(--kaze-c1, #A3BE8C) 10%, transparent);
+    --kaze-tint1: color-mix(in srgb, var(--kaze-c1, transparent) 10%, transparent);
   }
 
   /* Windows 11: se deja ver el acrílico del sistema con un velo y el tinte del espacio. */

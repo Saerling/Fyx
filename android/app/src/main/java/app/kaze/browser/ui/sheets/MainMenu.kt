@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import app.kaze.browser.engine.AppLinks
+import app.kaze.browser.engine.PdfDoc
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
@@ -107,13 +108,16 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
     val store = app.store
     val pool = app.pool
     val web = !tab.isStart && !tab.url.startsWith("about:")
+    // Un PDF abierto en Fyx tiene una dirección interna que fuera no sirve: se usa la de internet, si la hay.
+    val enlace = if (web) tab.enlace else null
+    val pagina = web && !tab.isPdf
     fun go(action: () -> Unit) = { onDismiss(); action() }
 
     val k = LocalKaze.current
     val context = androidx.compose.ui.platform.LocalContext.current
     // ¿La página tiene app propia instalada (YouTube, Maps…)? Se mira fuera del hilo de la pantalla.
-    val appNativa by androidx.compose.runtime.produceState<AppLinks.NativeApp?>(null, tab.url, web) {
-        value = if (!web) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val appNativa by androidx.compose.runtime.produceState<AppLinks.NativeApp?>(null, tab.url, pagina) {
+        value = if (!pagina) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             AppLinks.nativeApp(context, tab.url)
         }
     }
@@ -134,7 +138,7 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
             if (web) {
                 Row(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(k.cardShape).background(k.card)
-                        .clickable { ClipboardBridge.copy?.invoke(tab.url); app.ui.show("Enlace copiado"); onDismiss() }
+                        .clickable(enabled = enlace != null) { enlace?.let { ClipboardBridge.copy?.invoke(it) }; app.ui.show("Enlace copiado"); onDismiss() }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -144,21 +148,22 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                         Text(tab.displayTitle, style = KazeType.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = k.ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(Urls.displayHost(tab.url), style = KazeType.footnote, color = k.ink55, maxLines = 1)
                     }
-                    Icon(Icons.Outlined.ContentCopy, "Copiar enlace", tint = k.accent, modifier = Modifier.size(20.dp))
+                    if (enlace != null) Icon(Icons.Outlined.ContentCopy, "Copiar enlace", tint = k.accent, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.height(10.dp))
             }
             // 2. Acciones de la página (las más usadas, en mosaicos grandes al alcance del pulgar).
             FilaAcciones(Modifier.padding(horizontal = 12.dp)) {
                 // Favoritos de la página de inicio (lista propia; las Essentials se eligen en el menú de la pestaña).
-                val fav = store.isFavorite(tab.url)
+                val favUrl = enlace ?: tab.url
+                val fav = store.isFavorite(favUrl) || store.isFavorite(tab.url)
                 QuickAction(if (fav) Icons.Outlined.Star else Icons.Outlined.StarBorder, "Favorito", enabled = web && !tab.isPrivate, active = fav, modifier = Modifier.weight(1f)) {
-                    if (fav) store.removeFavorite(tab.url) else store.addFavorite(tab.url, tab.displayTitle)
+                    if (fav) { store.removeFavorite(favUrl); store.removeFavorite(tab.url) } else store.addFavorite(favUrl, tab.displayTitle)
                     app.ui.show(if (fav) "Quitada de Favoritos" else "Añadida a Favoritos")
                 }
                 QuickAction(Icons.Outlined.Share, "Compartir", enabled = web, modifier = Modifier.weight(1f), onClick = go(a.onShare))
-                QuickAction(Icons.Outlined.FindInPage, "Buscar en la página", enabled = web, modifier = Modifier.weight(1f), onClick = go(a.onFind))
-                QuickAction(Icons.Outlined.DesktopWindows, "Ver como PC", enabled = web, active = tab.desktopMode, modifier = Modifier.weight(1f)) {
+                QuickAction(Icons.Outlined.FindInPage, "Buscar en la página", enabled = pagina, modifier = Modifier.weight(1f), onClick = go(a.onFind))
+                QuickAction(Icons.Outlined.DesktopWindows, "Ver como PC", enabled = pagina, active = tab.desktopMode, modifier = Modifier.weight(1f)) {
                     pool.setDesktopMode(tab, !tab.desktopMode)
                 }
             }
@@ -178,9 +183,9 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                 appNativa?.let { na ->
                     IosRow("Abrir en ${na.label}", Icons.AutoMirrored.Outlined.OpenInNew, onClick = go { AppLinks.launch(context, na) })
                 }
-                IosRow("Código QR de esta página", Icons.Outlined.QrCode2, enabled = web) { verQr = true }
+                IosRow("Código QR de esta página", Icons.Outlined.QrCode2, enabled = enlace != null) { verQr = true }
                 // Como Notify Me de Safari: revisa la página cada 4 horas y avisa si su texto cambió.
-                if (web && !tab.isPrivate) {
+                if (pagina && !tab.isPrivate) {
                     var vigilada by remember(tab.url) { mutableStateOf(false) }
                     LaunchedEffect(tab.url) { vigilada = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Vigilante.vigila(context, tab.url) } }
                     IosRow(
@@ -198,8 +203,8 @@ fun MainMenuSheet(tab: Tab, onDismiss: () -> Unit, a: MenuActions) {
                 if (store.profileSpaces.size > 1 && !tab.isPrivate) {
                     IosRow("Mover a otro espacio", Icons.AutoMirrored.Outlined.DriveFileMove, onClick = go(a.onMove))
                 }
-                IosRow("Guardar como PDF", Icons.Outlined.Download, enabled = web, onClick = go(a.onSavePdf))
-                IosRow("Añadir a la pantalla de inicio", Icons.Outlined.Home, enabled = web, divider = false) {
+                IosRow("Guardar como PDF", Icons.Outlined.Download, enabled = pagina, onClick = go(a.onSavePdf))
+                IosRow("Añadir a la pantalla de inicio", Icons.Outlined.Home, enabled = enlace != null, divider = false) {
                     addToHomeScreen(context, tab, app.favicons); onDismiss()
                 }
             }
@@ -227,7 +232,7 @@ private fun CodigoQrPagina(tab: Tab, onBack: () -> Unit) {
     val qr by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, tab.url) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             runCatching {
-                val m = com.google.zxing.qrcode.QRCodeWriter().encode(tab.url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
+                val m = com.google.zxing.qrcode.QRCodeWriter().encode(tab.enlace ?: tab.url, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.MARGIN to 1))
                 val bmp = android.graphics.Bitmap.createBitmap(m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888)
                 for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) 0xFF111114.toInt() else 0xFFFFFFFF.toInt())
                 bmp.asImageBitmap()
@@ -288,7 +293,12 @@ fun ClearDataSheet(onDismiss: () -> Unit) {
                 if (flags != 0L) app.runtime.storageController.clearData(flags)
                 if (cache) app.favicons.clear()
                 if (history) app.db.clearHistory()
-                if (closed) app.store.tabs.toList().filter { it.kind == TabKind.NORMAL }.forEach { app.pool.close(it); app.store.close(it) }
+                if (closed) app.store.tabs.toList().filter { it.kind == TabKind.NORMAL }.forEach { app.pool.close(it); app.store.close(it); app.thumbnails.delete(it.id) }
+                if (cache) {
+                    // Las fotos de las pestañas y las copias temporales de PDF (privadas incluidas) también son caché.
+                    app.thumbnails.clear()
+                    app.downloads.clearPreviews(keep = app.store.tabs.mapNotNull { PdfDoc.from(it.url)?.uri })
+                }
                 app.store.recentlyClosed.clear()
                 app.ui.show("Datos borrados")
                 onDismiss()
@@ -332,8 +342,9 @@ fun RecentlyClosedSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit) {
  */
 fun addToHomeScreen(context: android.content.Context, tab: Tab, favicons: app.kaze.browser.data.Favicons) {
     val main = android.os.Handler(android.os.Looper.getMainLooper())
+    val enlace = tab.enlace ?: return
     Thread {
-        val fav = Urls.host(tab.url)?.let { h -> runCatching { favicons.load(h) }.getOrNull() }
+        val fav = Urls.host(enlace)?.let { h -> runCatching { favicons.load(h) }.getOrNull() }
         // Ícono adaptable: fondo blanco y el ícono del sitio en el centro (zona segura de 72/108).
         val size = 216
         val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
@@ -347,10 +358,10 @@ fun addToHomeScreen(context: android.content.Context, tab: Tab, favicons: app.ka
                 drawText(Urls.displayHost(tab.url).take(1).uppercase(), size / 2f, size / 2f + 32f, p)
             }
         }
-        val info = androidx.core.content.pm.ShortcutInfoCompat.Builder(context, "web-" + tab.url.hashCode())
+        val info = androidx.core.content.pm.ShortcutInfoCompat.Builder(context, "web-" + enlace.hashCode())
             .setShortLabel(tab.displayTitle.ifBlank { Urls.displayHost(tab.url) }.take(24))
             .setIcon(androidx.core.graphics.drawable.IconCompat.createWithAdaptiveBitmap(bmp))
-            .setIntent(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(tab.url)).setClass(context, app.kaze.browser.MainActivity::class.java))
+            .setIntent(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(enlace)).setClass(context, app.kaze.browser.MainActivity::class.java))
             .build()
         main.post {
             if (!androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(context, info, null)) {

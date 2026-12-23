@@ -31,4 +31,16 @@ class LoginsTest {
         assertFalse(logins.coincide("https://google.com.evil.co", "google.com"))
         assertFalse(logins.coincide("", "google.com"))
     }
+
+    /** Un borrado que no llegó a la cuenta no deja que la contraseña vuelva; cuando llega, se olvida solo ese. */
+    @Test fun borradoPendienteNoVuelve() {
+        ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSharedPreferences("contrasenas", android.content.Context.MODE_PRIVATE)
+            .edit().putStringSet("borrar", setOf("{a}", "{b}")).commit()
+        fun remota(id: String) = org.json.JSONObject().put("id", id).put("hostname", "https://$id.example").put("username", "yo").put("password", "x")
+        assertTrue(logins.merge(listOf(remota("{a}"), remota("{b}"))).first == 0)
+        logins.clearPendingDelete("{a}")
+        assertTrue(logins.pendingDeletes == setOf("{b}"))
+        assertTrue(logins.merge(listOf(remota("{c}"), remota("{b}"))).first == 1)
+    }
 }

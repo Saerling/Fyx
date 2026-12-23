@@ -684,7 +684,13 @@ private fun ZenSyncSection() {
     val k = LocalKaze.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var email by remember { mutableStateOf(ZenSync.email(context)) }
+    var email by remember { mutableStateOf<String?>(null) }
+    // Leer la cuenta descifra el almacén seguro: fuera del hilo principal (hasta saberlo no se muestra ninguna de las dos caras).
+    var cuentaLeida by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        email = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { ZenSync.email(context) }.getOrNull() }
+        cuentaLeida = true
+    }
     var signIn by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var last by remember { mutableStateOf(ZenSync.lastSync(context)) }
@@ -702,7 +708,8 @@ private fun ZenSyncSection() {
     }
     var passwords by remember { mutableStateOf(false) }
     IosSectionHeader("Cuenta y sincronización")
-    if (email == null) {
+    if (!cuentaLeida) Unit
+    else if (email == null) {
         // Sin sesión: una tarjeta que explica qué se gana y un solo botón claro.
         Column(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(k.cardShape).background(k.card).padding(18.dp),
@@ -749,8 +756,9 @@ private fun ZenSyncSection() {
             IosRow("Contraseñas guardadas", trailing = { Text("${app.logins.count}", style = KazeType.body, color = k.ink55) }, chevron = true) { passwords = true }
             IosRow("Enviar la pestaña actual al computador", titleColor = k.accent) {
                 val t = app.store.selectedTab ?: return@IosRow
+                val enlace = t.enlace ?: run { app.ui.show("Este PDF es un archivo del teléfono: no tiene enlace"); return@IosRow }
                 scope.launch {
-                    runCatching { ZenSync.send(context, t.url, t.displayTitle, app.store.spaceById(t.spaceId)?.name) }
+                    runCatching { ZenSync.send(context, enlace, t.displayTitle, app.store.spaceById(t.spaceId)?.name) }
                         .onSuccess { app.ui.show("Enviada al computador") }.onFailure { app.ui.show("No se pudo enviar: ${it.message}") }
                 }
             }
@@ -777,7 +785,7 @@ private fun ZenSyncSection() {
         }
         Note("Se sincronizan en ambos sentidos los espacios, las pestañas fijadas y sus grupos, las Essentials y las contraseñas (las pestañas normales se quedan en cada dispositivo, como en Zen). Las contraseñas viajan cifradas de extremo a extremo, como en Firefox.")
     }
-    if (email == null) IosGroup {
+    if (cuentaLeida && email == null) IosGroup {
         IosRow("Contraseñas guardadas", trailing = { Text("${app.logins.count}", style = KazeType.body, color = k.ink55) }, chevron = true, divider = false) { passwords = true }
     }
     if (passwords) PasswordsSheet { passwords = false }

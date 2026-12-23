@@ -131,6 +131,7 @@ class Updater(private val context: Context) {
             apk
         } catch (e: Exception) {
             Log.w(TAG, "Descarga fallida", e)
+            apk.delete()
             error = "La descarga falló. Revisa tu conexión e inténtalo de nuevo."
             phase = Phase.ERROR
             null
@@ -138,6 +139,12 @@ class Updater(private val context: Context) {
     }
 
     private val working = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val limpieza = Any()
+
+    /** Al arrancar: borra el APK que quedó de otra vez (nunca mientras se descarga o instala uno). */
+    fun cleanUp() {
+        Thread({ synchronized(limpieza) { if (!working.get()) apk.delete() } }, "kaze-update-limpieza").start()
+    }
 
     /**
      * Descarga e instala en un hilo propio, sin depender de la pantalla: si la hoja de actualización se cerraba
@@ -148,6 +155,7 @@ class Updater(private val context: Context) {
         if (!working.compareAndSet(false, true)) return
         Thread({
             try {
+                synchronized(limpieza) {} // si la limpieza del arranque está a medias, termina antes de descargar
                 download(info)?.let { install(it) }
             } finally {
                 working.set(false)
@@ -189,6 +197,9 @@ class Updater(private val context: Context) {
             Log.w(TAG, "Instalación fallida", e)
             error = "No se pudo instalar: ${e.message}"
             phase = Phase.ERROR
+        } finally {
+            // El instalador ya tiene su propia copia (y un reintento vuelve a descargar): el APK no se queda ocupando espacio.
+            file.delete()
         }
     }
 

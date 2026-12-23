@@ -63,7 +63,6 @@ import app.kaze.browser.ui.components.LocalApp
 import app.kaze.browser.ui.theme.KazeType
 import app.kaze.browser.ui.theme.LocalKaze
 import org.mozilla.geckoview.GeckoSession
-import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 
 /**
@@ -95,17 +94,20 @@ fun GlanceSheet(
     // Hasta el primer pintado la superficie de Gecko es un hueco transparente: se veía la página de atrás.
     var pintada by remember(req) { mutableStateOf(false) }
     val session = remember(req) {
-        val b = GeckoSessionSettings.Builder()
-            .usePrivateMode(req.from.isPrivate)
-            .allowJavascript(app.settings.javascript)
-        // Mismo contenedor de cookies que la pestaña de origen: la vista previa ve la sesión iniciada.
-        app.store.spaceById(req.from.spaceId)?.let { sp -> sp.contextId(app.store.profileById(sp.profileId))?.let(b::contextId) }
+        // Como una pestaña: mismo contenedor de cookies que la de origen (se ve la sesión iniciada), y el bloqueo de
+        // rastreadores y JavaScript que ese sitio tenga elegidos.
+        val b = app.pool.sessionSettings(req.url, req.from.spaceId, req.from.isPrivate)
         GeckoSession(b.build()).apply {
             navigationDelegate = object : GeckoSession.NavigationDelegate {
                 override fun onLocationChange(
                     session: GeckoSession, u: String?,
                     perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean,
-                ) { if (u != null && u != Urls.BLANK) url = u } // la sesión nueva pasa por about:blank: no mostrarlo
+                ) {
+                    if (u == null || u == Urls.BLANK) return // la sesión nueva pasa por about:blank: no mostrarlo
+                    url = u
+                    val js = app.pool.jsOn(u)
+                    if (session.settings.allowJavascript != js) session.settings.allowJavascript = js
+                }
                 override fun onCanGoBack(session: GeckoSession, v: Boolean) { canBack = v }
                 override fun onCanGoForward(session: GeckoSession, v: Boolean) { canForward = v }
             }

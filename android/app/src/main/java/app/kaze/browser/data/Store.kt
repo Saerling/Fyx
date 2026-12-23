@@ -326,7 +326,10 @@ class Store(private val db: Db, private val settings: Settings) {
         val t = Tab(spaceId = sid, url = url, kind = TabKind.NORMAL, position = pos, isPrivate = private)
         if (near != null) t.folder = near.folder
         tabs.add(t)
-        if (!private) persistPositions(sid, TabKind.NORMAL)
+        if (!private) {
+            db.saveTab(t)
+            persistPositions(sid, TabKind.NORMAL)
+        }
         if (select) select(t)
         if (near != null) hijas[near.id] = t.id
         return t
@@ -520,13 +523,15 @@ class Store(private val db: Db, private val settings: Settings) {
         list.forEachIndexed { i, t -> if (t.position != i) { t.position = i; db.saveTab(t) } }
     }
 
+    /** Numera las pestañas de esa lista y guarda su orden (las filas ya deben existir; lo demás de cada una va con saveTab). */
     private fun persistPositions(spaceId: String, kind: TabKind) {
         val list = when (kind) {
             TabKind.ESSENTIAL -> essentials()
             TabKind.PINNED -> pinned(spaceId)
             TabKind.NORMAL -> normal(spaceId)
         }
-        list.forEachIndexed { idx, s -> if (s.position != idx) s.position = idx; db.saveTab(s) }
+        list.forEachIndexed { idx, s -> if (s.position != idx) s.position = idx }
+        db.savePositions(list)
     }
 
     // ── Cambios que llegan desde Gecko ────────────────────────────────

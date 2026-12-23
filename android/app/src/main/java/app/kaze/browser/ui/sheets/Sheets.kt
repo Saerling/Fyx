@@ -371,9 +371,13 @@ fun ShareSheet(
     KazeSheet(onDismiss) {
         PageHeader(tab)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigAction(Icons.Outlined.Share, "Compartir", Modifier.weight(1f)) { onDismiss(); onSystemShare() }
-            BigAction(Icons.Outlined.ContentCopy, "Copiar", Modifier.weight(1f)) { ClipboardBridge.copy?.invoke(tab.url); onDismiss() }
-            BigAction(Icons.Outlined.FindInPage, "Buscar en la página", Modifier.weight(1f)) { onDismiss(); onFind() }
+            // Un PDF se comparte con su dirección de internet, nunca con la interna; si es un archivo del teléfono, lo comparte su visor.
+            val enlace = tab.enlace
+            if (enlace != null) {
+                BigAction(Icons.Outlined.Share, "Compartir", Modifier.weight(1f)) { onDismiss(); onSystemShare() }
+                BigAction(Icons.Outlined.ContentCopy, "Copiar", Modifier.weight(1f)) { ClipboardBridge.copy?.invoke(enlace); onDismiss() }
+            }
+            if (!tab.isPdf) BigAction(Icons.Outlined.FindInPage, "Buscar en la página", Modifier.weight(1f)) { onDismiss(); onFind() }
         }
         Spacer(Modifier.height(8.dp))
         IosGroup {
@@ -384,7 +388,7 @@ fun ShareSheet(
                     IosRow("Añadir a Essentials", Icons.Outlined.Star) { store.setKind(tab, TabKind.ESSENTIAL); app.ui.show("Añadida a Essentials"); onDismiss() }
                 }
                 IosRow("Añadir a la lista de lectura", Icons.AutoMirrored.Outlined.MenuBook) {
-                    app.db.addToReadingList(tab.url, tab.title); app.ui.show("Añadida a la lista de lectura"); onDismiss()
+                    app.db.addToReadingList(tab.enlace ?: tab.url, tab.title); app.ui.show("Añadida a la lista de lectura"); onDismiss()
                 }
                 when (tab.kind) {
                     TabKind.NORMAL -> IosRow("Fijar pestaña", Icons.Outlined.PushPin) { store.setKind(tab, TabKind.PINNED); onDismiss() }
@@ -522,7 +526,9 @@ private fun TabMenuMain(tab: Tab, onDismiss: () -> Unit, onOpen: () -> Unit, onM
                 }
             }
             if (store.profileSpaces.size > 1) IosRow("Mover a otro espacio", Icons.AutoMirrored.Outlined.DriveFileMove) { onDismiss(); onMove() }
-            IosRow("Copiar dirección", Icons.Outlined.ContentCopy, divider = false) { ClipboardBridge.copy?.invoke(tab.url); onDismiss() }
+            tab.enlace?.let { enlace ->
+                IosRow("Copiar dirección", Icons.Outlined.ContentCopy, divider = false) { ClipboardBridge.copy?.invoke(enlace); onDismiss() }
+            }
         }
     }
 }

@@ -42,6 +42,7 @@
 
   const FyxTabs = {
     thumbs: new WeakMap(),
+    pending: new Set(),
 
     async capture(tab) {
       try {
@@ -56,13 +57,33 @@
       } catch {}
     },
 
+    /** Miniatura de la pestaña que se deja: cuando se deja de cambiar y el equipo está libre. */
+    captureLater(tab) {
+      this.pending.add(tab);
+      clearTimeout(this._captureTimer);
+      this._captureTimer = setTimeout(() => this.captureNext(), 300);
+    },
+    captureNext() {
+      requestIdleCallback(async () => {
+        const [tab] = this.pending;
+        if (!tab) return;
+        this.pending.delete(tab);
+        await this.capture(tab);
+        if (this.pending.size) this.captureNext();
+      }, { timeout: 2000 });
+    },
+
     toggle() {
       if (this.el?.isConnected) this.close();
       else this.open();
     },
 
     async open() {
-      await this.capture(gBrowser.selectedTab);
+      // Las que esperaban su miniatura, ahora mismo: la vista las necesita.
+      clearTimeout(this._captureTimer);
+      const tabs = new Set([gBrowser.selectedTab, ...this.pending]);
+      this.pending.clear();
+      await Promise.all([...tabs].map(t => this.capture(t)));
       this.query = "";
       this.el = h("div", { id: "pyx-overview", tabindex: "-1", onclick: e => { if (e.target == this.el) this.close(); } });
       this.el.addEventListener("keydown", e => { if (e.key == "Escape") { e.preventDefault(); this.close(); } });
@@ -241,9 +262,10 @@
   FyxTabs.layout();
   gBrowser.tabContainer.addEventListener("TabSelect", e => {
     const prev = e.detail?.previousTab;
-    if (prev && !prev.closing) FyxTabs.capture(prev);
+    if (prev && !prev.closing) FyxTabs.captureLater(prev);
   });
   gBrowser.tabContainer.addEventListener("TabClose", e => {
+    FyxTabs.pending.delete(e.target);
     const u = FyxTabs.thumbs.get(e.target);
     if (u) URL.revokeObjectURL(u);
   });

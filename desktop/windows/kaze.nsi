@@ -6,7 +6,7 @@
 ;   VERSION, FIREFOX, BUILD, ORIGEN (carpeta armada), SALIDA (exe) e ICONO.
 ;
 ; - Se instala para el usuario actual, sin pedir permisos de administrador,
-;   en %LOCALAPPDATA%\Programs\Kaze. Tus datos quedan aparte, en %APPDATA%\Kaze.
+;   en %LOCALAPPDATA%\Programs\Kaze. Tus datos quedan aparte, en %APPDATA%\pyx.
 ; - Instalar una versión nueva encima actualiza Kaze sin perder nada.
 ; - "Kaze-…-setup.exe /S /actualizar" es lo que usa Kaze al actualizarse solo:
 ;   espera a que Kaze se cierre, instala sin preguntar y lo vuelve a abrir.
@@ -22,6 +22,7 @@ ManifestDPIAware true
 
 !define NOMBRE "Fyx"
 !define CLAVE_DESINSTALAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\Kaze"
+!define CLAVE_NAVEGADOR "Software\Clients\StartMenuInternet\Fyx"
 !define ARGUMENTOS '-app "$INSTDIR\browser\application.ini"'
 
 Name "${NOMBRE}"
@@ -56,6 +57,21 @@ Var Actualizar
 Function AbrirKaze
   Exec '"$INSTDIR\${EXE}" ${ARGUMENTOS}'
 FunctionEnd
+
+; Un tipo de archivo o enlace que abre Fyx (FyxHTML para archivos, FyxURL para enlaces).
+; "-app" tiene que ir primero; sin "-osint", que Firefox rechaza si hay más argumentos.
+!macro RegistrarTipo CLASE DESCRIPCION
+  WriteRegStr HKCU "Software\Classes\${CLASE}" "" "${DESCRIPCION}"
+  WriteRegStr HKCU "Software\Classes\${CLASE}\Application" "ApplicationName" "Fyx"
+  WriteRegStr HKCU "Software\Classes\${CLASE}\Application" "ApplicationIcon" "$INSTDIR\kaze.ico,0"
+  WriteRegStr HKCU "Software\Classes\${CLASE}\DefaultIcon" "" "$INSTDIR\kaze.ico,0"
+  WriteRegStr HKCU "Software\Classes\${CLASE}\shell\open\command" "" '"$INSTDIR\${EXE}" ${ARGUMENTOS} -url "%1"'
+!macroend
+
+; Avisa a Windows de que cambiaron las asociaciones (SHCNE_ASSOCCHANGED).
+!macro AvisarAsociaciones
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!macroend
 
 ; Kaze tiene xul.dll abierto mientras corre: si no se puede abrir para escribir, sigue abierto.
 !macro EsperarCierre
@@ -128,6 +144,29 @@ Section "Kaze" SecKaze
   IntFmt $0 "0x%08X" $0
   WriteRegDWORD HKCU "${CLAVE_DESINSTALAR}" "EstimatedSize" "$0"
 
+  ; Para poder elegir Fyx en Configuración → Aplicaciones → Aplicaciones predeterminadas.
+  !insertmacro RegistrarTipo "FyxHTML" "Documento de Fyx"
+  !insertmacro RegistrarTipo "FyxURL" "Enlace de Fyx"
+  WriteRegStr HKCU "Software\Classes\FyxURL" "URL Protocol" ""
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}" "" "Fyx"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\DefaultIcon" "" "$INSTDIR\kaze.ico,0"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\shell\open\command" "" '"$INSTDIR\${EXE}" ${ARGUMENTOS}'
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities" "ApplicationName" "Fyx"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities" "ApplicationIcon" "$INSTDIR\kaze.ico,0"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities" "ApplicationDescription" "Navegador Fyx, basado en Zen y Firefox."
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\StartMenu" "StartMenuInternet" "Fyx"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\URLAssociations" "http" "FyxURL"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\URLAssociations" "https" "FyxURL"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".htm" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".html" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".shtml" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".xht" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".xhtml" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".pdf" "FyxHTML"
+  WriteRegStr HKCU "${CLAVE_NAVEGADOR}\Capabilities\FileAssociations" ".svg" "FyxHTML"
+  WriteRegStr HKCU "Software\RegisteredApplications" "Fyx" "${CLAVE_NAVEGADOR}\Capabilities"
+  !insertmacro AvisarAsociaciones
+
   ; Actualización automática: volver a abrir Kaze.
   ${If} ${Silent}
   ${AndIf} $Actualizar == 1
@@ -143,5 +182,10 @@ Section "Uninstall"
     RMDir /r "$INSTDIR"
   ${EndIf}
   DeleteRegKey HKCU "${CLAVE_DESINSTALAR}"
-  MessageBox MB_OK|MB_ICONINFORMATION "Fyx se desinstaló.$\r$\n$\r$\nTus datos (pestañas, favoritos, contraseñas) siguen en %APPDATA%\Kaze por si vuelves a instalarlo. Puedes borrar esa carpeta si ya no los quieres." /SD IDOK
+  DeleteRegValue HKCU "Software\RegisteredApplications" "Fyx"
+  DeleteRegKey HKCU "${CLAVE_NAVEGADOR}"
+  DeleteRegKey HKCU "Software\Classes\FyxHTML"
+  DeleteRegKey HKCU "Software\Classes\FyxURL"
+  !insertmacro AvisarAsociaciones
+  MessageBox MB_OK|MB_ICONINFORMATION "Fyx se desinstaló.$\r$\n$\r$\nTus datos (pestañas, favoritos, contraseñas) siguen en %APPDATA%\pyx por si vuelves a instalarlo. Puedes borrar esa carpeta si ya no los quieres." /SD IDOK
 SectionEnd

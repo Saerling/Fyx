@@ -29,7 +29,9 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
     private val prefs = context.getSharedPreferences("contrasenas", Context.MODE_PRIVATE)
     /** Borradas en el teléfono que hay que borrar también de la cuenta de Firefox. */
     val pendingDeletes: MutableSet<String> get() = prefs.getStringSet("borrar", emptySet())!!.toMutableSet()
-    fun clearPendingDeletes() = prefs.edit().remove("borrar").apply()
+    /** El borrado de [id] ya está en la cuenta. */
+    @Synchronized
+    fun clearPendingDelete(id: String) = prefs.edit().putStringSet("borrar", pendingDeletes - id).apply()
     private val file = File(context.filesDir, "contrasenas.bin")
     private val backup = File(context.filesDir, "contrasenas.bak")
     /** Si el archivo no se pudo leer, no se escribe encima (así nunca se pierden las guardadas). */
@@ -143,7 +145,10 @@ class Logins(context: Context) : Autocomplete.StorageDelegate {
     @Synchronized
     fun merge(remote: List<JSONObject>): Pair<Int, List<JSONObject>> {
         var added = 0
+        // Borradas aquí cuyo borrado aún no llegó a la cuenta: no vuelven.
+        val porBorrar = pendingDeletes
         remote.forEach { r ->
+            if (r.optString("id") in porBorrar) return@forEach
             if (r.optBoolean("deleted")) { items.removeAll { it.optString("guid") == r.optString("id") }; return@forEach }
             val origin = r.optString("hostname"); val user = r.optString("username")
             val o = items.firstOrNull { it.optString("guid") == r.optString("id") || (host(it.optString("origin")) == host(origin) && it.optString("username") == user) }

@@ -47,7 +47,7 @@ import app.kaze.browser.ui.theme.LocalKaze
  * parece hecha de la misma luz que la página.
  *
  * Se lee solo cuando algo cambia (desplazar, cargar, cambiar de pestaña) y como mucho cuatro veces
- * por segundo; la copia es de una franja diminuta, hecha por la GPU.
+ * por segundo (con el vidrio real, una por segundo al desplazar y otra al parar); la copia es diminuta.
  */
 object BordePagina {
     const val Columnas = 12
@@ -131,6 +131,20 @@ class MuestreoBorde(private val pagina: View) {
     private var pendiente = false
     private var ultima = 0L
     var encendido = true
+
+    private val alAsentarse = Runnable { pedir() }
+
+    /**
+     * La página se desplazó. Con SurfaceView la lectura la hace la GPU aparte y se pide como siempre. Con TextureView
+     * frena la pantalla mientras copia: mientras te desplazas se lee como mucho una vez por segundo, y otra al parar.
+     */
+    fun alDesplazar() {
+        if (!encendido) return
+        if (superficie(pagina) !is TextureView) { pedir(); return }
+        principal.removeCallbacks(alAsentarse)
+        principal.postDelayed(alAsentarse, Asentada)
+        if (SystemClock.uptimeMillis() - ultima >= IntervaloDesplazando) pedir()
+    }
 
     /** Pide una lectura. Seguro de llamar muchas veces: se agrupan (máx. ~4 por segundo). */
     fun pedir() {
@@ -218,6 +232,10 @@ class MuestreoBorde(private val pagina: View) {
 
     companion object {
         private const val Intervalo = 240L
+        /** Con TextureView, entre lecturas mientras la página se desplaza. */
+        private const val IntervaloDesplazando = 1_000L
+        /** Sin moverse este rato, la página ya paró. */
+        private const val Asentada = 160L
 
         /** La vista donde Gecko dibuja (una SurfaceView o TextureView dentro de GeckoView). */
         fun superficie(v: View): View? {
