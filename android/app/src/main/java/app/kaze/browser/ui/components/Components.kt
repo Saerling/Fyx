@@ -107,23 +107,20 @@ fun SpaceBackground(
     instantaneo: Boolean = false,
 ) {
     val k = LocalKaze.current
-    // Las nubes van y vuelven en 26 s; con las animaciones apagadas se quedan quietas (no gastan fotogramas).
-    // La deriva avanza con un reloj lento (~15 pasos por segundo): las nubes van tan despacio que no se nota, y
-    // ni se repinta ni se piden fotogramas a 60–120 Hz. Con la app fuera de pantalla se detiene.
+    // Las nubes entran derivando unos segundos y se quedan quietas: es un adorno que pasa una sola vez, y
+    // así la pantalla de inicio no repinta sin parar (gastaba procesador todo el tiempo que estaba abierta).
     val quieta = Movimiento.reduced
-    val deriva = remember { mutableFloatStateOf(if (quieta) 0.5f else 0f) }
+    val deriva = remember { mutableFloatStateOf(if (quieta) 0.5f else 0.25f) }
     val vida = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(quieta, vida) {
         if (quieta) { deriva.floatValue = 0.5f; return@LaunchedEffect }
-        var sentido = 1f
-        while (true) {
-            if (!vida.currentState.isAtLeast(Lifecycle.State.STARTED)) vida.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+        if (!vida.currentState.isAtLeast(Lifecycle.State.STARTED)) vida.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+        val pasos = (DERIVA_MS / PASO_NIEBLA_MS).toInt()
+        for (n in 1..pasos) {
             delay(PASO_NIEBLA_MS)
-            // Sigue la velocidad de animación elegida, como las demás.
-            val vuelta = 26_000f * Movimiento.durationScale.scaleFactor.coerceAtLeast(0.01f)
-            val v = deriva.floatValue + sentido * PASO_NIEBLA_MS / vuelta
-            if (v >= 1f) sentido = -1f else if (v <= 0f) sentido = 1f
-            deriva.floatValue = v.coerceIn(0f, 1f)
+            val t = n / pasos.toFloat()
+            // De 0,25 a 0,5, frenando al final.
+            deriva.floatValue = 0.25f + 0.25f * (1f - (1f - t) * (1f - t))
         }
     }
     val grano = remember { granoTile() }
@@ -176,6 +173,7 @@ fun SpaceBackground(
 }
 
 private const val PASO_NIEBLA_MS = 66L
+private const val DERIVA_MS = 4_000L
 
 /**
  * El fondo de la vista de pestañas: mientras deslizas hacia otro espacio, la niebla pasa a sus
