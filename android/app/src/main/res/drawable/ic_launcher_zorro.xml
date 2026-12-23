@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El signo de Fyx: dos piezas iguales en espejo (un zorro), cortado y sin ojos, en el lienzo de 108 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M52.22,49.59 L46.86,46.23 L35.10,33.63 L35.10,56.73 L52.22,74.37 Z"
+        android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.05" android:strokeLineJoin="round" />
+    <path android:pathData="M55.78,49.59 L61.14,46.23 L72.90,33.63 L72.90,56.73 L55.78,74.37 Z"
+        android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.05" android:strokeLineJoin="round" />
+</vector>
